@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/host.dart';
 import '../../core/log/app_log.dart';
 import '../../core/windows/native_window.dart';
+import '../../core/windows/steady_frames.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/core/gamepad.dart';
 import '../../ui/player/player_osd.dart';
@@ -78,6 +79,7 @@ final class MpvBackend implements PlayerBackend {
   @override
   Future<void> open() async {
     InterfaceRefresh.pause();
+    SteadyFrames.pause();
     final wid = Host.isLinux ? null : await VideoHost.create();
     final logFile = _settings.detailedLog ? AppLog.sidePath('mpv') : null;
     final options = buildMpvOptions(
@@ -252,6 +254,7 @@ final class MpvBackend implements PlayerBackend {
       _refresh.restore();
     }
     InterfaceRefresh.resume();
+    SteadyFrames.resume();
     await _sub?.cancel();
     _mpv.state.removeListener(_onState);
     VideoHost.onInput = null;

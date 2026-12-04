@@ -618,6 +618,20 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: (v) => services.updateSettings(app.copyWith(frameRateLimit: v)),
             ),
           if (Host.isWindows) const InterfaceRefreshSettingRow(),
+          if (Host.isWindows)
+            SettingToggleRow(
+              title: l10n.steadyFrames,
+              subtitle: l10n.steadyFramesHint,
+              value: app.steadyFrames,
+              onChanged: (v) => services.updateSettings(app.copyWith(steadyFrames: v)),
+            ),
+          if (Host.isWindows)
+            SettingToggleRow(
+              title: l10n.vrrOff,
+              subtitle: l10n.vrrOffHint,
+              value: app.vrrOff,
+              onChanged: (v) => services.updateSettings(app.copyWith(vrrOff: v)),
+            ),
           SettingToggleRow(title: l10n.navigationSounds, value: app.sounds, onChanged: (v) => services.updateSettings(app.copyWith(sounds: v))),
           SettingChoiceRow<ReduceEffects>(
             title: l10n.reduceEffects,

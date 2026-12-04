@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ffi';
+import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/widgets.dart';
@@ -7,6 +8,7 @@ import 'package:win32/win32.dart';
 
 import '../core/host.dart';
 import '../core/windows/display_choice.dart';
+import '../core/windows/display_config.dart';
 import '../core/windows/native_window.dart';
 import 'kept_display.dart';
 
@@ -20,6 +22,7 @@ abstract final class InterfaceRefresh {
   static int _retries = 0;
   static String _blocked = '';
   static Timer? _verify;
+  static bool _viaConfig = false;
   static AppLifecycleListener? _lifecycle;
 
   static void setTarget(int hz) {
@@ -59,6 +62,7 @@ abstract final class InterfaceRefresh {
 
   static void _install() {
     if (_lifecycle != null) return;
+    _recover();
     NativeWindow.fullScreen.addListener(_sync);
     _lifecycle = AppLifecycleListener(
       onHide: () {
@@ -71,6 +75,22 @@ abstract final class InterfaceRefresh {
       },
       onResume: _sync,
     );
+  }
+
+  static File get _marker => File('${Directory.systemTemp.path}${Platform.pathSeparator}zerk_play_interface_refresh');
+
+  static void _recover() {
+    try {
+      if (!_marker.existsSync()) return;
+      _marker.deleteSync();
+      debugPrint('[refresh] restoring the saved display mode left by a previous run (rc ${DisplayConfig.restoreSaved()})');
+    } catch (_) {}
+  }
+
+  static String _rates(String device) {
+    final rates = DisplayConfig.rates(device);
+    if (rates == null) return 'now ${_currentHz(device)} Hz';
+    return 'desktop ${rates.desktop.toStringAsFixed(2)} Hz, signal ${rates.signal.toStringAsFixed(2)} Hz';
   }
 
   static String get _blocker => _target <= 0
@@ -122,7 +142,10 @@ abstract final class InterfaceRefresh {
     final device = _device;
     if (device == null) return;
     final now = _currentHz(device);
-    if (now == null || now == _hz) return;
+    if (now == null || now == _hz) {
+      debugPrint('[refresh] $device after 2 s: ${_rates(device)}');
+      return;
+    }
     debugPrint('[refresh] $device went back to $now Hz after the $_hz Hz interface mode');
     _device = null;
     if (_retries++ < 2) unawaited(apply());
@@ -139,6 +162,15 @@ abstract final class InterfaceRefresh {
     final device = _device;
     if (device == null) return;
     _device = null;
+    if (_viaConfig) {
+      _viaConfig = false;
+      final rc = DisplayConfig.restoreSaved();
+      try {
+        _marker.deleteSync();
+      } catch (_) {}
+      debugPrint('[refresh] interface mode released on $device (rc $rc, ${_rates(device)})');
+      return;
+    }
     final rc = using((arena) => ChangeDisplaySettingsEx(device.toNativeUtf16(allocator: arena), nullptr, NULL, 0, nullptr));
     debugPrint('[refresh] interface mode released on $device (rc $rc)');
   }
@@ -167,6 +199,21 @@ abstract final class InterfaceRefresh {
         debugPrint('[refresh] no $target Hz interface mode below ${modes.defaultHz} Hz on $device');
         return;
       }
+      final before = _rates(device);
+      try {
+        _marker.writeAsStringSync(device);
+      } catch (_) {}
+      final config = DisplayConfig.setRefresh(device, hz);
+      if (config == 0) {
+        debugPrint('[refresh] interface mode $hz Hz on $device (was $before, now ${_rates(device)})');
+        _viaConfig = true;
+        _started(device, hz);
+        return;
+      }
+      try {
+        _marker.deleteSync();
+      } catch (_) {}
+      debugPrint('[refresh] display config switch to $hz Hz failed on $device ($config), using the display mode');
       final mode = arena<DEVMODE>()..ref.dmSize = sizeOf<DEVMODE>();
       if (EnumDisplaySettings(name, ENUM_REGISTRY_SETTINGS, mode) == 0) return;
       mode.ref
@@ -177,11 +224,15 @@ abstract final class InterfaceRefresh {
         debugPrint('[refresh] interface mode $hz Hz failed on $device: $rc');
         return;
       }
-      debugPrint('[refresh] interface mode $hz Hz on $device (now ${_currentHz(device)} Hz)');
-      _device = device;
-      _hz = hz;
-      _verify?.cancel();
-      _verify = Timer(const Duration(seconds: 2), _check);
+      debugPrint('[refresh] interface mode $hz Hz on $device (${_rates(device)})');
+      _started(device, hz);
     });
+  }
+
+  static void _started(String device, int hz) {
+    _device = device;
+    _hz = hz;
+    _verify?.cancel();
+    _verify = Timer(const Duration(seconds: 2), _check);
   }
 }

@@ -12,6 +12,8 @@ import '../core/emby/server_kind.dart';
 import '../data/catalog_api.dart';
 import '../data/collection_index.dart';
 import '../data/metadata_localizer.dart';
+import '../core/windows/steady_frames.dart';
+import '../core/windows/vrr_preference.dart';
 import '../data/recommendations.dart';
 import '../data/season_events.dart';
 import '../data/seerr_api.dart';
@@ -312,6 +314,8 @@ final class AppServices extends ChangeNotifier {
     CoverText.apply(title: settings.coverTitles, year: settings.coverYears);
     if (Host.isDesktop) ZerkBinding.maxFps = settings.frameRateLimit;
     InterfaceRefresh.setTarget(settings.interfaceRefreshRate);
+    SteadyFrames.setEnabled(settings.steadyFrames);
+    if (settings.vrrOff) VrrPreference.apply(true);
     RecommendationFilter.hideAnimation = settings.hideAnimation;
 
     final janus = JanusService(
@@ -433,6 +437,7 @@ final class AppServices extends ChangeNotifier {
     final xtreamChanged = next.xtreamUrl != _settings.xtreamUrl || next.xtreamAccounts.length != _settings.xtreamAccounts.length ||
         next.xtreamAccounts.indexed.any((e) => e.$2 != _settings.xtreamAccounts[e.$1]) ||
         next.playlistUrl != _settings.playlistUrl || next.playlistGuideUrl != _settings.playlistGuideUrl;
+    final vrrChanged = next.vrrOff != _settings.vrrOff;
     _settings = next;
     _syncHidden();
     UiSounds.enabled = next.sounds;
@@ -441,6 +446,8 @@ final class AppServices extends ChangeNotifier {
     CoverText.apply(title: next.coverTitles, year: next.coverYears);
     if (Host.isDesktop) ZerkBinding.maxFps = next.frameRateLimit;
     InterfaceRefresh.setTarget(next.interfaceRefreshRate);
+    SteadyFrames.setEnabled(next.steadyFrames);
+    if (vrrChanged) VrrPreference.apply(next.vrrOff);
     RecommendationFilter.hideAnimation = next.hideAnimation;
     _rebuildSeerr();
     if (metadataChanged) _rebuildMetadata();

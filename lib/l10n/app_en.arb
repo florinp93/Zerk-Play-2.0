@@ -1289,7 +1289,11 @@
     }
   },
   "interfaceRefreshRate": "Interface refresh rate",
-  "interfaceRefreshRateHint": "Runs the monitor at a lower refresh rate while you browse in full screen. Try 120 Hz if a FreeSync or G-Sync monitor flickers. Videos still switch to their own rate.",
+  "interfaceRefreshRateHint": "Runs the monitor at a lower refresh rate while you browse in full screen. Videos still switch to their own rate.",
+  "steadyFrames": "Prevent VRR flicker (Experimental)",
+  "steadyFramesHint": "For OLED monitors with FreeSync or G-Sync that flicker while you browse. Draws every frame in full screen so the refresh rate stays steady. Uses more GPU power.",
+  "vrrOff": "Turn off variable refresh for Zerk Play (Experimental)",
+  "vrrOffHint": "Changes the Windows graphics preference for this app only. Takes effect the next time Zerk Play starts.",
   "interfacePanelDefault": "Panel default",
   "exitFullScreen": "Exit full screen",
   "closeApp": "Close Zerk Play",

@@ -112,6 +112,8 @@ final class AppSettings {
     this.frameRateLimit = 0,
     this.monitor = '',
     this.interfaceRefreshRate = 0,
+    this.steadyFrames = false,
+    this.vrrOff = false,
     this.posterSize = PosterSize.medium,
     this.heroSize = HeroSize.full,
     this.coverTitles = true,
@@ -172,6 +174,8 @@ final class AppSettings {
   final String monitor;
 
   final int interfaceRefreshRate;
+  final bool steadyFrames;
+  final bool vrrOff;
   final PosterSize posterSize;
   final HeroSize heroSize;
   final bool coverTitles;
@@ -260,6 +264,8 @@ final class AppSettings {
     int? frameRateLimit,
     String? monitor,
     int? interfaceRefreshRate,
+    bool? steadyFrames,
+    bool? vrrOff,
     PosterSize? posterSize,
     HeroSize? heroSize,
     bool? coverTitles,
@@ -304,6 +310,8 @@ final class AppSettings {
         frameRateLimit: frameRateLimit ?? this.frameRateLimit,
         monitor: monitor ?? this.monitor,
         interfaceRefreshRate: interfaceRefreshRate ?? this.interfaceRefreshRate,
+        steadyFrames: steadyFrames ?? this.steadyFrames,
+        vrrOff: vrrOff ?? this.vrrOff,
         posterSize: posterSize ?? this.posterSize,
         heroSize: heroSize ?? this.heroSize,
         coverTitles: coverTitles ?? this.coverTitles,
@@ -368,6 +376,8 @@ final class AppSettings {
         frameRateLimit: j['frameRateLimit'] as int? ?? 0,
         monitor: j['monitor'] as String? ?? '',
         interfaceRefreshRate: j['interfaceRefreshRate'] as int? ?? 0,
+        steadyFrames: j['steadyFrames'] as bool? ?? false,
+        vrrOff: j['vrrOff'] as bool? ?? false,
         posterSize: PosterSize.values.asNameMap()[j['posterSize']] ?? PosterSize.medium,
         heroSize: HeroSize.values.asNameMap()[j['heroSize']] ?? HeroSize.full,
         coverTitles: j['coverTitles'] as bool? ?? true,
@@ -434,6 +444,8 @@ final class AppSettings {
         'frameRateLimit': frameRateLimit,
         'monitor': monitor,
         'interfaceRefreshRate': interfaceRefreshRate,
+        'steadyFrames': steadyFrames,
+        'vrrOff': vrrOff,
         'posterSize': posterSize.name,
         'heroSize': heroSize.name,
         'coverTitles': coverTitles,

@@ -16,6 +16,8 @@ import '../../ui/focus/focus_zone.dart';
 import '../../ui/pages/home_page.dart';
 import '../../ui/shell/shell.dart';
 import '../windows/native_window.dart';
+import '../windows/steady_frames.dart';
+import '../windows/vrr_preference.dart';
 
 abstract final class DevScript {
   static final boundary = GlobalKey(debugLabel: 'dev-shot');
@@ -73,6 +75,12 @@ abstract final class DevScript {
         case 'stoptest':
           await _test?.close();
           _test = null;
+        case 'pacing':
+          SteadyFrames.setEnabled(arg == 'on');
+          await _wait(800);
+        case 'vrrpref':
+          if (arg == 'on' || arg == 'off') VrrPreference.apply(arg == 'off');
+          debugPrint('[vrr] preference now "${VrrPreference.read() ?? ''}"');
         case 'hz':
           InterfaceRefresh.setTarget(int.tryParse(arg) ?? 0);
           await _wait(800);
