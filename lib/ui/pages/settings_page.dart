@@ -32,6 +32,7 @@ import '../focus/tv_focusable.dart';
 import '../shell/shell.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
+import '../widgets/display_setting_rows.dart';
 import '../widgets/exit_app.dart';
 import '../widgets/media_row.dart';
 import '../widgets/remote_setup_panel.dart';
@@ -243,6 +244,12 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           SettingToggleRow(title: l10n.autoPlayNext, value: p.autoPlayNextEpisode,
               onChanged: (v) => _savePlayer(p.copyWith(autoPlayNextEpisode: v))),
+          SettingToggleRow(
+            title: l10n.showTimeRemaining,
+            subtitle: l10n.showTimeRemainingHint,
+            value: p.showTimeRemaining,
+            onChanged: (v) => _savePlayer(p.copyWith(showTimeRemaining: v)),
+          ),
           SettingChoiceRow<SkipMode>(
             title: l10n.skipIntroSetting,
             value: p.skipIntro,
@@ -400,12 +407,53 @@ class _SettingsPageState extends State<SettingsPage> {
               options: {
                 VideoScaler.auto: l10n.videoScalerAuto,
                 VideoScaler.lanczos: 'Lanczos',
-                VideoScaler.ewaLanczos: l10n.videoScalerEwaLanczos,
+                VideoScaler.ewaLanczos: 'EWA Lanczos',
+                VideoScaler.ewaLanczosSharp: 'EWA Lanczos Sharp',
+                VideoScaler.ewaLanczos4Sharpest: 'EWA Lanczos 4 Sharpest',
               },
               onChanged: (v) => _savePlayer(p.copyWith(scaler: v)),
             ),
+            SettingChoiceRow<String>(
+              title: l10n.chromaScaler,
+              subtitle: l10n.chromaScalerHint,
+              value: p.chromaScaler,
+              options: {
+                'auto': l10n.videoScalerAuto,
+                'bilinear': 'Bilinear',
+                'spline36': 'Spline36',
+                'lanczos': 'Lanczos',
+                'ewa_lanczos': 'EWA Lanczos',
+                'ewa_lanczossharp': 'EWA Lanczos Sharp',
+                'ewa_lanczos4sharpest': 'EWA Lanczos 4 Sharpest',
+              },
+              onChanged: (v) => _savePlayer(p.copyWith(chromaScaler: v)),
+            ),
+            SettingChoiceRow<String>(
+              title: l10n.downscaler,
+              subtitle: l10n.downscalerHint,
+              value: p.downscaler,
+              options: {
+                'auto': l10n.videoScalerAuto,
+                'bilinear': 'Bilinear',
+                'hermite': 'Hermite',
+                'mitchell': 'Mitchell',
+                'catmull_rom': 'Catmull-Rom',
+                'lanczos': 'Lanczos',
+                'ewa_lanczos': 'EWA Lanczos',
+              },
+              onChanged: (v) => _savePlayer(p.copyWith(downscaler: v)),
+            ),
             SettingToggleRow(title: l10n.antiRinging, subtitle: l10n.antiRingingHint,
                 value: p.antiRinging, onChanged: (v) => _savePlayer(p.copyWith(antiRinging: v))),
+            SettingToggleRow(title: l10n.sigmoidUpscaling, subtitle: l10n.sigmoidUpscalingHint,
+                value: p.sigmoidUpscaling, onChanged: (v) => _savePlayer(p.copyWith(sigmoidUpscaling: v))),
+            SettingChoiceRow<String>(
+              title: l10n.deinterlace,
+              subtitle: l10n.deinterlaceHint,
+              value: p.deinterlace,
+              options: {'auto': l10n.videoScalerAuto, 'yes': l10n.toggleOn, 'no': l10n.skipModeOff},
+              onChanged: (v) => _savePlayer(p.copyWith(deinterlace: v)),
+            ),
             SettingChoiceRow<String>(
               title: l10n.hardwareDecoding,
               subtitle: l10n.hardwareDecodingHint,
@@ -558,6 +606,16 @@ class _SettingsPageState extends State<SettingsPage> {
               value: app.startFullScreen,
               onChanged: (v) => services.updateSettings(app.copyWith(startFullScreen: v)),
             ),
+          if (Host.isWindows) const MonitorSettingRow(),
+          if (Host.isDesktop)
+            SettingChoiceRow<int>(
+              title: l10n.frameRateLimit,
+              subtitle: l10n.frameRateLimitHint,
+              value: app.frameRateLimit,
+              options: {0: l10n.skipModeOff, 60: '60 fps', 120: '120 fps'},
+              onChanged: (v) => services.updateSettings(app.copyWith(frameRateLimit: v)),
+            ),
+          if (Host.isWindows) const InterfaceRefreshSettingRow(),
           SettingToggleRow(title: l10n.navigationSounds, value: app.sounds, onChanged: (v) => services.updateSettings(app.copyWith(sounds: v))),
           SettingChoiceRow<ReduceEffects>(
             title: l10n.reduceEffects,
@@ -597,6 +655,30 @@ class _SettingsPageState extends State<SettingsPage> {
             value: app.posterSize,
             options: {PosterSize.small: l10n.sizeSmall, PosterSize.medium: l10n.sizeNormal, PosterSize.large: l10n.sizeLarge},
             onChanged: (v) => services.updateSettings(app.copyWith(posterSize: v)),
+          ),
+          SettingToggleRow(
+            title: l10n.coverTitles,
+            subtitle: l10n.coverTitlesHint,
+            value: app.coverTitles,
+            onChanged: (v) => services.updateSettings(app.copyWith(coverTitles: v)),
+          ),
+          SettingToggleRow(
+            title: l10n.coverYears,
+            subtitle: l10n.coverYearsHint,
+            value: app.coverYears,
+            onChanged: (v) => services.updateSettings(app.copyWith(coverYears: v)),
+          ),
+          SettingChoiceRow<HeroSize>(
+            title: l10n.heroSize,
+            subtitle: l10n.heroSizeHint,
+            value: app.heroSize,
+            options: {
+              HeroSize.full: l10n.heroSizeFull,
+              HeroSize.half: l10n.heroSizeHalf,
+              HeroSize.quarter: l10n.heroSizeQuarter,
+              HeroSize.off: l10n.heroSizeOff,
+            },
+            onChanged: (v) => services.updateSettings(app.copyWith(heroSize: v)),
           ),
           SettingChoiceRow<CollectionsSource>(
             title: l10n.collectionsSource,
@@ -677,6 +759,13 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: l10n.homeClockHint,
             value: app.homeClock,
             onChanged: (v) => services.updateSettings(app.copyWith(homeClock: v)),
+          ),
+          SettingChoiceRow<ClockStyle>(
+            title: l10n.clockFormat,
+            subtitle: l10n.clockFormatHint,
+            value: app.clockStyle,
+            options: {ClockStyle.auto: l10n.clockAuto, ClockStyle.h12: l10n.clock12h, ClockStyle.h24: l10n.clock24h},
+            onChanged: (v) => services.updateSettings(app.copyWith(clockStyle: v)),
           ),
           if (TvHome.supported)
             SettingChoiceRow<LauncherEpisodeArt>(
@@ -1038,6 +1127,33 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
                 'clip': 'Clip',
               },
               onChanged: (v) => _save(p.copyWith(toneMapping: v)),
+            ),
+            SettingChoiceRow<String>(
+              title: l10n.hdrPeakDetection,
+              subtitle: l10n.hdrPeakDetectionHint,
+              value: p.hdrComputePeak,
+              options: {'auto': l10n.toneMappingAuto, 'yes': l10n.toggleOn, 'no': l10n.skipModeOff},
+              onChanged: (v) => _save(p.copyWith(hdrComputePeak: v)),
+            ),
+            SettingChoiceRow<double>(
+              title: l10n.hdrPeakPercentile,
+              subtitle: l10n.hdrPeakPercentileHint,
+              value: p.hdrPeakPercentile,
+              options: {
+                0.0: l10n.toneMappingAuto,
+                for (final v in const [99.0, 99.5, 99.9, 99.99, 99.995, 100.0]) v: '${v == v.roundToDouble() ? v.round() : v}%',
+              },
+              onChanged: (v) => _save(p.copyWith(hdrPeakPercentile: v)),
+            ),
+            SettingChoiceRow<double>(
+              title: l10n.hdrContrastRecovery,
+              subtitle: l10n.hdrContrastRecoveryHint,
+              value: p.hdrContrastRecovery,
+              options: {
+                -1.0: l10n.toneMappingAuto,
+                for (final v in const [0.0, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]) v: '$v',
+              },
+              onChanged: (v) => _save(p.copyWith(hdrContrastRecovery: v)),
             ),
             SettingToggleRow(title: l10n.deband, subtitle: l10n.debandHint,
                 value: p.deband, onChanged: (v) => _save(p.copyWith(deband: v))),

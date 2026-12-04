@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../app/app_settings.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/recommendations.dart';
 import '../../data/seerr_api.dart';
@@ -60,25 +63,34 @@ class _MixedRowsViewState extends State<MixedRowsView> {
   @override
   Widget build(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
-    final heroHeight = height * 0.42;
+    final heroSize = AppServicesScope.of(context).settings.heroSize;
+    final heroOff = heroSize == HeroSize.off;
+    final heroHeight = widget.header == null
+        ? heroHeightOf(heroSize, height, full: 0.42)
+        : heroOff
+            ? 130.0
+            : math.max(heroHeightOf(heroSize, height, full: 0.42), 340.0);
     return Stack(children: [
       Positioned.fill(
-        child: ValueListenableBuilder(valueListenable: _hero, builder: (_, info, _) => Backdrop(url: info?.backdrop)),
+        child: ValueListenableBuilder(
+            valueListenable: _hero, builder: (_, info, _) => Backdrop(url: info?.backdrop, dim: heroOff ? 0.35 : 0)),
       ),
       if (widget.header != null) Positioned(left: widget.left, top: 56, child: widget.header!),
-      Positioned(
-        left: widget.left,
-        right: 600,
-        top: 0,
-        height: heroHeight,
-        child: Align(
-          alignment: Alignment.bottomLeft,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: ValueListenableBuilder(valueListenable: _hero, builder: (_, info, _) => HeroPanel(info: info)),
+      if (!heroOff)
+        Positioned(
+          left: widget.left,
+          right: 600,
+          top: 0,
+          height: heroHeight,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: heroSize == HeroSize.quarter ? 16 : 24),
+              child: ValueListenableBuilder(
+                  valueListenable: _hero, builder: (_, info, _) => HeroPanel(info: info, size: heroSize)),
+            ),
           ),
         ),
-      ),
       Positioned.fill(
         top: heroHeight,
         child: CardTrailers(
@@ -87,6 +99,7 @@ class _MixedRowsViewState extends State<MixedRowsView> {
             builder: (context, first) => RowsScrollView(
               key: ValueKey(first.data),
               controller: _scroll,
+              top: heroOff && widget.header == null ? 64 : 20,
               children: [
                 for (final (i, row) in widget.rows.indexed) _row(row, autofocus: first.data == i),
               ],
@@ -106,7 +119,7 @@ class _MixedRowsViewState extends State<MixedRowsView> {
         if (items == null && !snap.hasError) {
           return Padding(
             padding: const EdgeInsets.only(bottom: Zs.rowGap),
-            child: SkeletonRow(cardWidth: cardWidth(row.style), cardHeight: cardAreaHeight(row.style) - 100),
+            child: SkeletonRow(cardWidth: cardWidth(row.style), cardHeight: cardImageHeight(row.style)),
           );
         }
         if (items == null || items.isEmpty) return const SizedBox.shrink();

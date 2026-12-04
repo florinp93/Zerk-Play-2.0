@@ -2,8 +2,12 @@
 
 #include <flutter/standard_method_codec.h>
 
+#include <algorithm>
 #include <optional>
+#include <string>
 #include <vector>
+
+#include "utils.h"
 
 namespace {
 
@@ -37,11 +41,7 @@ struct Target {
   UINT32 id;
 };
 
-std::optional<Target> TargetFor(HWND window) {
-  MONITORINFOEXW mi = {};
-  mi.cbSize = sizeof(mi);
-  if (!GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mi)) return std::nullopt;
-
+std::optional<Target> TargetForDevice(const wchar_t* device) {
   UINT32 path_count = 0, mode_count = 0;
   if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &path_count, &mode_count) != ERROR_SUCCESS) {
     return std::nullopt;
@@ -60,11 +60,49 @@ std::optional<Target> TargetFor(HWND window) {
     source.header.adapterId = path.sourceInfo.adapterId;
     source.header.id = path.sourceInfo.id;
     if (DisplayConfigGetDeviceInfo(&source.header) != ERROR_SUCCESS) continue;
-    if (wcscmp(source.viewGdiDeviceName, mi.szDevice) == 0) {
+    if (wcscmp(source.viewGdiDeviceName, device) == 0) {
       return Target{path.targetInfo.adapterId, path.targetInfo.id};
     }
   }
   return std::nullopt;
+}
+
+std::optional<Target> TargetFor(HWND window) {
+  MONITORINFOEXW mi = {};
+  mi.cbSize = sizeof(mi);
+  if (!GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mi)) return std::nullopt;
+  return TargetForDevice(mi.szDevice);
+}
+
+struct Monitor {
+  HMONITOR handle;
+  MONITORINFOEXW info;
+};
+
+std::vector<Monitor> EnumMonitors() {
+  std::vector<Monitor> list;
+  EnumDisplayMonitors(
+      nullptr, nullptr,
+      [](HMONITOR handle, HDC, LPRECT, LPARAM data) -> BOOL {
+        Monitor monitor = {handle, {}};
+        monitor.info.cbSize = sizeof(monitor.info);
+        if (GetMonitorInfoW(handle, &monitor.info)) reinterpret_cast<std::vector<Monitor>*>(data)->push_back(monitor);
+        return TRUE;
+      },
+      reinterpret_cast<LPARAM>(&list));
+  return list;
+}
+
+std::string FriendlyName(const wchar_t* device) {
+  const auto target = TargetForDevice(device);
+  if (!target) return "";
+  DISPLAYCONFIG_TARGET_DEVICE_NAME name = {};
+  name.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
+  name.header.size = sizeof(name);
+  name.header.adapterId = target->adapter;
+  name.header.id = target->id;
+  if (DisplayConfigGetDeviceInfo(&name.header) != ERROR_SUCCESS) return "";
+  return Utf8FromUtf16(name.monitorFriendlyDeviceName);
 }
 
 template <typename T>
@@ -96,6 +134,10 @@ NativeWindow::NativeWindow(HWND window, flutter::BinaryMessenger* messenger) : w
       }));
     } else if (method == "setHdr" && arg) {
       result->Success(flutter::EncodableValue(SetHdr(*arg)));
+    } else if (method == "monitors") {
+      result->Success(flutter::EncodableValue(ListMonitors()));
+    } else if (const auto* device = std::get_if<std::string>(call.arguments()); method == "moveToMonitor" && device) {
+      result->Success(flutter::EncodableValue(MoveToMonitor(*device)));
     } else {
       result->NotImplemented();
     }
@@ -127,6 +169,54 @@ void NativeWindow::SetFullScreen(bool fullscreen) {
   }
   fullscreen_ = fullscreen;
   if (GetForegroundWindow() == window_) SetFocus(window_);
+}
+
+flutter::EncodableList NativeWindow::ListMonitors() const {
+  flutter::EncodableList list;
+  const HMONITOR current = MonitorFromWindow(window_, MONITOR_DEFAULTTONEAREST);
+  for (const auto& monitor : EnumMonitors()) {
+    const RECT& rc = monitor.info.rcMonitor;
+    int width = rc.right - rc.left, height = rc.bottom - rc.top, hz = 0;
+    DEVMODEW mode = {};
+    mode.dmSize = sizeof(mode);
+    if (EnumDisplaySettingsW(monitor.info.szDevice, ENUM_CURRENT_SETTINGS, &mode)) {
+      width = static_cast<int>(mode.dmPelsWidth);
+      height = static_cast<int>(mode.dmPelsHeight);
+      hz = static_cast<int>(mode.dmDisplayFrequency);
+    }
+    list.push_back(flutter::EncodableValue(flutter::EncodableMap{
+        {flutter::EncodableValue("device"), flutter::EncodableValue(Utf8FromUtf16(monitor.info.szDevice))},
+        {flutter::EncodableValue("name"), flutter::EncodableValue(FriendlyName(monitor.info.szDevice))},
+        {flutter::EncodableValue("width"), flutter::EncodableValue(width)},
+        {flutter::EncodableValue("height"), flutter::EncodableValue(height)},
+        {flutter::EncodableValue("hz"), flutter::EncodableValue(hz)},
+        {flutter::EncodableValue("primary"), flutter::EncodableValue((monitor.info.dwFlags & MONITORINFOF_PRIMARY) != 0)},
+        {flutter::EncodableValue("current"), flutter::EncodableValue(monitor.handle == current)},
+    }));
+  }
+  return list;
+}
+
+bool NativeWindow::MoveToMonitor(const std::string& device) {
+  for (const auto& monitor : EnumMonitors()) {
+    if (Utf8FromUtf16(monitor.info.szDevice) != device) continue;
+    if (monitor.handle == MonitorFromWindow(window_, MONITOR_DEFAULTTONEAREST)) return true;
+    const bool fullscreen = fullscreen_;
+    if (fullscreen) SetFullScreen(false);
+    const bool maximized = IsZoomed(window_) != 0;
+    if (maximized || IsIconic(window_)) ShowWindow(window_, SW_RESTORE);
+    RECT rc = {};
+    GetWindowRect(window_, &rc);
+    const RECT& work = monitor.info.rcWork;
+    const LONG work_w = work.right - work.left, work_h = work.bottom - work.top;
+    const LONG w = (std::min)(rc.right - rc.left, work_w), h = (std::min)(rc.bottom - rc.top, work_h);
+    SetWindowPos(window_, nullptr, work.left + (work_w - w) / 2, work.top + (work_h - h) / 2, w, h,
+                 SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
+    if (maximized) ShowWindow(window_, SW_MAXIMIZE);
+    if (fullscreen) SetFullScreen(true);
+    return true;
+  }
+  return false;
 }
 
 NativeWindow::HdrStatus NativeWindow::GetHdrStatus() const {

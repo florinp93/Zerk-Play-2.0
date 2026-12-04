@@ -6,16 +6,19 @@ import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/app_services.dart';
+import 'core/frame_rate_limit.dart';
 import 'core/host.dart';
 import 'core/log/app_log.dart';
 import 'core/log/dev_script.dart';
 import 'core/log/perf_bench.dart';
+import 'playback/interface_refresh.dart';
 import 'playback/kept_display.dart';
 import 'playback/media3/media3_smoke.dart';
 import 'playback/mpv/mpv_backend.dart';
 import 'playback/player_settings.dart';
 import 'playback/player_smoke.dart';
 import 'core/windows/native_window.dart';
+import 'core/windows/window_placement.dart';
 import 'l10n/l10n.dart';
 import 'ui/core/gamepad.dart';
 import 'ui/core/input_mode.dart';
@@ -28,16 +31,18 @@ import 'ui/focus/focus_zone.dart';
 import 'ui/pages/onboarding_page.dart';
 import 'ui/pages/sign_in_page.dart';
 import 'ui/shell/shell.dart';
+import 'ui/widgets/window_controls.dart';
 import 'ui/theme/tokens.dart';
 
 Future<void> main(List<String> args) async {
-  WidgetsFlutterBinding.ensureInitialized();
+  ZerkBinding.ensureInitialized();
   await AppLog.init();
   AppLog.watchFrames();
   WidgetsBinding.instance.addPostFrameCallback((_) => AppLog.mark('first frame'));
   if (Host.isWindows) await _initWindow();
   final services = await AppServices.create();
   await PlayerSettings.load();
+  if (Host.isWindows) await WindowPlacement.restore(services.settings.monitor);
   if (Host.isDesktop && services.settings.startFullScreen) {
     debugPrint('[app] starting in full screen');
     await NativeWindow.setFullScreen(true);
@@ -116,6 +121,8 @@ class _ZerkAppState extends State<ZerkApp> {
       },
       onExitRequested: () async {
         debugPrint('[app] exit requested');
+        InterfaceRefresh.release();
+        await WindowPlacement.remember();
         await KeptDisplay.restore();
         await AppLog.flush();
         return AppExitResponse.exit;
@@ -173,7 +180,9 @@ class _ZerkAppState extends State<ZerkApp> {
               },
               child: BackKeys(
                 navigatorKey: _navigator,
-                child: RepaintBoundary(key: DevScript.boundary, child: ZoneNavigation(child: child!)),
+                child: WindowControls(
+                  child: RepaintBoundary(key: DevScript.boundary, child: ZoneNavigation(child: child!)),
+                ),
               ),
             ),
           ),

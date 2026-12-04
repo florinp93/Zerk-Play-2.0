@@ -2,10 +2,12 @@
 #define RUNNER_NATIVE_WINDOW_H_
 
 #include <flutter/binary_messenger.h>
+#include <flutter/encodable_value.h>
 #include <flutter/method_channel.h>
 #include <windows.h>
 
 #include <memory>
+#include <string>
 
 class NativeWindow {
  public:
@@ -17,6 +19,8 @@ class NativeWindow {
 
  private:
   void SetFullScreen(bool fullscreen);
+  flutter::EncodableList ListMonitors() const;
+  bool MoveToMonitor(const std::string& device);
 
   struct HdrStatus {
     bool supported = false;

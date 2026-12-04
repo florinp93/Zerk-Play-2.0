@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
-import 'package:intl/intl.dart';
 
 import '../../app/app_services.dart';
 import '../../data/emby_live_tv.dart';
 import '../../l10n/l10n.dart';
+import '../core/clock_format.dart';
 import '../core/playback_launcher.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
@@ -243,7 +243,7 @@ class _ChannelRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final hm = DateFormat.Hm(l10n.localeName);
+    final hm = ClockFormat.of(l10n.localeName);
     final current = channel.current != null && channel.current!.isOn(now) ? channel.current : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -312,7 +312,7 @@ class _Schedule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final hm = DateFormat.Hm(l10n.localeName);
+    final hm = ClockFormat.of(l10n.localeName);
     return Container(
       padding: const EdgeInsets.all(26),
       decoration: BoxDecoration(color: Zc.surface, borderRadius: BorderRadius.circular(Zs.radiusLarge)),

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/xtream/live_catalog.dart' show LiveChannel;
 import '../data/xtream/xtream.dart';
 import '../l10n/app_localizations.dart';
+import '../ui/core/clock_format.dart';
 import 'player_backend.dart';
 import 'player_settings.dart';
 import 'subtitle_style.dart';
@@ -124,6 +125,7 @@ final class LiveSession {
       'skipCredits': 'off',
       'versionsTitle': l10n.liveChannels,
       'zap': zap != null,
+      'clock24': ClockFormat.uses24Hour,
     });
     if (zap != null) _lineupRefresh = Timer.periodic(const Duration(minutes: 2), (_) => _sendLinks());
     _player.osd('next', null);

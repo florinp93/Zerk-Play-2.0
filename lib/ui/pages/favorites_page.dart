@@ -4,6 +4,7 @@ import '../../app/app_services.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import '../core/cover_text.dart';
 import '../widgets/cards.dart';
 import '../widgets/media_row.dart';
 import '../widgets/rows_scroll_view.dart';
@@ -63,7 +64,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           child: MediaRow(
             title: title,
             trailingTitle: _count(list.length),
-            height: Zs.posterWidth * 1.5 + 90,
+            height: Zs.posterWidth * 1.5 + 24 + CoverText.rowExtent,
             itemCount: list.length,
             idOf: (i) => list[i].id,
             itemBuilder: (context, i) => Padding(

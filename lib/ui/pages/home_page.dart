@@ -574,33 +574,37 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final rows = _rows!;
     final height = MediaQuery.sizeOf(context).height;
-    final heroHeight = height * 0.46;
+    final heroSize = AppServicesScope.of(context).settings.heroSize;
+    final heroHeight = heroHeightOf(heroSize, height, full: 0.46);
+    final heroOff = heroSize == HeroSize.off;
     return Stack(children: [
       Positioned.fill(
         child: ValueListenableBuilder(
           valueListenable: _hero,
-          builder: (_, info, _) => Backdrop(url: info?.backdrop),
+          builder: (_, info, _) => Backdrop(url: info?.backdrop, dim: heroOff ? 0.35 : 0),
         ),
       ),
-      Positioned(
-        left: contentLeft,
-        top: 0,
-        height: heroHeight,
-        right: 600,
-        child: Align(
-          alignment: Alignment.bottomLeft,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 28),
-            child: ValueListenableBuilder(valueListenable: _hero, builder: (_, info, _) => HeroPanel(info: info)),
+      if (!heroOff)
+        Positioned(
+          left: contentLeft,
+          top: 0,
+          height: heroHeight,
+          right: 600,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: heroSize == HeroSize.quarter ? 18 : 28),
+              child: ValueListenableBuilder(
+                  valueListenable: _hero, builder: (_, info, _) => HeroPanel(info: info, size: heroSize)),
+            ),
           ),
         ),
-      ),
       Positioned.fill(
         top: heroHeight,
         child: CardTrailers(
           child: RowsScrollView(
             controller: _scroll,
-            top: 24,
+            top: heroOff ? 64 : 24,
             children: [for (final (i, row) in rows.indexed) _buildRow(row, first: i == 0)],
           ),
         ),
@@ -665,7 +669,7 @@ class _HomePageState extends State<HomePage> {
         if (snap.data == null && !snap.hasError) {
           return Padding(
             padding: const EdgeInsets.only(bottom: Zs.rowGap),
-            child: SkeletonRow(cardWidth: cardW, cardHeight: areaH - 100),
+            child: SkeletonRow(cardWidth: cardW, cardHeight: areaH - cardCaptionSpace(row.style)),
           );
         }
         final items = snap.data ?? const [];

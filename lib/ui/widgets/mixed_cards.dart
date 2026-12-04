@@ -7,6 +7,7 @@ import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/trailer/trailers.dart';
 import '../core/artwork.dart';
+import '../core/cover_text.dart';
 import '../focus/tv_focusable.dart';
 import '../core/playback_launcher.dart';
 import '../pages/routes.dart';
@@ -30,10 +31,18 @@ enum CardStyle {
 const double spotlightWidth = 640;
 const double _rankWidth = 118;
 
-double cardAreaHeight(CardStyle style) => switch (style) {
-      CardStyle.poster || CardStyle.ranked => Zs.posterWidth * 1.5 + 100,
-      CardStyle.landscape => Zs.landscapeWidth * 9 / 16 + 100,
-      CardStyle.spotlight => spotlightWidth * 9 / 16 + 44,
+double cardAreaHeight(CardStyle style) => cardImageHeight(style) + cardCaptionSpace(style);
+
+double cardImageHeight(CardStyle style) => switch (style) {
+      CardStyle.poster || CardStyle.ranked => Zs.posterWidth * 1.5,
+      CardStyle.landscape => Zs.landscapeWidth * 9 / 16,
+      CardStyle.spotlight => spotlightWidth * 9 / 16,
+    };
+
+double cardCaptionSpace(CardStyle style) => switch (style) {
+      CardStyle.poster || CardStyle.ranked => 34 + CoverText.rowExtent,
+      CardStyle.landscape => 100,
+      CardStyle.spotlight => 44,
     };
 
 double cardWidth(CardStyle style) => switch (style) {

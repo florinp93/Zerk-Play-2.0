@@ -46,6 +46,8 @@ local L = {
   play_now = "Play now", keep_watching = "Keep watching",
   mute = "Mute", unmute = "Unmute",
   stereo_downmix = "Stereo downmix", stereo_downmix_detail = "Clearer voices on TV speakers", on = "On",
+  deinterlace = "Deinterlacing", automatic = "Automatic",
+  ends_at = "Ends at {n}",
 }
 
 local function tr(key, n)
@@ -147,6 +149,11 @@ local function fmt_time(sec)
   local h, m, s = math.floor(sec / 3600), math.floor(sec / 60) % 60, sec % 60
   if h > 0 then return string.format("%d:%02d:%02d", h, m, s) end
   return string.format("%d:%02d", m, s)
+end
+
+local function fmt_clock(t)
+  if S.clock24 ~= false then return os.date("%H:%M", t) end
+  return tostring(tonumber(os.date("%I", t))) .. os.date(":%M %p", t)
 end
 
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
@@ -295,6 +302,13 @@ local function has_filter(label)
 end
 
 local function on_off(on) return on and tr("on") or tr("off") end
+
+local DEINTERLACE = { { id = "auto", key = "automatic" }, { id = "yes", key = "on" }, { id = "no", key = "off" } }
+
+local function deinterlace_label(mode)
+  for _, d in ipairs(DEINTERLACE) do if d.id == mode then return tr(d.key) end end
+  return mode or ""
+end
 
 local function set_downmix(on)
   local d = S.downmix
@@ -593,6 +607,7 @@ local function settings_items()
   end
   for _, it in ipairs({
     { id = "aspect", label = tr("aspect_ratio"), detail = aspect_label(S.aspect), submenu = true },
+    { id = "deinterlace", label = tr("deinterlace"), detail = deinterlace_label(mp.get_property("deinterlace")), submenu = true },
     { id = "speed", label = tr("playback_speed"), detail = string.format("%gx", speed), submenu = true },
     { id = "subdelay", label = tr("subtitle_delay"), detail = string.format("%+.1fs", prop("sub-delay", 0)), submenu = true },
     { id = "subsize", label = tr("subtitle_size"), detail = percent(prop("sub-scale", 1)), submenu = true },
@@ -690,6 +705,10 @@ open_panel = function(kind)
       local label, detail = aspect_text(a)
       p.items[#p.items + 1] = { id = a.id, label = label, detail = detail, selected = a.id == S.aspect }
     end
+  elseif kind == "deinterlace" then
+    p.title, p.items = tr("deinterlace"), {}
+    local cur = mp.get_property("deinterlace")
+    for _, d in ipairs(DEINTERLACE) do p.items[#p.items + 1] = { id = d.id, label = tr(d.key), selected = d.id == cur } end
   elseif kind == "subdelay" then p.title, p.items = tr("subtitle_delay"), delay_items("sub-delay", 0.1, "1", 50)
   elseif kind == "audiodelay" then p.title, p.items = tr("audio_delay"), delay_items("audio-delay", 0.05, "2", 10)
   elseif kind == "subsize" then
@@ -744,6 +763,9 @@ local function panel_activate(item)
   elseif p.kind == "aspect" then
     set_aspect(item.id); S.panel = nil
     S.toast, S.toast_until, S.toast_img = tr("aspect_toast", item.label), now() + 2, nil
+  elseif p.kind == "deinterlace" then
+    mp.set_property("deinterlace", item.id); S.panel = nil
+    S.toast, S.toast_until, S.toast_img = tr("deinterlace") .. ": " .. item.label, now() + 2, nil
   elseif p.kind == "subdelay" then mp.set_property_number("sub-delay", item.id); S.panel = nil
   elseif p.kind == "audiodelay" then mp.set_property_number("audio-delay", item.id); S.panel = nil
   elseif p.kind == "sublang" then
@@ -897,18 +919,27 @@ local function draw_progress(out, y, focused, mini)
 
   local ty = y + 34
   out[#out + 1] = text(x1, ty, 4, 28, T.white, fmt_time(pos), { font = T.font_semibold })
-  local remaining = dur - pos
-  local right = dur > 0 and ("-" .. fmt_time(remaining)) or "--:--"
+  local remaining = math.max(0, dur - pos)
+  local right = "--:--"
+  if dur > 0 then right = S.time_remaining and ("-" .. fmt_time(remaining)) or fmt_time(dur) end
   if not mini and dur > 0 then
     local speed = prop("speed", 1)
+    if speed <= 0 then speed = 1 end
     local ends = os.time() + math.floor(remaining / speed)
-    right = right .. "   \\h·\\h   ends " .. os.date("%H:%M", ends)
+    right = right .. "   \\h·\\h   " .. esc(tr("ends_at", fmt_clock(ends)))
   end
   out[#out + 1] = text(x2, ty, 6, 28, T.dim, right)
 
   add_hit(x1, y - 24, x2, y + 24, function(mx)
     if dur > 0 then mp.commandv("seek", clamp((mx - x1) / width, 0, 1) * dur, "absolute+exact") end
   end, "seek")
+  if not mini and dur > 0 then
+    add_hit(x2 - 420, ty - 18, x2, ty + 18, function()
+      S.time_remaining = not S.time_remaining
+      send("time-remaining", S.time_remaining and "1" or "0")
+      render()
+    end, "timeleft")
+  end
 end
 
 local function draw_volume_bar(out, x, y)
@@ -1272,7 +1303,7 @@ render = function()
     out[#out + 1] = scrim(-200, 90, 0x50, 70)
     out[#out + 1] = text(80, H - 300, 1, 52, T.white, esc(S.title), { font = T.font_semibold })
     if S.subtitle ~= "" then out[#out + 1] = text(80, H - 248, 1, 30, T.dim, esc(S.subtitle)) end
-    out[#out + 1] = text(W - 80, 70, 6, 34, T.white, os.date("%H:%M"), { font = T.font_semibold })
+    out[#out + 1] = text(W - 80, 70, 6, 34, T.white, fmt_clock(), { font = T.font_semibold })
     draw_video_badges(out, W - 80 - 120, 70)
     local back_focused = lit("back", S.area == "top" and not S.panel)
     if back_focused then out[#out + 1] = circle(112, 70, 32, T.white) end
@@ -1284,7 +1315,7 @@ render = function()
   elseif t < S.mini_until or S.scrub then
     out[#out + 1] = scrim(H - 150, H + 200, 0x40, 70)
     out[#out + 1] = scrim(-200, 90, 0x50, 70)
-    out[#out + 1] = text(W - 80, 70, 6, 34, T.white, os.date("%H:%M"), { font = T.font_semibold })
+    out[#out + 1] = text(W - 80, 70, 6, 34, T.white, fmt_clock(), { font = T.font_semibold })
     draw_progress(out, H - 96, true, true)
   end
 
@@ -1810,6 +1841,8 @@ mp.register_script_message("config", function(raw)
   S.trick_distance = c.trickplayDistance or 10
   S.trick_follow = c.trickplayFollow ~= false
   S.trick_pause = c.trickplayPause == true
+  S.time_remaining = c.timeRemaining == true
+  S.clock24 = c.clock24 ~= false
   S.anamorphic = c.anamorphic or 1
   S.autocrop = c.autoCrop or false
   S.autocrop_mode = c.autoCropMode or "continuous"

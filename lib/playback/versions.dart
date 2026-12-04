@@ -99,6 +99,18 @@ final class VersionInfo {
   String get preferenceKey => '$resolution|${hdr ?? 'SDR'}';
 }
 
+bool runtimesDiffer(Iterable<MediaSourceInfo> sources) {
+  final minutes = {for (final s in sources) ?s.runtime?.inMinutes};
+  return minutes.length > 1;
+}
+
+String versionDetail(MediaSourceInfo source, Iterable<MediaSourceInfo> all, String? Function(Duration?) runtime) {
+  final summary = VersionInfo(source).summary;
+  if (!runtimesDiffer(all)) return summary;
+  final length = runtime(source.runtime);
+  return length == null ? summary : '$length  ·  $summary';
+}
+
 MediaSourceInfo pickVersion(List<MediaSourceInfo> sources, {String? preferenceKey}) {
   if (sources.length <= 1) return sources.first;
   final infos = sources.map(VersionInfo.new).toList();

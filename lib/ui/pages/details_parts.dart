@@ -8,6 +8,7 @@ import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/versions.dart';
 import '../core/artwork.dart';
+import '../core/clock_format.dart';
 import '../core/input_mode.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
@@ -70,15 +71,15 @@ class TitleBlock extends StatelessWidget {
 String? endsAt(L10n l10n, Duration? runtime, {Duration? position}) {
   if (runtime == null || runtime.inMinutes <= 0) return null;
   final end = DateTime.now().add(runtime - (position ?? Duration.zero));
-  return l10n.endsAt('${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}');
+  return l10n.endsAt(ClockFormat.time(l10n.localeName, end));
 }
 
-List<String?> standardMeta(L10n l10n, EmbyItem item) => [
+List<String?> standardMeta(L10n l10n, EmbyItem item, {Duration? runtime}) => [
       if (!item.isEpisode) item.productionYear?.toString(),
       if (item.isEpisode && item.premiereDate != null) formatDate(l10n, item.premiereDate!),
-      formatRuntime(l10n, item.runtime),
+      formatRuntime(l10n, runtime ?? item.runtime),
       item.officialRating,
-      endsAt(l10n, item.runtime, position: item.resumePosition),
+      endsAt(l10n, runtime ?? item.runtime, position: item.resumePosition),
     ];
 
 String formatDate(L10n l10n, DateTime d) => '${d.day} ${l10n.monthsShort.split(' ')[d.month - 1]} ${d.year}';

@@ -12,6 +12,7 @@ import '../../l10n/l10n.dart';
 import '../core/playback_launcher.dart';
 import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
+import '../core/cover_text.dart';
 import '../widgets/cards.dart';
 import '../widgets/media_row.dart';
 import '../widgets/tv_keyboard.dart';
@@ -216,7 +217,7 @@ class _SearchPageState extends State<SearchPage> {
             child: MediaRow(
               title: context.l10n.notInLibrary,
               trailingTitle: Text(context.l10n.requestWithSeerr, style: Zt.caption.copyWith(color: Zc.request)),
-              height: Zs.posterWidth * 1.5 + 90,
+              height: Zs.posterWidth * 1.5 + 24 + CoverText.rowExtent,
               itemCount: _requestable.length,
               itemBuilder: (context, i) => Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -233,7 +234,7 @@ class _SearchPageState extends State<SearchPage> {
         child: MediaRow(
           title: title,
           trailingTitle: Text(context.l10n.inYourLibrary, style: Zt.caption.copyWith(color: Zc.accentSoft)),
-          height: Zs.posterWidth * 1.5 + 90,
+          height: Zs.posterWidth * 1.5 + 24 + CoverText.rowExtent,
           itemCount: items.length,
           itemBuilder: (context, i) => Padding(
             padding: const EdgeInsets.only(top: 12),

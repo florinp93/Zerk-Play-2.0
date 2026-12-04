@@ -17,6 +17,7 @@ import '../../ui/player/player_osd.dart';
 import '../../ui/widgets/net_image.dart';
 import '../dialogue_downmix.dart';
 import '../display_refresh.dart';
+import '../interface_refresh.dart';
 import '../media3/osd_model.dart';
 import '../player_backend.dart';
 import '../player_settings.dart';
@@ -76,6 +77,7 @@ final class MpvBackend implements PlayerBackend {
 
   @override
   Future<void> open() async {
+    InterfaceRefresh.pause();
     final wid = Host.isLinux ? null : await VideoHost.create();
     final logFile = _settings.detailedLog ? AppLog.sidePath('mpv') : null;
     final options = buildMpvOptions(
@@ -131,6 +133,7 @@ final class MpvBackend implements PlayerBackend {
         'off': l.subtitleOff,
         'chapter': l.chapterNumber('{n}'),
         'version': l.version,
+        'ends_at': l.endsAt('{n}'),
         'quality': l.playerQuality,
         'aspect_original': l.aspectOriginal,
         'aspect_original_detail': l.aspectOriginalDetail,
@@ -175,6 +178,8 @@ final class MpvBackend implements PlayerBackend {
         'stereo_downmix': l.stereoDownmix,
         'stereo_downmix_detail': l.stereoDownmixDetail,
         'on': l.toggleOn,
+        'deinterlace': l.deinterlace,
+        'automatic': l.videoScalerAuto,
       };
 
   Future<void> _showVideo(bool show) async {
@@ -246,6 +251,7 @@ final class MpvBackend implements PlayerBackend {
     } else {
       _refresh.restore();
     }
+    InterfaceRefresh.resume();
     await _sub?.cancel();
     _mpv.state.removeListener(_onState);
     VideoHost.onInput = null;

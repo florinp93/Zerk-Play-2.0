@@ -11,6 +11,7 @@ import '../../data/collection_index.dart';
 import '../../data/libraries.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
+import '../core/cover_text.dart';
 import '../core/navigation.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
@@ -515,7 +516,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       mainAxisSpacing: 26,
                       crossAxisSpacing: Zs.cardGap,
                       childAspectRatio: switch (view) {
-                        LibraryView.posters => cardW / (cardW * 1.5 + captionSpace(context, 70)),
+                        LibraryView.posters => cardW / (cardW * 1.5 + CoverText.gridSpace(context)),
                         LibraryView.cards => cardW / (cardW * 9 / 16 + captionSpace(context, 76)),
                         LibraryView.list => cardW / _ListRow.height,
                       },

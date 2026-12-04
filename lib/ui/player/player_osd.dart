@@ -12,6 +12,7 @@ import '../../playback/player_backend.dart';
 import '../../playback/subtitle_delay.dart';
 import '../../playback/subtitle_style.dart';
 import '../../playback/trickplay.dart';
+import '../core/clock_format.dart';
 import '../core/navigation.dart';
 import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
@@ -906,6 +907,14 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
     _show(focusPlay: false);
   }
 
+  String? _endsAt(PlayerState s) {
+    if (s.duration <= Duration.zero || model.zap) return null;
+    final left = s.duration - (_seekTarget ?? s.position);
+    if (left.isNegative) return null;
+    final end = DateTime.now().add(left * (1 / (model.speed > 0 ? model.speed : 1.0)));
+    return context.l10n.endsAt(ClockFormat.time(context.l10n.localeName, end));
+  }
+
   Widget _controls(PlayerState s) {
     final l10n = context.l10n;
     final position = _seekTarget ?? s.position;
@@ -943,7 +952,13 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
           ),
           if (model.videoFormat != null) _Badge(text: model.videoFormat!),
           const SizedBox(width: 28),
-          const WallClock(),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            const WallClock(),
+            if (_endsAt(s) case final ends?) ...[
+              const SizedBox(height: 4),
+              Text(ends, style: Zt.label.copyWith(color: Zc.textMuted)),
+            ],
+          ]),
         ]),
       ),
       Positioned(
@@ -1164,7 +1179,20 @@ class _ProgressBar extends StatelessWidget {
           },
         ),
       ),
-      SizedBox(width: 130, child: Text(_fmt(duration), style: Zt.label, textAlign: TextAlign.right)),
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: duration > Duration.zero ? model.toggleTimeRemaining : null,
+        child: SizedBox(
+          width: 130,
+          child: Text(
+            model.timeRemaining && duration > Duration.zero
+                ? '-${_fmt(duration - position < Duration.zero ? Duration.zero : duration - position)}'
+                : _fmt(duration),
+            style: Zt.label,
+            textAlign: TextAlign.right,
+          ),
+        ),
+      ),
     ]);
   }
 }

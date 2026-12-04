@@ -84,6 +84,13 @@
   "groupCollectionsHint": "In Movies, show each collection as one item instead of every film in it.",
   "homeClock": "Clock on the home screen",
   "homeClockHint": "Shows the time in the top corner of Home.",
+  "clockFormat": "Clock format",
+  "clockFormatHint": "Used for the clock, end times, the player and the TV guide. Automatic follows your device on Android TV and uses 24-hour time on computers.",
+  "clockAuto": "Automatic",
+  "clock12h": "12-hour",
+  "clock24h": "24-hour",
+  "showTimeRemaining": "Show time remaining in the player",
+  "showTimeRemainingHint": "The time on the right of the progress bar counts down instead of showing the full length. You can also click it during playback to switch.",
   "launcherEpisodeArt": "Episode cards on the TV home screen",
   "launcherEpisodeArtHint": "The picture shown for episodes in the launcher's Play Next row.",
   "launcherArtSeries": "Series artwork",
@@ -649,6 +656,15 @@
   "favorites": "Favorites",
   "nothingWithFilters": "Nothing here with these filters.",
   "searchHint": "Movies, shows, episodes…",
+  "seerrSearchHint": "Search for a movie or show",
+  "seerrSearchFailed": "Search didn't work: {error}",
+  "@seerrSearchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "noResultsFor": "No results for \"{query}\".",
   "@noResultsFor": {
     "placeholders": {
@@ -1224,8 +1240,32 @@
   "sectionDiagnostics": "Diagnostics",
   "videoIntro": "Player picture settings. Changes apply from the next playback.",
   "startFullScreen": "Start in full screen",
+  "windowMonitor": "Monitor",
+  "windowMonitorHint": "Which monitor the app opens on. Automatic uses the one it was on last time.",
+  "windowMonitorAutomatic": "Automatic",
+  "windowMonitorNumber": "Display {number}",
+  "@windowMonitorNumber": {
+    "placeholders": {
+      "number": {"type": "String"}
+    }
+  },
+  "interfaceRefreshRate": "Interface refresh rate",
+  "interfaceRefreshRateHint": "Runs the monitor at a lower refresh rate while you browse in full screen. Try 120 Hz if a FreeSync or G-Sync monitor flickers. Videos still switch to their own rate.",
+  "interfacePanelDefault": "Panel default",
+  "exitFullScreen": "Exit full screen",
+  "closeApp": "Close Zerk Play",
   "posterSize": "Cover size",
   "posterSizeHint": "Posters in Movies, Shows and Collections",
+  "heroSize": "Title banner height",
+  "heroSizeHint": "How much of Home the picture and details of the focused title take up",
+  "heroSizeFull": "Full",
+  "heroSizeHalf": "Half",
+  "heroSizeQuarter": "Quarter",
+  "heroSizeOff": "Off",
+  "coverTitles": "Titles under covers",
+  "coverTitlesHint": "Name below the focused cover",
+  "coverYears": "Years under covers",
+  "coverYearsHint": "Year below the focused cover. Turn both off to fit more rows",
   "collectionsViewSetting": "Collections view",
   "keepRefreshRate": "Keep the refresh rate after playback",
   "keepRefreshRateHint": "The TV doesn't switch back and forth between episodes and the menus. The desktop rate returns when Zerk Play closes.",
@@ -1249,6 +1289,20 @@
   "videoScalerEwaLanczos": "EWA Lanczos (sharpest, slower)",
   "antiRinging": "Anti-ringing",
   "antiRingingHint": "Suppresses the light and dark halos sharp scalers draw around edges",
+  "chromaScaler": "Chroma scaler",
+  "chromaScalerHint": "The filter that enlarges the colour detail, which most videos store at a lower resolution than the picture",
+  "downscaler": "Downscaler",
+  "downscalerHint": "The filter that shrinks the picture when the video is bigger than your screen",
+  "sigmoidUpscaling": "Sigmoid upscaling",
+  "sigmoidUpscalingHint": "Softens the halos around bright edges when the picture is enlarged",
+  "deinterlace": "Deinterlacing",
+  "deinterlaceHint": "Removes the comb lines interlaced video, like live TV, shows on movement. Automatic only does it for video that is interlaced",
+  "hdrPeakDetection": "HDR peak detection",
+  "hdrPeakDetectionHint": "Measures how bright each scene is so tone mapping can adapt to it",
+  "hdrPeakPercentile": "HDR peak percentile",
+  "hdrPeakPercentileHint": "How much of each frame counts towards its peak brightness. Lower values ignore small highlights and give a brighter picture",
+  "hdrContrastRecovery": "HDR contrast recovery",
+  "hdrContrastRecoveryHint": "Brings back fine detail that tone mapping flattens. Higher values look crisper",
   "toneMapping": "HDR tone mapping",
   "toneMappingHint": "How HDR and Dolby Vision are shown when the display isn't in HDR",
   "toneMappingAuto": "Automatic",
@@ -1761,5 +1815,7 @@
   "trickplayFollow": "Follow the scrub position",
   "trickplayFollowHint": "On slides the preview along the bar. Off keeps it centred on the screen.",
   "trickplayPause": "Pause while scrubbing",
-  "trickplayPauseHint": "On pauses playback when you start scrubbing and resumes when you press OK or Play. Off keeps playing and jumps to the new time when you confirm."
+  "trickplayPauseHint": "On pauses playback when you start scrubbing and resumes when you press OK or Play. Off keeps playing and jumps to the new time when you confirm.",
+  "frameRateLimit": "UI frame rate limit",
+  "frameRateLimitHint": "Caps how often the interface redraws. Try 120 or 60 if a FreeSync or G-Sync monitor flickers while you move around the app"
 }

@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/effects.dart';
 import '../core/system_keyboard.dart';
 import '../core/text_focus.dart';
 import '../core/ui_sounds.dart';
@@ -296,9 +297,54 @@ class RevealController extends ScrollController {
   final RevealMode mode;
   final double anchor;
   final double margin;
+
+  @override
+  ScrollPosition createScrollPosition(ScrollPhysics physics, ScrollContext context, ScrollPosition? oldPosition) =>
+      _SmoothWheelPosition(
+        physics: physics,
+        context: context,
+        initialPixels: initialScrollOffset,
+        keepScrollOffset: keepScrollOffset,
+        oldPosition: oldPosition,
+        debugLabel: debugLabel,
+      );
 }
 
-void revealFocused(BuildContext context, {Duration duration = const Duration(milliseconds: 260)}) {
+class _SmoothWheelPosition extends ScrollPositionWithSingleContext {
+  _SmoothWheelPosition({
+    required super.physics,
+    required super.context,
+    super.initialPixels,
+    super.keepScrollOffset,
+    super.oldPosition,
+    super.debugLabel,
+  });
+
+  static const _wheelDuration = Duration(milliseconds: 200);
+
+  ScrollActivity? _wheelActivity;
+  double _wheelTarget = 0;
+
+  @override
+  void pointerScroll(double delta) {
+    if (delta == 0 || Effects.reduced) {
+      _wheelActivity = null;
+      super.pointerScroll(delta);
+      return;
+    }
+    final from = activity != null && identical(activity, _wheelActivity) ? _wheelTarget : pixels;
+    final target = (from + delta).clamp(minScrollExtent, maxScrollExtent);
+    if ((target - pixels).abs() < 0.5) return;
+    _wheelTarget = target;
+    updateUserScrollDirection(delta < 0 ? ScrollDirection.forward : ScrollDirection.reverse);
+    animateTo(target, duration: _wheelDuration, curve: Curves.easeOutCubic);
+    _wheelActivity = activity;
+  }
+}
+
+final _lastReveal = Expando<DateTime>('reveal');
+
+void revealFocused(BuildContext context, {Duration duration = const Duration(milliseconds: 230)}) {
   RenderObject? target = context.findRenderObject();
   var scrollable = Scrollable.maybeOf(context);
   var top = false;
@@ -341,7 +387,17 @@ void revealFocused(BuildContext context, {Duration duration = const Duration(mil
     }
     to = to.clamp(position.minScrollExtent, position.maxScrollExtent);
     if ((to - position.pixels).abs() > 0.5) {
-      position.animateTo(to, duration: duration, curve: Curves.easeOutCubic);
+      if (Effects.reduced) {
+        position.jumpTo(to);
+      } else {
+        final now = DateTime.now();
+        final last = _lastReveal[position];
+        final chained = last != null && now.difference(last) < duration;
+        _lastReveal[position] = now;
+        position.animateTo(to,
+            duration: chained ? const Duration(milliseconds: 180) : duration,
+            curve: chained ? Curves.easeOut : Curves.easeOutCubic);
+      }
     }
     target = scrollable.context.findRenderObject();
     scrollable = Scrollable.maybeOf(scrollable.context);

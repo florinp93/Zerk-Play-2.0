@@ -188,7 +188,7 @@ class _DetailsPageState extends State<DetailsPage> {
           PanelOption(
             value: src,
             title: VersionInfo(src).label,
-            subtitle: VersionInfo(src).summary,
+            subtitle: versionDetail(src, item.mediaSources, (d) => formatRuntime(context.l10n, d)),
             selected: src.id == _source?.id,
             icon: VersionInfo(src).is4k ? Icons.four_k_rounded : Icons.hd_rounded,
           ),
@@ -314,6 +314,7 @@ class _DetailsPageState extends State<DetailsPage> {
     final l10n = context.l10n;
     final size = MediaQuery.sizeOf(context);
     final resume = item.resumePosition;
+    final runtime = _source?.runtime ?? item.runtime;
     final audio = _source == null || _audio == null ? null : _source!.streamByIndex(_audio!);
     final sub = _source == null || _subtitle == null ? null : _source!.streamByIndex(_subtitle!);
 
@@ -331,7 +332,7 @@ class _DetailsPageState extends State<DetailsPage> {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: pageLeft, right: 700),
-            child: TitleBlock(item: item, logo: c.logo(item), source: _source, extraMeta: standardMeta(l10n, item)),
+            child: TitleBlock(item: item, logo: c.logo(item), source: _source, extraMeta: standardMeta(l10n, item, runtime: runtime)),
           ),
           const SizedBox(height: 22),
           if (item.tagline != null)
@@ -354,7 +355,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 if (item.isPlayable)
                   TvButton(
                     focusNode: _playNode,
-                    label: resume != null ? l10n.resumeTimeLeft(formatRuntime(l10n, (item.runtime ?? resume) - resume) ?? '') : l10n.play,
+                    label: resume != null ? l10n.resumeTimeLeft(formatRuntime(l10n, (runtime ?? resume) - resume) ?? '') : l10n.play,
                     icon: Icons.play_arrow_rounded,
                     primary: true,
                     onSelect: _play,

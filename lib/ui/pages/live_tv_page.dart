@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../data/xtream/live_catalog.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/live_session.dart' show ZapList;
+import '../core/clock_format.dart';
 import '../core/playback_launcher.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
@@ -200,7 +201,7 @@ class _Preview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final hm = DateFormat.Hm(l10n.localeName);
+    final hm = ClockFormat.of(l10n.localeName);
     final p = programme;
     final on = p != null && p.isOn(now);
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -401,7 +402,7 @@ class _GuideState extends State<_Guide> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final hm = DateFormat.Hm(l10n.localeName);
+    final hm = ClockFormat.of(l10n.localeName);
     return Focus(
       focusNode: _node,
       onKeyEvent: _onKey,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/frame_rate_limit.dart';
 import '../core/host.dart';
 import '../core/http/trust_all_certs.dart';
 import '../core/log/app_log.dart';
@@ -23,8 +24,11 @@ import '../data/title_ratings.dart';
 import '../data/xtream/live_catalog.dart';
 import '../data/xtream/xtream.dart';
 import '../playback/emby_playback_api.dart';
+import '../playback/interface_refresh.dart';
 import '../playback/sync/watch_together.dart';
 import '../services/janus/janus_service.dart';
+import '../ui/core/clock_format.dart';
+import '../ui/core/cover_text.dart';
 import '../ui/core/effects.dart';
 import '../ui/core/ui_sounds.dart';
 import 'app_settings.dart';
@@ -176,7 +180,11 @@ final class AppServices extends ChangeNotifier {
     await HubLink.load();
     if (settings.acceptInvalidCertificates) trustAllCertificates();
     UiSounds.enabled = settings.sounds;
+    ClockFormat.style = settings.clockStyle;
     Effects.apply(settings.reduceEffects);
+    CoverText.apply(title: settings.coverTitles, year: settings.coverYears);
+    if (Host.isDesktop) ZerkBinding.maxFps = settings.frameRateLimit;
+    InterfaceRefresh.setTarget(settings.interfaceRefreshRate);
     RecommendationFilter.hideAnimation = settings.hideAnimation;
 
     final janus = JanusService(
@@ -300,7 +308,11 @@ final class AppServices extends ChangeNotifier {
     _settings = next;
     _syncHidden();
     UiSounds.enabled = next.sounds;
+    ClockFormat.style = next.clockStyle;
     Effects.apply(next.reduceEffects);
+    CoverText.apply(title: next.coverTitles, year: next.coverYears);
+    if (Host.isDesktop) ZerkBinding.maxFps = next.frameRateLimit;
+    InterfaceRefresh.setTarget(next.interfaceRefreshRate);
     RecommendationFilter.hideAnimation = next.hideAnimation;
     _rebuildSeerr();
     if (metadataChanged) _rebuildMetadata();

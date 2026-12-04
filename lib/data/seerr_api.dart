@@ -478,8 +478,24 @@ final class SeerrApi {
   Future<Map<String, ({Availability availability, String? embyItemId})>>? _statuses;
   DateTime? _statusesAt;
 
-  Future<List<SeerrMedia>> search(String query, {int page = 1}) =>
-      _results('/api/v1/search', {'query': query, 'page': '$page'});
+  Future<List<SeerrMedia>> search(String query, {int page = 1}) async {
+    final lang = language?.split('-').first;
+    final uri = _uri('/api/v1/search').replace(query: [
+      'query=${Uri.encodeComponent(query)}',
+      'page=$page',
+      if (lang != null && lang.isNotEmpty) 'language=${Uri.encodeComponent(lang)}',
+    ].join('&'));
+    return parseResults(await _fetchUri(uri));
+  }
+
+  static List<SeerrMedia> parseResults(Object? json, {SeerrMediaType? type}) {
+    final seen = <String>{};
+    return [
+      for (final r in (json is Map ? json['results'] as List? ?? const [] : const []))
+        if (r is Map)
+          if (SeerrMedia.fromJson(r.cast<String, dynamic>(), type: type) case final m? when seen.add(m.key)) m,
+    ];
+  }
 
   Future<SeerrMedia> details(int tmdbId, SeerrMediaType type) async {
     final json = await _get('/api/v1/${type == SeerrMediaType.movie ? 'movie' : 'tv'}/$tmdbId', null, true);
@@ -720,7 +736,10 @@ final class SeerrApi {
   Future<Object?> _fetch(String path, [Map<String, String>? query, bool localized = false]) async {
     final lang = localized ? language?.split('-').first : null;
     final params = {...?query, 'language': ?lang};
-    final uri = _uri(path).replace(queryParameters: params.isEmpty ? null : params);
+    return _fetchUri(_uri(path).replace(queryParameters: params.isEmpty ? null : params));
+  }
+
+  Future<Object?> _fetchUri(Uri uri) async {
     final res = await _http.get(uri, headers: _headers).timeout(const Duration(seconds: 12));
     if (res.statusCode >= 300) throw SeerrException(res.statusCode, _message(res.body));
     return jsonDecode(utf8.decode(res.bodyBytes));

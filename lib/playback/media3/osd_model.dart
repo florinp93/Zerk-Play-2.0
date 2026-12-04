@@ -118,6 +118,7 @@ final class OsdModel extends ChangeNotifier {
 
   int seekForward = 10;
   int seekBack = 10;
+  bool timeRemaining = false;
 
   String? versionsTitle;
 
@@ -207,6 +208,7 @@ final class OsdModel extends ChangeNotifier {
         trickplayDistance = (m['trickplayDistance'] as num?)?.toInt() ?? 10;
         trickplayFollow = m['trickplayFollow'] != false;
         pauseWhileScrubbing = m['trickplayPause'] == true;
+        timeRemaining = m['timeRemaining'] == true;
         final aspectMode = switch (m['defaultAspect']) { 'zoom' => 'zoom', 'stretch' => 'fill', _ => 'fit' };
         if (aspectMode != aspect) {
           aspect = aspectMode;
@@ -238,6 +240,12 @@ final class OsdModel extends ChangeNotifier {
       default:
         return;
     }
+    notifyListeners();
+  }
+
+  void toggleTimeRemaining() {
+    timeRemaining = !timeRemaining;
+    send('time-remaining', timeRemaining ? '1' : '0');
     notifyListeners();
   }
 }

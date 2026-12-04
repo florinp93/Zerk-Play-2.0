@@ -1,9 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-
 import '../../l10n/l10n.dart';
+import '../core/clock_format.dart';
 import '../theme/tokens.dart';
 
 class WallClock extends StatefulWidget {
@@ -38,7 +37,7 @@ class _WallClockState extends State<WallClock> {
 
   @override
   Widget build(BuildContext context) => Text(
-        DateFormat.Hm(context.l10n.localeName).format(DateTime.now()),
+        ClockFormat.time(context.l10n.localeName, DateTime.now()),
         style: Zt.title.copyWith(
           fontSize: widget.size,
           shadows: widget.shadow ? const [Shadow(color: Colors.black87, blurRadius: 12, offset: Offset(0, 2))] : null,

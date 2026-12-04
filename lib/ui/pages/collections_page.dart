@@ -7,6 +7,7 @@ import '../../core/emby/models/emby_item.dart';
 import '../../l10n/l10n.dart';
 import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
+import '../core/cover_text.dart';
 import '../widgets/cards.dart';
 import '../widgets/common.dart';
 import '../widgets/media_row.dart';
@@ -122,7 +123,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
               crossAxisCount: columns,
               mainAxisSpacing: 26,
               crossAxisSpacing: Zs.cardGap,
-              childAspectRatio: cardW / (cardW * 1.5 + captionSpace(context, 70)),
+              childAspectRatio: cardW / (cardW * 1.5 + CoverText.gridSpace(context)),
             ),
             itemCount: items.length,
             itemBuilder: (context, i) => Align(

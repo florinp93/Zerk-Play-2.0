@@ -219,6 +219,9 @@ final class MediaSourceInfo {
   final List<MediaStream> streams;
   final List<ChapterInfo> chapters;
 
+  Duration? get runtime =>
+      runTimeTicks == null || runTimeTicks! <= 0 ? null : Duration(microseconds: runTimeTicks! ~/ 10);
+
   MediaStream? get video {
     for (final s in streams) {
       if (s.type == MediaStreamType.video) return s;

@@ -5,6 +5,7 @@ import '../../core/emby/models/emby_item.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
 import '../theme/tokens.dart';
+import '../core/cover_text.dart';
 import '../widgets/cards.dart';
 import '../widgets/media_row.dart';
 import '../widgets/net_image.dart';
@@ -81,7 +82,7 @@ class _PersonPageState extends State<PersonPage> {
                     child: MediaRow(
                       left: pageLeft,
                       title: title,
-                      height: Zs.posterWidth * 1.5 + 90,
+                      height: Zs.posterWidth * 1.5 + 24 + CoverText.rowExtent,
                       itemCount: items.length,
                       itemBuilder: (context, i) => Padding(
                         padding: const EdgeInsets.only(top: 12),

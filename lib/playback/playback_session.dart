@@ -9,6 +9,7 @@ import '../core/emby/models/emby_item.dart';
 import '../core/windows/native_window.dart';
 import '../core/emby/models/media_source.dart';
 import '../l10n/app_localizations.dart';
+import '../ui/core/clock_format.dart';
 import 'auto_crop.dart';
 import 'emby_playback_api.dart';
 import 'kept_display.dart';
@@ -178,6 +179,8 @@ final class PlaybackSession {
       'trickplayDistance': _settings.trickplayDistance,
       'trickplayFollow': _settings.trickplayFollow,
       'trickplayPause': _settings.trickplayPause,
+      'timeRemaining': _settings.showTimeRemaining,
+      'clock24': ClockFormat.uses24Hour,
       'subtitleSearch': true,
       'subLanguages': _searchLanguages(),
     });
@@ -489,10 +492,16 @@ final class PlaybackSession {
           {
             'id': v.id,
             'label': VersionInfo(v).label,
-            'detail': VersionInfo(v).summary,
+            'detail': versionDetail(v, cur.versions, _runtimeLabel),
             'selected': v.id == cur.source.id,
           },
     ]);
+  }
+
+  String? _runtimeLabel(Duration? d) {
+    if (d == null || d.inMinutes <= 0) return null;
+    final h = d.inHours, m = d.inMinutes % 60;
+    return h > 0 ? (m > 0 ? l10n.runtimeHoursMinutes(h, m) : l10n.runtimeHours(h)) : l10n.runtimeMinutes(m);
   }
 
   String _qualityLabel() =>
@@ -676,6 +685,9 @@ final class PlaybackSession {
         if (arg != null) unawaited(_downloadSubtitle(arg));
       case 'bars':
         _onBars(arg);
+      case 'time-remaining':
+        final on = arg == '1';
+        unawaited(PlayerSettings.load().then((p) => p.copyWith(showTimeRemaining: on).save()));
     }
   }
 

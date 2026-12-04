@@ -1,0 +1,141 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../core/host.dart';
+import '../../core/windows/native_window.dart';
+import '../../l10n/l10n.dart';
+import '../core/input_mode.dart';
+import '../core/playback_launcher.dart';
+import '../theme/tokens.dart';
+import 'exit_app.dart';
+
+class WindowControls extends StatefulWidget {
+  const WindowControls({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<WindowControls> createState() => _WindowControlsState();
+}
+
+class _WindowControlsState extends State<WindowControls> {
+  final _listenable = Listenable.merge([NativeWindow.fullScreen, InputMode.pointer, playbackActiveNotifier]);
+  bool _near = false;
+  Timer? _hide;
+
+  @override
+  void dispose() {
+    _hide?.cancel();
+    super.dispose();
+  }
+
+  void _show() {
+    _hide?.cancel();
+    if (!_near) setState(() => _near = true);
+  }
+
+  void _scheduleHide() {
+    _hide?.cancel();
+    _hide = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _near = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Host.isDesktop) return widget.child;
+    return Stack(
+      textDirection: TextDirection.ltr,
+      children: [
+        widget.child,
+        Positioned(
+          top: 0,
+          right: 0,
+          child: ListenableBuilder(
+            listenable: _listenable,
+            builder: (context, _) {
+              final enabled = NativeWindow.fullScreen.value && InputMode.pointer.value && !playbackActiveNotifier.value;
+              if (!enabled) return const SizedBox.shrink();
+              final l10n = context.l10n;
+              return MouseRegion(
+                hitTestBehavior: HitTestBehavior.translucent,
+                onEnter: (_) => _show(),
+                onHover: (_) => _show(),
+                onExit: (_) => _scheduleHide(),
+                child: SizedBox(
+                  width: 320,
+                  height: 130,
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: IgnorePointer(
+                      ignoring: !_near,
+                      child: AnimatedOpacity(
+                        opacity: _near ? 1 : 0,
+                        duration: Zm.fast,
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            _CornerButton(
+                              icon: Icons.fullscreen_exit_rounded,
+                              label: l10n.exitFullScreen,
+                              onTap: () => unawaited(NativeWindow.setFullScreen(false)),
+                            ),
+                            const SizedBox(width: 14),
+                            _CornerButton(icon: Icons.close_rounded, label: l10n.closeApp, onTap: () => unawaited(exitApp())),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CornerButton extends StatefulWidget {
+  const _CornerButton({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_CornerButton> createState() => _CornerButtonState();
+}
+
+class _CornerButtonState extends State<_CornerButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: Zm.fast,
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _hover ? Colors.white : Zc.background.withValues(alpha: 0.7),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 2),
+            ),
+            child: Icon(widget.icon, size: 28, color: _hover ? Zc.background : Colors.white),
+          ),
+        ),
+      ),
+    );
+  }
+}

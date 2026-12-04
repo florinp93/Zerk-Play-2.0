@@ -6,6 +6,7 @@ import '../../data/release_info.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
+import '../core/cover_text.dart';
 import '../core/effects.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
@@ -146,7 +147,8 @@ class AlbumCard extends StatelessWidget {
               ),
             ),
           ),
-          _FocusCaption(focused: focused, title: item.name, subtitle: item.albumArtist ?? item.productionYear?.toString()),
+          _FocusCaption(
+              focused: focused, title: item.name, subtitle: item.albumArtist ?? item.productionYear?.toString(), always: true),
         ]),
       ),
     );
@@ -250,22 +252,27 @@ class _Corner extends StatelessWidget {
 }
 
 class _FocusCaption extends StatelessWidget {
-  const _FocusCaption({required this.focused, required this.title, this.subtitle});
+  const _FocusCaption({required this.focused, required this.title, this.subtitle, this.always = false});
 
   final bool focused;
   final String title;
   final String? subtitle;
 
+  final bool always;
+
   @override
   Widget build(BuildContext context) {
+    final showTitle = always || CoverText.title;
+    final showSubtitle = subtitle != null && (always || CoverText.year);
+    if (!showTitle && !showSubtitle) return const SizedBox.shrink();
     return AnimatedOpacity(
       opacity: focused ? 1 : 0,
       duration: Zm.fast,
       child: Padding(
         padding: const EdgeInsets.only(top: 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.label),
-          if (subtitle != null) Text(subtitle!, maxLines: 1, style: Zt.caption),
+          if (showTitle) Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.label),
+          if (showSubtitle) Text(subtitle!, maxLines: 1, style: Zt.caption),
         ]),
       ),
     );

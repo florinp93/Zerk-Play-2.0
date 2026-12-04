@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/host.dart';
 import 'subtitle_style.dart';
 import 'transcode_quality.dart';
 
@@ -32,7 +33,17 @@ enum VideoQuality {
   high,
 }
 
-enum VideoScaler { auto, lanczos, ewaLanczos }
+enum VideoScaler {
+  auto(''),
+  lanczos('lanczos'),
+  ewaLanczos('ewa_lanczos'),
+  ewaLanczosSharp('ewa_lanczossharp'),
+  ewaLanczos4Sharpest('ewa_lanczos4sharpest');
+
+  const VideoScaler(this.mpv);
+
+  final String mpv;
+}
 
 final class PlayerSettings {
   const PlayerSettings({
@@ -59,6 +70,7 @@ final class PlayerSettings {
     this.skipIntro = SkipMode.button,
     this.skipCredits = SkipMode.button,
     this.autoPlayNextEpisode = true,
+    this.showTimeRemaining = false,
     this.seekForwardSeconds = 10,
     this.seekBackSeconds = 10,
     this.keepRefreshRate = false,
@@ -67,7 +79,14 @@ final class PlayerSettings {
     this.videoQuality = VideoQuality.balanced,
     this.scaler = VideoScaler.auto,
     this.antiRinging = false,
+    this.chromaScaler = 'auto',
+    this.downscaler = 'auto',
+    this.sigmoidUpscaling = true,
+    this.deinterlace = 'auto',
     this.toneMapping = 'auto',
+    this.hdrComputePeak = 'auto',
+    this.hdrPeakPercentile = 0,
+    this.hdrContrastRecovery = -1,
     this.deband = false,
     this.videoOutput = 'gpu-next',
     this.detailedLog = true,
@@ -120,6 +139,7 @@ final class PlayerSettings {
   final SkipMode skipIntro;
   final SkipMode skipCredits;
   final bool autoPlayNextEpisode;
+  final bool showTimeRemaining;
   final int seekForwardSeconds;
   final int seekBackSeconds;
 
@@ -133,7 +153,16 @@ final class PlayerSettings {
   final VideoScaler scaler;
   final bool antiRinging;
 
+  final String chromaScaler;
+  final String downscaler;
+  final bool sigmoidUpscaling;
+
+  final String deinterlace;
+
   final String toneMapping;
+  final String hdrComputePeak;
+  final double hdrPeakPercentile;
+  final double hdrContrastRecovery;
   final bool deband;
 
   final String videoOutput;
@@ -200,6 +229,7 @@ final class PlayerSettings {
     SkipMode? skipIntro,
     SkipMode? skipCredits,
     bool? autoPlayNextEpisode,
+    bool? showTimeRemaining,
     int? seekForwardSeconds,
     int? seekBackSeconds,
     bool? keepRefreshRate,
@@ -208,7 +238,14 @@ final class PlayerSettings {
     VideoQuality? videoQuality,
     VideoScaler? scaler,
     bool? antiRinging,
+    String? chromaScaler,
+    String? downscaler,
+    bool? sigmoidUpscaling,
+    String? deinterlace,
     String? toneMapping,
+    String? hdrComputePeak,
+    double? hdrPeakPercentile,
+    double? hdrContrastRecovery,
     bool? deband,
     String? videoOutput,
     bool? detailedLog,
@@ -251,6 +288,7 @@ final class PlayerSettings {
       skipIntro: skipIntro ?? this.skipIntro,
       skipCredits: skipCredits ?? this.skipCredits,
       autoPlayNextEpisode: autoPlayNextEpisode ?? this.autoPlayNextEpisode,
+      showTimeRemaining: showTimeRemaining ?? this.showTimeRemaining,
       seekForwardSeconds: seekForwardSeconds ?? this.seekForwardSeconds,
       seekBackSeconds: seekBackSeconds ?? this.seekBackSeconds,
       keepRefreshRate: keepRefreshRate ?? this.keepRefreshRate,
@@ -259,7 +297,14 @@ final class PlayerSettings {
       videoQuality: videoQuality ?? this.videoQuality,
       scaler: scaler ?? this.scaler,
       antiRinging: antiRinging ?? this.antiRinging,
+      chromaScaler: chromaScaler ?? this.chromaScaler,
+      downscaler: downscaler ?? this.downscaler,
+      sigmoidUpscaling: sigmoidUpscaling ?? this.sigmoidUpscaling,
+      deinterlace: deinterlace ?? this.deinterlace,
       toneMapping: toneMapping ?? this.toneMapping,
+      hdrComputePeak: hdrComputePeak ?? this.hdrComputePeak,
+      hdrPeakPercentile: hdrPeakPercentile ?? this.hdrPeakPercentile,
+      hdrContrastRecovery: hdrContrastRecovery ?? this.hdrContrastRecovery,
       deband: deband ?? this.deband,
       videoOutput: videoOutput ?? this.videoOutput,
       detailedLog: detailedLog ?? this.detailedLog,
@@ -304,6 +349,7 @@ final class PlayerSettings {
         'skipIntro': skipIntro.name,
         'skipCredits': skipCredits.name,
         'autoNext': autoPlayNextEpisode,
+        'timeLeft': showTimeRemaining,
         'seekForward': seekForwardSeconds,
         'seekBack': seekBackSeconds,
         'keepHz': keepRefreshRate,
@@ -312,7 +358,14 @@ final class PlayerSettings {
         'quality': videoQuality.name,
         'scaler': scaler.name,
         'antiRinging': antiRinging,
+        'cscale': chromaScaler,
+        'dscale': downscaler,
+        'sigmoid': sigmoidUpscaling,
+        'deinterlace': deinterlace,
         'toneMapping': toneMapping,
+        'hdrPeak': hdrComputePeak,
+        'hdrPercentile': hdrPeakPercentile,
+        'hdrContrast': hdrContrastRecovery,
         'deband': deband,
         'vo': videoOutput,
         'detailedLog': detailedLog,
@@ -370,6 +423,7 @@ final class PlayerSettings {
           (j['autoSkipIntro'] == true ? SkipMode.auto : d.skipIntro),
       skipCredits: SkipMode.values.asNameMap()[j['skipCredits']] ?? d.skipCredits,
       autoPlayNextEpisode: pick('autoNext', d.autoPlayNextEpisode),
+      showTimeRemaining: pick('timeLeft', Host.isDesktop),
       seekForwardSeconds: pick('seekForward', pick('seekStep', d.seekForwardSeconds)),
       seekBackSeconds: pick('seekBack', pick('seekStep', d.seekBackSeconds)),
       keepRefreshRate: pick('keepHz', d.keepRefreshRate),
@@ -378,7 +432,14 @@ final class PlayerSettings {
       videoQuality: VideoQuality.values.asNameMap()[j['quality']] ?? d.videoQuality,
       scaler: VideoScaler.values.asNameMap()[j['scaler']] ?? d.scaler,
       antiRinging: pick('antiRinging', d.antiRinging),
+      chromaScaler: pick('cscale', d.chromaScaler),
+      downscaler: pick('dscale', d.downscaler),
+      sigmoidUpscaling: pick('sigmoid', d.sigmoidUpscaling),
+      deinterlace: pick('deinterlace', d.deinterlace),
       toneMapping: pick('toneMapping', d.toneMapping),
+      hdrComputePeak: pick('hdrPeak', d.hdrComputePeak),
+      hdrPeakPercentile: pick('hdrPercentile', d.hdrPeakPercentile),
+      hdrContrastRecovery: pick('hdrContrast', d.hdrContrastRecovery),
       deband: pick('deband', d.deband),
       videoOutput: pick('vo', d.videoOutput),
       detailedLog: pick('detailedLog', d.detailedLog),
@@ -409,7 +470,7 @@ final class PlayerSettings {
   static Future<PlayerSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
-    var settings = const PlayerSettings();
+    var settings = const PlayerSettings().copyWith(showTimeRemaining: Host.isDesktop);
     if (raw != null) {
       try {
         settings = PlayerSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);

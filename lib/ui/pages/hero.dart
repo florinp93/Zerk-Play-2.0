@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../app/app_settings.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/release_info.dart';
 import '../../data/seerr_api.dart';
@@ -82,14 +83,35 @@ String? formatRuntime(L10n l10n, Duration? d) {
   return h > 0 ? (m > 0 ? l10n.runtimeHoursMinutes(h, m) : l10n.runtimeHours(h)) : l10n.runtimeMinutes(m);
 }
 
+double heroHeightOf(HeroSize size, double screenHeight, {required double full}) => switch (size) {
+      HeroSize.full => screenHeight * full,
+      HeroSize.half => screenHeight * 0.34,
+      HeroSize.quarter => screenHeight * 0.25,
+      HeroSize.off => 0,
+    };
+
 class HeroPanel extends StatelessWidget {
-  const HeroPanel({super.key, required this.info});
+  const HeroPanel({super.key, required this.info, this.size = HeroSize.full});
 
   final HeroInfo? info;
+  final HeroSize size;
 
   @override
   Widget build(BuildContext context) {
+    if (size == HeroSize.off) return const SizedBox.shrink();
+    final panel = _panel(context);
+    if (size == HeroSize.full) return panel;
+    return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.bottomLeft, child: panel);
+  }
+
+  Widget _panel(BuildContext context) {
     final i = info;
+    final quarter = size == HeroSize.quarter;
+    final compact = size != HeroSize.full;
+    final gap = quarter ? 10.0 : compact ? 14.0 : 18.0;
+    final logoHeight = quarter ? 72.0 : compact ? 100.0 : 130.0;
+    final logoWidth = quarter ? 340.0 : compact ? 440.0 : 520.0;
+    final title = _Title(i?.title ?? '', compact: quarter);
     return AnimatedSwitcher(
       duration: Zm.normal,
       switchInCurve: Zm.curve,
@@ -107,26 +129,26 @@ class HeroPanel extends StatelessWidget {
                   i.media != null
                       ? RequestStateBuilder(media: i.media!, builder: (_, a, r) => _RequestBanner(a, release: r))
                       : _RequestBanner(i.request!),
-                  const SizedBox(height: 16),
+                  SizedBox(height: quarter ? 10 : 16),
                 ],
                 if (i.logo != null)
                   SizedBox(
-                    height: 130,
-                    width: 520,
+                    height: logoHeight,
+                    width: logoWidth,
                     child: NetImage(
                       url: i.logo,
-                      width: 520,
+                      width: logoWidth,
                       fit: BoxFit.contain,
                       alignment: Alignment.bottomLeft,
-                      fallback: _Title(i.title),
+                      fallback: title,
                     ),
                   )
                 else
-                  _Title(i.title),
-                const SizedBox(height: 18),
+                  title,
+                SizedBox(height: gap),
                 MetaLine(i.meta, leading: [if (i.rating != null) RatingPill(i.rating!)]),
                 if (i.badge != null || i.progress != null) ...[
-                  const SizedBox(height: 14),
+                  SizedBox(height: quarter ? 10 : 14),
                   Row(children: [
                     if (i.progress != null)
                       SizedBox(width: 220, child: ClipRRect(borderRadius: BorderRadius.circular(3), child: ProgressStrip(i.progress!, height: 6))),
@@ -134,9 +156,9 @@ class HeroPanel extends StatelessWidget {
                   ]),
                 ],
                 if (i.overview != null) ...[
-                  const SizedBox(height: 18),
+                  SizedBox(height: gap),
                   Text(i.overview!,
-                      maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.05 ? 2 : 3,
+                      maxLines: quarter || MediaQuery.textScalerOf(context).scale(1) > 1.05 ? 2 : 3,
                       overflow: TextOverflow.ellipsis,
                       style: Zt.body),
                 ],
@@ -147,13 +169,14 @@ class HeroPanel extends StatelessWidget {
 }
 
 class _Title extends StatelessWidget {
-  const _Title(this.text);
+  const _Title(this.text, {this.compact = false});
 
   final String text;
+  final bool compact;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: Zt.display);
+  Widget build(BuildContext context) => Text(text,
+      maxLines: compact ? 1 : 2, overflow: TextOverflow.ellipsis, style: compact ? Zt.headline : Zt.display);
 }
 
 class _RequestBanner extends StatelessWidget {

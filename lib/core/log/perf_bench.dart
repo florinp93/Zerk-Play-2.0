@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show FramePhase;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -193,7 +194,10 @@ abstract final class PerfBench {
 
     final over16 = frames.where((f) => f.totalSpan > const Duration(microseconds: 16667)).length;
     final over33 = frames.where((f) => f.totalSpan > const Duration(microseconds: 33333)).length;
-    return 'frames=${frames.length} build=${pct(frames.map((f) => f.buildDuration))} '
+    final starts = [for (final f in frames) f.timestampInMicroseconds(FramePhase.vsyncStart)]..sort();
+    final gaps = [for (var i = 1; i < starts.length; i++) Duration(microseconds: starts[i] - starts[i - 1])];
+    final gap = gaps.isEmpty ? '' : ' gap=${pct(gaps).split('/').take(2).join('/')}';
+    return 'frames=${frames.length}$gap build=${pct(frames.map((f) => f.buildDuration))} '
         'raster=${pct(frames.map((f) => f.rasterDuration))} total=${pct(frames.map((f) => f.totalSpan))} '
         'over16=$over16 over33=$over33';
   }

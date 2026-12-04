@@ -44,6 +44,8 @@ enum PosterSize {
   final int columns;
 }
 
+enum HeroSize { full, half, quarter, off }
+
 enum LibraryView {
   posters,
 
@@ -80,6 +82,8 @@ enum LauncherEpisodeArt {
 
 enum TechInfoPlacement { bottom, underButtons }
 
+enum ClockStyle { auto, h12, h24 }
+
 final class AppSettings {
   const AppSettings({
     this.seerrUrl = '',
@@ -91,6 +95,7 @@ final class AppSettings {
     this.hideAnimation = true,
     this.groupCollections = false,
     this.homeClock = false,
+    this.clockStyle = ClockStyle.auto,
     this.launcherEpisodeArt = LauncherEpisodeArt.series,
     this.techInfoPlacement = TechInfoPlacement.bottom,
     this.acceptInvalidCertificates = false,
@@ -104,7 +109,13 @@ final class AppSettings {
     this.playlistUrl = '',
     this.playlistGuideUrl = '',
     this.startFullScreen = false,
+    this.frameRateLimit = 0,
+    this.monitor = '',
+    this.interfaceRefreshRate = 0,
     this.posterSize = PosterSize.medium,
+    this.heroSize = HeroSize.full,
+    this.coverTitles = true,
+    this.coverYears = true,
     this.collectionsView = CollectionsView.covers,
     this.reduceEffects = ReduceEffects.auto,
     this.collectionsSource = CollectionsSource.both,
@@ -132,6 +143,7 @@ final class AppSettings {
   final bool hideAnimation;
   final bool groupCollections;
   final bool homeClock;
+  final ClockStyle clockStyle;
   final LauncherEpisodeArt launcherEpisodeArt;
   final TechInfoPlacement techInfoPlacement;
   final bool acceptInvalidCertificates;
@@ -154,7 +166,16 @@ final class AppSettings {
   final String playlistGuideUrl;
 
   final bool startFullScreen;
+
+  final int frameRateLimit;
+
+  final String monitor;
+
+  final int interfaceRefreshRate;
   final PosterSize posterSize;
+  final HeroSize heroSize;
+  final bool coverTitles;
+  final bool coverYears;
   final CollectionsView collectionsView;
   final ReduceEffects reduceEffects;
   final CollectionsSource collectionsSource;
@@ -222,6 +243,7 @@ final class AppSettings {
     bool? hideAnimation,
     bool? groupCollections,
     bool? homeClock,
+    ClockStyle? clockStyle,
     LauncherEpisodeArt? launcherEpisodeArt,
     TechInfoPlacement? techInfoPlacement,
     bool? acceptInvalidCertificates,
@@ -235,7 +257,13 @@ final class AppSettings {
     String? playlistUrl,
     String? playlistGuideUrl,
     bool? startFullScreen,
+    int? frameRateLimit,
+    String? monitor,
+    int? interfaceRefreshRate,
     PosterSize? posterSize,
+    HeroSize? heroSize,
+    bool? coverTitles,
+    bool? coverYears,
     CollectionsView? collectionsView,
     ReduceEffects? reduceEffects,
     CollectionsSource? collectionsSource,
@@ -259,6 +287,7 @@ final class AppSettings {
         hideAnimation: hideAnimation ?? this.hideAnimation,
         groupCollections: groupCollections ?? this.groupCollections,
         homeClock: homeClock ?? this.homeClock,
+        clockStyle: clockStyle ?? this.clockStyle,
         launcherEpisodeArt: launcherEpisodeArt ?? this.launcherEpisodeArt,
         techInfoPlacement: techInfoPlacement ?? this.techInfoPlacement,
         acceptInvalidCertificates: acceptInvalidCertificates ?? this.acceptInvalidCertificates,
@@ -272,7 +301,13 @@ final class AppSettings {
         playlistUrl: playlistUrl ?? this.playlistUrl,
         playlistGuideUrl: playlistGuideUrl ?? this.playlistGuideUrl,
         startFullScreen: startFullScreen ?? this.startFullScreen,
+        frameRateLimit: frameRateLimit ?? this.frameRateLimit,
+        monitor: monitor ?? this.monitor,
+        interfaceRefreshRate: interfaceRefreshRate ?? this.interfaceRefreshRate,
         posterSize: posterSize ?? this.posterSize,
+        heroSize: heroSize ?? this.heroSize,
+        coverTitles: coverTitles ?? this.coverTitles,
+        coverYears: coverYears ?? this.coverYears,
         collectionsView: collectionsView ?? this.collectionsView,
         reduceEffects: reduceEffects ?? this.reduceEffects,
         collectionsSource: collectionsSource ?? this.collectionsSource,
@@ -307,6 +342,7 @@ final class AppSettings {
         hideAnimation: j['hideAnimation'] as bool? ?? true,
         groupCollections: j['groupCollections'] as bool? ?? false,
         homeClock: j['homeClock'] as bool? ?? false,
+        clockStyle: ClockStyle.values.asNameMap()[j['clockStyle']] ?? ClockStyle.auto,
         launcherEpisodeArt:
             LauncherEpisodeArt.values.asNameMap()[j['launcherEpisodeArt']] ?? LauncherEpisodeArt.series,
         techInfoPlacement: TechInfoPlacement.values.asNameMap()[j['techInfoPlacement']] ?? TechInfoPlacement.bottom,
@@ -329,7 +365,13 @@ final class AppSettings {
         playlistUrl: j['playlistUrl'] as String? ?? '',
         playlistGuideUrl: j['playlistGuideUrl'] as String? ?? '',
         startFullScreen: j['startFullScreen'] as bool? ?? false,
+        frameRateLimit: j['frameRateLimit'] as int? ?? 0,
+        monitor: j['monitor'] as String? ?? '',
+        interfaceRefreshRate: j['interfaceRefreshRate'] as int? ?? 0,
         posterSize: PosterSize.values.asNameMap()[j['posterSize']] ?? PosterSize.medium,
+        heroSize: HeroSize.values.asNameMap()[j['heroSize']] ?? HeroSize.full,
+        coverTitles: j['coverTitles'] as bool? ?? true,
+        coverYears: j['coverYears'] as bool? ?? true,
         collectionsView: CollectionsView.values.asNameMap()[j['collectionsView']] ?? CollectionsView.covers,
         reduceEffects: ReduceEffects.values.asNameMap()[j['reduceEffects']] ?? ReduceEffects.auto,
         collectionsSource: CollectionsSource.values.asNameMap()[j['collectionsSource']] ?? CollectionsSource.both,
@@ -375,6 +417,7 @@ final class AppSettings {
         'hideAnimation': hideAnimation,
         'groupCollections': groupCollections,
         'homeClock': homeClock,
+        'clockStyle': clockStyle.name,
         'launcherEpisodeArt': launcherEpisodeArt.name,
         'techInfoPlacement': techInfoPlacement.name,
         'badCerts': acceptInvalidCertificates,
@@ -388,7 +431,13 @@ final class AppSettings {
         'playlistUrl': playlistUrl,
         'playlistGuideUrl': playlistGuideUrl,
         'startFullScreen': startFullScreen,
+        'frameRateLimit': frameRateLimit,
+        'monitor': monitor,
+        'interfaceRefreshRate': interfaceRefreshRate,
         'posterSize': posterSize.name,
+        'heroSize': heroSize.name,
+        'coverTitles': coverTitles,
+        'coverYears': coverYears,
         'collectionsView': collectionsView.name,
         'reduceEffects': reduceEffects.name,
         'collectionsSource': collectionsSource.name,
