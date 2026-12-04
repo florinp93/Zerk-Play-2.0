@@ -74,7 +74,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   Widget build(BuildContext context) {
     final hasSeerr = AppServicesScope.of(context).seerr != null;
     final searching = _searching && hasSeerr;
-    return Stack(children: [
+    return Stack(fit: StackFit.expand, children: [
       Offstage(
         offstage: searching,
         child: TickerMode(

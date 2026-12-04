@@ -678,7 +678,9 @@ final class SeerrApi {
       'rootFolder': ?folder,
       if (media.isTv)
         'seasons': seasons ??
-            [for (final s in media.seasons) if (s.number > 0 && s.availability == Availability.none) s.number],
+            (media.seasons.isEmpty
+                ? 'all'
+                : [for (final s in media.seasons) if (s.number > 0 && s.availability == Availability.none) s.number]),
     };
     int? asUser;
     try {

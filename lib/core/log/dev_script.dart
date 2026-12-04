@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../../app/app_services.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/mpv/mpv_backend.dart';
+import '../../playback/interface_refresh.dart';
 import '../../playback/player_backend.dart';
 import '../../playback/player_settings.dart';
 import '../../ui/core/input_mode.dart';
@@ -72,6 +73,9 @@ abstract final class DevScript {
         case 'stoptest':
           await _test?.close();
           _test = null;
+        case 'hz':
+          InterfaceRefresh.setTarget(int.tryParse(arg) ?? 0);
+          await _wait(800);
         case 'fullscreen':
           await NativeWindow.toggleFullScreen();
           await _wait(800);

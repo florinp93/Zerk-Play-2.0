@@ -16,6 +16,10 @@ abstract final class InterfaceRefresh {
   static bool _paused = false;
   static bool _hidden = false;
   static bool _applying = false;
+  static int _hz = 0;
+  static int _retries = 0;
+  static String _blocked = '';
+  static Timer? _verify;
   static AppLifecycleListener? _lifecycle;
 
   static void setTarget(int hz) {
@@ -69,11 +73,31 @@ abstract final class InterfaceRefresh {
     );
   }
 
-  static bool get _wanted =>
-      _target > 0 && !_paused && !_hidden && NativeWindow.fullScreen.value && KeptDisplay.restoreRefresh == null;
+  static String get _blocker => _target <= 0
+      ? ''
+      : _paused
+          ? 'video playing'
+          : _hidden
+              ? 'window hidden'
+              : !NativeWindow.fullScreen.value
+                  ? 'not in full screen'
+                  : KeptDisplay.restoreRefresh != null
+                      ? 'keeping the last video rate'
+                      : '';
+
+  static bool get _wanted => _target > 0 && _blocker.isEmpty;
+
+  static void _note() {
+    final blocker = _blocker;
+    if (blocker == _blocked) return;
+    _blocked = blocker;
+    if (_target > 0 && blocker.isNotEmpty) debugPrint('[refresh] interface mode $_target Hz waits: $blocker');
+  }
 
   static void _sync() {
+    _note();
     if (_wanted) {
+      _retries = 0;
       unawaited(apply());
     } else {
       release();
@@ -81,10 +105,12 @@ abstract final class InterfaceRefresh {
   }
 
   static Future<void> apply() async {
+    _note();
     if (!Host.isWindows || _applying || _device != null || !_wanted) return;
     _applying = true;
     try {
       final monitor = (await NativeWindow.monitors()).where((m) => m.current).firstOrNull;
+      if (monitor == null) debugPrint('[refresh] interface mode: no current monitor');
       if (monitor == null || _device != null || !_wanted) return;
       _switch(monitor.device, _target);
     } finally {
@@ -92,7 +118,24 @@ abstract final class InterfaceRefresh {
     }
   }
 
+  static void _check() {
+    final device = _device;
+    if (device == null) return;
+    final now = _currentHz(device);
+    if (now == null || now == _hz) return;
+    debugPrint('[refresh] $device went back to $now Hz after the $_hz Hz interface mode');
+    _device = null;
+    if (_retries++ < 2) unawaited(apply());
+  }
+
+  static int? _currentHz(String device) => using((arena) {
+        final mode = arena<DEVMODE>()..ref.dmSize = sizeOf<DEVMODE>();
+        if (EnumDisplaySettings(device.toNativeUtf16(allocator: arena), ENUM_CURRENT_SETTINGS, mode) == 0) return null;
+        return mode.ref.dmDisplayFrequency;
+      });
+
   static void release() {
+    _verify?.cancel();
     final device = _device;
     if (device == null) return;
     _device = null;
@@ -134,8 +177,11 @@ abstract final class InterfaceRefresh {
         debugPrint('[refresh] interface mode $hz Hz failed on $device: $rc');
         return;
       }
-      debugPrint('[refresh] interface mode $hz Hz on $device');
+      debugPrint('[refresh] interface mode $hz Hz on $device (now ${_currentHz(device)} Hz)');
       _device = device;
+      _hz = hz;
+      _verify?.cancel();
+      _verify = Timer(const Duration(seconds: 2), _check);
     });
   }
 }

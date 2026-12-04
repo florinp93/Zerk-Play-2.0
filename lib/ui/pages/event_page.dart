@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
@@ -7,6 +9,7 @@ import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
 import '../core/navigation.dart';
+import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
 import '../widgets/backdrop.dart';
@@ -33,6 +36,10 @@ class _EventPageState extends State<EventPage> {
   late final AppServices _services = AppServicesScope.read(context);
   late Future<EventContent> _load = _services.eventLoader.content(widget.event);
   final _backdrop = ValueNotifier<Uri?>(null);
+  bool _confirming = false;
+  int? _requesting;
+  int _requestTotal = 0;
+  Timer? _confirmTimer;
 
   @override
   void initState() {
@@ -44,7 +51,62 @@ class _EventPageState extends State<EventPage> {
   void dispose() {
     _services.libraryChanged.removeListener(_reload);
     _backdrop.dispose();
+    _confirmTimer?.cancel();
     super.dispose();
+  }
+
+  List<SeerrMedia> _requestable(EventContent content) => [
+        for (final i in content.titles)
+          if (i is SeerrMedia && RequestStatuses.of(i) == Availability.none) i,
+      ];
+
+  Future<void> _requestAll(List<SeerrMedia> items) async {
+    final seerr = _services.seerr;
+    if (seerr == null || items.isEmpty || _requesting != null) return;
+    if (!_confirming) {
+      setState(() => _confirming = true);
+      _confirmTimer?.cancel();
+      _confirmTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted) setState(() => _confirming = false);
+      });
+      return;
+    }
+    _confirmTimer?.cancel();
+    setState(() {
+      _confirming = false;
+      _requesting = 0;
+      _requestTotal = items.length;
+    });
+    var done = 0, failed = 0;
+    var notAllowed = false;
+    for (final m in items) {
+      try {
+        await seerr.request(m);
+        RequestStatuses.record(m, Availability.pending);
+        done++;
+      } on SeerrException catch (e) {
+        failed++;
+        if (e.status == 403) notAllowed = true;
+      } catch (_) {
+        failed++;
+      }
+      if (!mounted) return;
+      setState(() => _requesting = done + failed);
+      if (notAllowed && done == 0) break;
+    }
+    if (!mounted) return;
+    setState(() => _requesting = null);
+    final l10n = context.l10n;
+    if (failed > 0) UiSounds.play(UiSound.error);
+    showToast(
+      context,
+      notAllowed && done == 0
+          ? l10n.requestNotAllowed
+          : failed == 0
+              ? l10n.eventRequestedAll(done)
+              : l10n.eventRequestedSome(done, failed),
+      duration: const Duration(seconds: 5),
+    );
   }
 
   void _reload() {
@@ -79,6 +141,8 @@ class _EventPageState extends State<EventPage> {
         final next = content.next;
         final target = content.target;
         final text = content.event.spotlight?.text ?? '';
+        final requestable = _services.seerr == null ? const <SeerrMedia>[] : _requestable(content);
+        final requesting = _requesting;
         return Stack(children: [
           Positioned.fill(
             child: ValueListenableBuilder(
@@ -121,6 +185,19 @@ class _EventPageState extends State<EventPage> {
                           icon: target is EmbyItem ? Icons.movie_outlined : Icons.add_circle_outline_rounded,
                           autofocus: next == null,
                           onSelect: () => _open(target),
+                        ),
+                      if (requestable.isNotEmpty || requesting != null)
+                        TvButton(
+                          label: requesting != null
+                              ? l10n.eventRequesting(requesting, _requestTotal)
+                              : _confirming
+                                  ? l10n.eventRequestConfirm(requestable.length)
+                                  : l10n.eventRequestAll(requestable.length),
+                          icon: _confirming ? Icons.check_circle_outline_rounded : Icons.playlist_add_rounded,
+                          primary: _confirming,
+                          accent: accent,
+                          autofocus: next == null && target == null,
+                          onSelect: () => _requestAll(requestable),
                         ),
                     ]),
                   ),
