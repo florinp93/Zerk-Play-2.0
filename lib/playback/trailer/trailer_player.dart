@@ -71,6 +71,11 @@ abstract class TrailerPlayer {
     return p;
   }
 
+  static bool get playing => _live.any((p) {
+        final s = p.state.value;
+        return s.ready && !s.paused && !s.ended && !s.failed;
+      });
+
   static Future<void> stopAll() async {
     for (final p in _live.toList()) {
       await p.stop();

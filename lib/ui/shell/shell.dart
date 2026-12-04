@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart' show LauncherEpisodeArt;
+import '../../app/promo.dart';
 import '../../core/log/app_log.dart';
 import '../../data/user_profile.dart';
 import '../../l10n/l10n.dart';
@@ -29,6 +30,7 @@ import '../pages/library_page.dart';
 import '../pages/live_tv_page.dart';
 import '../pages/my_list_page.dart';
 import '../pages/profile_page.dart';
+import '../pages/promo_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../pages/together_page.dart';
@@ -58,6 +60,13 @@ enum ShellTab {
   const ShellTab(this.icon);
 
   final IconData icon;
+
+  PromoSrc? get promoSrc => switch (this) {
+        together => PromoSrc.lockedTogether,
+        profile => PromoSrc.lockedProfiles,
+        myList => PromoSrc.lockedMyList,
+        _ => null,
+      };
 
   String label(L10n l10n) => switch (this) {
         search => l10n.search,
@@ -122,8 +131,26 @@ class _ShellState extends State<Shell> {
       _services = AppServicesScope.read(context);
       _roomSub = _services.together.updates.listen(_onRoom);
       playbackActiveNotifier.addListener(_onPlayback);
+      _services.promo.moment.addListener(_onPromoMoment);
       if (TvHome.supported) _watchTvHome();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _services.promo.moment.value != null) _onPromoMoment();
+      });
     }
+  }
+
+  void _onPromoMoment() {
+    final src = _services.promo.moment.value;
+    if (src == null || !mounted) return;
+    final l10n = context.l10n;
+    final promo = _services.promo;
+    showPromoMoment(
+      context,
+      src == PromoSrc.momentSeerr ? l10n.promoMomentSeerr : l10n.promoMomentSecondDevice,
+      onShow: () => openPromo(context, src),
+      onIgnored: () => promo.dismiss(src),
+    );
+    promo.moment.value = null;
   }
 
   late final AppServices _services;
@@ -211,6 +238,9 @@ class _ShellState extends State<Shell> {
   bool _followWhenClosed = false;
 
   void _onPlayback() {
+    if (!playbackActiveNotifier.value) {
+      Future.delayed(const Duration(seconds: 4), () => mounted && !playbackActive ? _services.offerPromoMoment() : null);
+    }
     if (playbackActiveNotifier.value || !_followWhenClosed) return;
     _followWhenClosed = false;
     final together = AppServicesScope.read(context).together;
@@ -238,6 +268,7 @@ class _ShellState extends State<Shell> {
     Shell._go = null;
     unawaited(_roomSub?.cancel());
     playbackActiveNotifier.removeListener(_onPlayback);
+    _services.promo.moment.removeListener(_onPromoMoment);
     _services.libraryChanged.removeListener(_scheduleTvHome);
     _services.removeListener(_onTvHomeSettings);
     _lifecycle?.dispose();
@@ -253,9 +284,11 @@ class _ShellState extends State<Shell> {
     for (final t in ShellTab.values)
       if ((t != ShellTab.discover || s.seerr != null) && (t != ShellTab.calendar || s.tmdb != null || s.seerr != null) &&
           (t != ShellTab.liveTv || s.liveTvAvailable || s.embyTvAvailable) &&
-          (t != ShellTab.together || s.together.available) &&
-          ((t != ShellTab.myList && t != ShellTab.profile) || s.profiles.profile != null)) t,
+          (t != ShellTab.together || s.together.available || _promoShown(s, t)) &&
+          ((t != ShellTab.myList && t != ShellTab.profile) || s.profiles.profile != null || _promoShown(s, t))) t,
   ];
+
+  static bool _promoShown(AppServices s, ShellTab t) => t.promoSrc != null && (s.featuresLocked || s.pairedJustNow);
 
   void _select(ShellTab tab) {
     final firstVisit = !_visited.contains(tab);
@@ -348,6 +381,7 @@ class _ShellState extends State<Shell> {
                         valueListenable: InputMode.pointer,
                         builder: (context, pointer, _) => _Rail(
                           tabs: tabs,
+                          locked: {for (final t in tabs) if (_promoShown(services, t) && !services.pairedJustNow) t},
                           profile: services.profiles.profile,
                           current: _tab,
                           expanded: _railFocused && (!pointer || _railHovered),
@@ -366,7 +400,14 @@ class _ShellState extends State<Shell> {
     );
   }
 
-  Widget _page(ShellTab t) => switch (t) {
+  Widget _page(ShellTab t) {
+    final services = AppServicesScope.read(context);
+    final src = t.promoSrc;
+    if (src != null && _promoShown(services, t)) return PromoPage(key: ValueKey('promo:${t.name}'), src: src, embedded: true);
+    return _feature(t);
+  }
+
+  Widget _feature(ShellTab t) => switch (t) {
     ShellTab.home => const HomePage(),
     ShellTab.search => const SearchPage(),
     ShellTab.movies => const LibraryPage(kind: LibraryKind.movies),
@@ -413,6 +454,7 @@ const List<Object> _railOrder = [
 class _Rail extends StatefulWidget {
   const _Rail({
     required this.tabs,
+    this.locked = const {},
     required this.profile,
     required this.current,
     required this.expanded,
@@ -422,6 +464,7 @@ class _Rail extends StatefulWidget {
 
   final Map<ShellTab, FocusNode> nodes;
   final List<ShellTab> tabs;
+  final Set<ShellTab> locked;
 
   final UserProfile? profile;
   final ShellTab current;
@@ -454,6 +497,7 @@ class _RailState extends State<_Rail> {
         selected: t == widget.current,
         expanded: widget.expanded,
         child: child,
+        locked: widget.locked.contains(t),
         profile: t == ShellTab.profile ? widget.profile : null,
         onSelect: () => widget.onSelect(t),
       );
@@ -587,7 +631,10 @@ class _RailItem extends StatelessWidget {
     this.child = false,
     this.open,
     this.profile,
+    this.locked = false,
   });
+
+  final bool locked;
 
   final ShellTab? tab;
   final IconData? icon;
@@ -646,6 +693,23 @@ class _RailItem extends StatelessWidget {
                         child: UserAvatar(
                             url: profile!.avatarUrl, name: profile!.name, size: 40, ring: focused ? Zc.accent : null),
                       ),
+                    )
+                  else if (locked)
+                    SizedBox(
+                      width: 28,
+                      height: 34,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        Positioned(left: 0, top: 3, child: Icon(icon ?? tab!.icon, size: 28, color: fg)),
+                        Positioned(
+                          right: -8,
+                          bottom: -2,
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(color: focused ? Colors.white : Zc.background, shape: BoxShape.circle),
+                            child: Icon(Icons.lock_rounded, size: 14, color: focused ? Zc.background : Zc.textMuted),
+                          ),
+                        ),
+                      ]),
                     )
                   else
                     Icon(icon ?? tab!.icon, size: child ? 24 : 28, color: fg),

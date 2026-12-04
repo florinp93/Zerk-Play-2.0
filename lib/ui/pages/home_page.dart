@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
 import '../../app/home_rows.dart';
+import '../../app/promo.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/catalog_api.dart';
 import '../../data/libraries.dart';
@@ -33,6 +34,7 @@ import '../widgets/trailer.dart';
 import 'event_page.dart';
 import 'hero.dart';
 import 'home_rows_page.dart';
+import 'promo_page.dart';
 import 'title_extras.dart';
 import 'routes.dart';
 
@@ -99,6 +101,22 @@ class _HomePageState extends State<HomePage> {
   _Row? _myListRow;
   String _myListKeys = '';
 
+  bool _promoDecided = false;
+  bool _promoCard = false;
+
+  void _decidePromo() {
+    final s = _services;
+    if (_promoDecided || !_loaded || s == null || !mounted || s.promoRole == null) return;
+    _promoDecided = true;
+    if (!s.promoAllows(PromoSrc.homeCard) || !s.promo.canInterrupt(PromoSrc.homeCard, busy: s.promoBusy)) return;
+    s.promo.markShown(PromoSrc.homeCard);
+    setState(() => _promoCard = true);
+  }
+
+  void _promoDone() {
+    if (mounted) setState(() => _promoCard = false);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -134,6 +152,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onServices() {
+    _decidePromo();
     final key = _layoutKeyOf(_services!);
     if (key == _layoutKey || !mounted) return;
     _layoutKey = key;
@@ -220,6 +239,7 @@ class _HomePageState extends State<HomePage> {
       HomePage.firstLoad.value = false;
       if (mounted) setState(() => _loaded = true);
       _pump();
+      _decidePromo();
     });
   }
 
@@ -605,7 +625,13 @@ class _HomePageState extends State<HomePage> {
           child: RowsScrollView(
             controller: _scroll,
             top: heroOff ? 64 : 24,
-            children: [for (final (i, row) in rows.indexed) _buildRow(row, first: i == 0)],
+            children: [
+              for (final (i, row) in rows.indexed) ...[
+                _buildRow(row, first: i == 0),
+                if (i == math.min(1, rows.length - 1))
+                  _promoCard ? PromoHomeCard(onDone: _promoDone) : const SizedBox.shrink(),
+              ],
+            ],
           ),
         ),
       ),

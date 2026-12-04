@@ -146,13 +146,19 @@ abstract final class HubLink {
     return uri.replace(path: '/api/app/link', query: null, fragment: null);
   }
 
-  static Future<HubConfig> redeem(String code, {String? hub}) async {
+  static Future<String> deviceId() async {
     final prefs = await SharedPreferences.getInstance();
     var device = prefs.getString('hub.deviceId');
     if (device == null) {
       device = const Uuid().v4();
       await prefs.setString('hub.deviceId', device);
     }
+    return device;
+  }
+
+  static Future<HubConfig> redeem(String code, {String? hub}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final device = await deviceId();
     final target = (hub == null || hub.trim().isEmpty) ? defaultHub : hub.trim();
     if (target.isEmpty) throw const HubLinkException('no-hub', 'Enter the hub address your server owner gave you.');
     final http.Response res;

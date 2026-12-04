@@ -26,13 +26,17 @@ import '../data/xtream/xtream.dart';
 import '../playback/emby_playback_api.dart';
 import '../playback/interface_refresh.dart';
 import '../playback/sync/watch_together.dart';
+import '../playback/trailer/trailer_player.dart';
 import '../services/janus/janus_service.dart';
+import '../services/updater/updater.dart';
 import '../ui/core/clock_format.dart';
 import '../ui/core/cover_text.dart';
 import '../ui/core/effects.dart';
+import '../ui/core/playback_launcher.dart';
 import '../ui/core/ui_sounds.dart';
 import 'app_settings.dart';
 import 'hub_link.dart';
+import 'promo.dart';
 
 final class AppServices extends ChangeNotifier {
   AppServices._({
@@ -56,11 +60,134 @@ final class AppServices extends ChangeNotifier {
       notifyListeners();
     });
     HubLink.changed.addListener(_detectHub);
+    var promoKey = _promoKey;
+    promo.addListener(() {
+      if (_promoKey == promoKey) return;
+      promoKey = _promoKey;
+      notifyListeners();
+    });
     _rebuildSeerr();
     _rebuildMetadata();
     _syncHidden();
     _warmLiveTv();
     unawaited(_detectEmbyTv());
+    unawaited(_detectRole());
+  }
+
+  final promo = Promo();
+
+  bool? _admin;
+
+  bool _pairedJustNow = false;
+
+  bool get pairedJustNow => _pairedJustNow;
+
+  String get _promoKey {
+    final c = promo.config;
+    final s = c.surfaces;
+    return [c.enabled, s.locked, s.settings, s.home, s.moments, s.viewer].join(',');
+  }
+
+  PromoRole? get promoRole {
+    final admin = _admin;
+    if (Updater.playStore || HubLink.linked || !isSignedIn || admin == null) return null;
+    return admin ? PromoRole.owner : PromoRole.viewer;
+  }
+
+  bool promoAllows(PromoSrc src) {
+    final role = promoRole;
+    return role != null && promo.config.allows(src, role);
+  }
+
+  bool get featuresLocked => promoAllows(PromoSrc.lockedTogether);
+
+  bool get promoBusy => playbackActive || TrailerPlayer.playing || together.room != null;
+
+  Future<void> _detectRole() async {
+    if (Updater.playStore || !janus.isAuthenticated) return _setAdmin(null);
+    final userId = janus.session.userId;
+    try {
+      final user = await janus.client.getJson('/Users/$userId');
+      if (!janus.isAuthenticated || janus.session.userId != userId) return;
+      final policy = user['Policy'];
+      _setAdmin(policy is Map && policy['IsAdministrator'] == true);
+      if (promoRole != null) {
+        await promo.ensureFresh();
+        offerPromoMoment();
+      }
+    } catch (e) {
+      debugPrint('[promo] role: $e');
+    }
+  }
+
+  void _setAdmin(bool? admin) {
+    if (admin == _admin) return;
+    _admin = admin;
+    notifyListeners();
+  }
+
+  Future<void> promoMoment(PromoSrc src) async {
+    if (!promoAllows(src)) return;
+    await promo.queue(src);
+    offerPromoMoment();
+  }
+
+  bool offerPromoMoment() {
+    if (promoRole != PromoRole.owner || !promo.config.enabled || !promo.config.surfaces.moments) return false;
+    return promo.offerMoment(busy: promoBusy);
+  }
+
+  Future<String> serverName() async {
+    try {
+      final info = await janus.client.getJson('/System/Info/Public');
+      final name = info['ServerName'];
+      if (name is String && name.trim().isNotEmpty) return name.trim();
+    } catch (e) {
+      debugPrint('[promo] server name: $e');
+    }
+    return janus.session.serverUrl.host;
+  }
+
+  Future<bool> _hasOtherZerkDevice() async {
+    final session = janus.session;
+    final json = await janus.client.getJson('/Devices', queryParameters: {'UserId': session.userId});
+    final items = json['Items'];
+    if (items is! List) return false;
+    String norm(Object? id) => '${id ?? ''}'.replaceAll('-', '').toLowerCase();
+    return items.any((d) =>
+        d is Map &&
+        d['Id'] != session.deviceId &&
+        '${d['AppName'] ?? ''}'.startsWith(session.clientName) &&
+        norm(d['LastUserId']) == norm(session.userId));
+  }
+
+  Future<void> _checkSecondDevice() async {
+    if (promoRole != PromoRole.owner || !promo.config.surfaces.moments) return;
+    try {
+      if (await _hasOtherZerkDevice()) await promoMoment(PromoSrc.momentSecondDevice);
+    } catch (e) {
+      debugPrint('[promo] devices: $e');
+    }
+  }
+
+  Future<void> linkFromPair(String code) async {
+    final before = janus.isAuthenticated ? '${janus.session.serverUrl}' : null;
+    final config = await HubLink.redeem(code);
+    _pairedJustNow = true;
+    await updateSettings(config.applyTo(_settings));
+    if (before != null && !_sameServer(before, config.serverUrl)) {
+      _pairedJustNow = false;
+      await signOut();
+      return;
+    }
+    await (together.detect(), profiles.detect()).wait;
+    notifyListeners();
+  }
+
+  void finishPairing() {
+    if (!_pairedJustNow) return;
+    _pairedJustNow = false;
+    notifyListeners();
   }
 
   final JanusService janus;
@@ -252,6 +379,7 @@ final class AppServices extends ChangeNotifier {
   @override
   void dispose() {
     _hubTimer?.cancel();
+    promo.dispose();
     super.dispose();
   }
 
@@ -337,6 +465,8 @@ final class AppServices extends ChangeNotifier {
     notifyListeners();
     unawaited(_detectEmbyTv());
     _detectHub();
+    _admin = null;
+    unawaited(_detectRole().then((_) => _checkSecondDevice()));
   }
 
   Future<HubConfig> linkHub(String code, {String? hub}) async {
@@ -388,6 +518,8 @@ final class AppServices extends ChangeNotifier {
     await janus.logout();
     _forgetLibraries();
     _embyTvAvailable = false;
+    _admin = null;
+    _pairedJustNow = false;
     _detectHub();
     notifyListeners();
   }

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
 import '../../app/hub_link.dart';
+import '../../app/promo.dart';
 import '../../app/release.dart';
 import '../../core/host.dart';
 import '../../core/log/app_log.dart';
@@ -43,6 +44,7 @@ import '../widgets/value_slider.dart';
 import 'home_collections_page.dart';
 import 'home_rows_page.dart';
 import 'libraries_page.dart';
+import 'promo_page.dart';
 
 enum _Section {
   playback(Icons.play_circle_outline_rounded),
@@ -883,14 +885,14 @@ class _SettingsPageState extends State<SettingsPage> {
             title: l10n.seerrAddress,
             value: app.seerrUrl,
             hint: l10n.seerrAddressHint,
-            onChanged: (v) => services.updateSettings(app.copyWith(seerrUrl: v)),
+            onChanged: (v) => _saveSeerr(services, app.copyWith(seerrUrl: v)),
           ),
           SettingTextRow(
             title: l10n.seerrApiKey,
             value: app.seerrApiKey,
             obscure: true,
             hint: l10n.seerrApiKeyHint,
-            onChanged: (v) => services.updateSettings(app.copyWith(seerrApiKey: v)),
+            onChanged: (v) => _saveSeerr(services, app.copyWith(seerrApiKey: v)),
           ),
           SettingActionRow(
             title: l10n.testConnection,
@@ -1035,6 +1037,8 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 8),
           Text(l10n.signedInOnDevice, style: Zt.body),
           const SizedBox(height: 30),
+          if (services.promoRole == PromoRole.owner && services.promoAllows(PromoSrc.settingsCard))
+            const PromoSettingsCard(),
           if (HubLink.linked)
             SettingActionRow(
               title: l10n.hubLinkedSetting,
@@ -1055,6 +1059,11 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _toast(String text) => showToast(context, text);
+
+  Future<void> _saveSeerr(AppServices services, AppSettings next) async {
+    await services.updateSettings(next);
+    if (next.seerrConfigured && !HubLink.linked) await services.promoMoment(PromoSrc.momentSeerr);
+  }
 
   void _setXtreamAccount(AppServices services, int i, {String? user, String? password}) {
     final list = [...services.settings.xtreamAccounts];
