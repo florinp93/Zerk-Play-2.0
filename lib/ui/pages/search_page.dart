@@ -37,6 +37,15 @@ class _SearchPageState extends State<SearchPage> {
   List<EmbyItem> _collections = const [];
   List<SeerrMedia> _requestable = const [];
 
+  List<EmbyItem> _libraryMovies = const [];
+  List<EmbyItem> _libraryShows = const [];
+  MixedItems _external = const [];
+
+  int _token = 0;
+  int _parts = 0;
+  bool _inflight = false;
+  String? _queued;
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -50,61 +59,104 @@ class _SearchPageState extends State<SearchPage> {
     _debounce = Timer(const Duration(milliseconds: 350), () => _search(text.trim()));
   }
 
-  Future<void> _search(String q) async {
+  void _search(String q) {
     if (q == _query) return;
     _query = q;
+    final token = ++_token;
     if (q.length < 2) {
+      _queued = null;
       setState(() {
-        _movies = _shows = _episodes = _collections = const [];
+        _movies = _shows = _episodes = _collections = _libraryMovies = _libraryShows = const [];
         _requestable = const [];
+        _external = const [];
+        _parts = 0;
+        _searching = false;
       });
       return;
     }
-    setState(() => _searching = true);
+    final s = AppServicesScope.read(context);
+    final hasExternal = s.tmdb != null || s.seerr != null;
+    setState(() {
+      _parts = hasExternal ? 3 : 2;
+      _searching = true;
+    });
+    unawaited(_runLibrary(q, token));
+    unawaited(_matchingCollections(s.catalog, q).then((cols) => _partDone(token, () => _collections = cols)));
+    if (hasExternal) {
+      unawaited(s.recommender.search(q).then(s.recommender.resolve).then<MixedItems>((v) => v, onError: (Object e) {
+        debugPrint('[search] TMDB / Seerr: $e');
+        return const <Object>[];
+      }).then((found) => _partDone(token, () {
+            _external = found;
+            _compose(s);
+          })));
+    }
+  }
+
+  bool _current(int token) => mounted && token == _token;
+
+  void _partDone(int token, [VoidCallback? write]) {
+    if (!_current(token)) return;
+    setState(() {
+      write?.call();
+      _parts = _parts > 0 ? _parts - 1 : 0;
+      _searching = _parts > 0;
+    });
+  }
+
+  Future<void> _runLibrary(String q, int token) async {
+    if (_inflight) {
+      _queued = q;
+      return;
+    }
+    _inflight = true;
     final s = AppServicesScope.read(context);
     final c = s.catalog;
-    final external = s.tmdb == null && s.seerr == null
-        ? null
-        : s.recommender.search(q).then(s.recommender.resolve).then<MixedItems?>((v) => v, onError: (Object e) {
-            debugPrint('[search] TMDB / *seerr: $e');
-            return null;
-          });
-    final results = await Future.wait([
-      c.query(searchTerm: q, types: ['Movie'], limit: 30, sortBy: 'SortName').then((p) => p.items).catchError((_) => <EmbyItem>[]),
-      c.query(searchTerm: q, types: ['Series'], limit: 30, sortBy: 'SortName').then((p) => p.items).catchError((_) => <EmbyItem>[]),
-      c.query(searchTerm: q, types: ['Episode'], limit: 30, sortBy: 'SortName').then((p) => p.items).catchError((_) => <EmbyItem>[]),
-      _matchingCollections(c, q),
-    ]);
-    final movies = [...results[0]], shows = [...results[1]];
-    if (!mounted || q != _query) return;
-    setState(() {
-      _movies = movies;
-      _shows = shows;
-      _episodes = results[2];
-      _collections = results[3];
-      _requestable = const [];
-      _searching = external != null;
-    });
-    if (external == null) return;
-    final resolved = await external ?? const [];
-    if (!mounted || q != _query) return;
+    try {
+      final found = await c
+          .query(searchTerm: q, types: ['Movie', 'Series'], limit: 80, sortBy: 'SortName')
+          .then((p) => p.items)
+          .catchError((Object e) {
+        debugPrint('[search] library: $e');
+        return <EmbyItem>[];
+      });
+      if (_current(token)) {
+        setState(() {
+          _libraryMovies = [for (final i in found) if (!i.isSeries) i];
+          _libraryShows = [for (final i in found) if (i.isSeries) i];
+          _compose(s);
+        });
+        final episodes = await c
+            .query(searchTerm: q, types: ['Episode'], limit: 30, sortBy: 'SortName')
+            .then((p) => p.items)
+            .catchError((Object _) => <EmbyItem>[]);
+        _partDone(token, () => _episodes = episodes);
+      }
+    } finally {
+      _inflight = false;
+      final next = _queued;
+      _queued = null;
+      if (mounted && next != null && next == _query) unawaited(_runLibrary(next, _token));
+    }
+  }
+
+  void _compose(AppServices s) {
+    final movies = [..._libraryMovies];
+    final shows = [..._libraryShows];
     final have = {for (final i in [...movies, ...shows]) i.id};
     final owned = {for (final i in [...movies, ...shows]) ?i.tmdbId};
-    for (final item in resolved.whereType<EmbyItem>()) {
+    for (final item in _external.whereType<EmbyItem>()) {
       if (!have.add(item.id)) continue;
       (item.isSeries ? shows : movies).add(item);
     }
-    setState(() {
-      _movies = [...movies];
-      _shows = [...shows];
-      _requestable = s.seerr == null
-          ? const []
-          : [
-              for (final m in resolved.whereType<SeerrMedia>())
-                if (!m.availability.isOnServer && !owned.contains(m.tmdbId)) m,
-            ];
-      _searching = false;
-    });
+    _movies = movies;
+    _shows = shows;
+    _requestable = s.seerr == null
+        ? const []
+        : [
+            for (final m in _external.whereType<SeerrMedia>())
+              if (!m.availability.isOnServer && !owned.contains(m.tmdbId)) m,
+          ];
   }
 
   static Future<List<EmbyItem>> _matchingCollections(CatalogApi c, String q) async {

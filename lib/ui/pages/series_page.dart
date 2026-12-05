@@ -244,7 +244,9 @@ class _SeriesPageState extends State<SeriesPage> {
     final c = s.catalog;
     final l10n = context.l10n;
     final size = MediaQuery.sizeOf(context);
-    final episodes = _seasonId == null ? null : _episodes[_seasonId];
+    final newestFirst = s.settings.newestFirst(widget.seriesId);
+    final loaded = _seasonId == null ? null : _episodes[_seasonId];
+    final episodes = loaded == null || !newestFirst ? loaded : loaded.reversed.toList();
     final selectedSeason = _seasons.length > 1 ? _selectedSeason : null;
     final next = _nextUp;
     final playLabel = next == null
@@ -317,6 +319,13 @@ class _SeriesPageState extends State<SeriesPage> {
                   collapsed: true,
                   onSelect: _toggleFavorite,
                 ),
+                if ((loaded?.length ?? 0) > 1)
+                  TvButton(
+                    label: newestFirst ? l10n.episodesNewestFirst : l10n.episodesOldestFirst,
+                    icon: Icons.swap_vert_rounded,
+                    collapsed: true,
+                    onSelect: () => s.updateSettings(s.settings.withNewestFirst(widget.seriesId, !newestFirst)),
+                  ),
                 if (canReportProblem(s) && series.tmdbId != null && _reportSeason != null)
                   TvButton(label: l10n.reportProblem, icon: Icons.report_problem_outlined, collapsed: true, onSelect: _reportProblem),
               ]),
@@ -328,7 +337,7 @@ class _SeriesPageState extends State<SeriesPage> {
             const SkeletonRow(cardWidth: Zs.landscapeWidth, cardHeight: Zs.landscapeWidth * 9 / 16)
           else
             MediaRow(
-              key: ValueKey('episodes:$_seasonId'),
+              key: ValueKey('episodes:$_seasonId:$newestFirst'),
               left: pageLeft,
               title: _seasons.length == 1 ? (_seasons.first.name) : l10n.episodes,
               height: Zs.landscapeWidth * 9 / 16 + 110,

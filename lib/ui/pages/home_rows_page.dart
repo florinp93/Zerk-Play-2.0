@@ -17,6 +17,7 @@ List<HomeRowDef> homeRowDefaults(AppServices s) {
     seerr: s.seerr != null,
     moods: s.tmdb != null,
     tags: s.tmdb != null,
+    liveTv: s.serverTvAvailable,
     libraries: [for (final l in s.visibleLibraries) if (Libraries.hasLatest(l)) l.id],
   );
   final at = defaults.indexWhere((d) => d.id == HomeRows.nextUp) + 1;
@@ -49,6 +50,8 @@ String homeRowLabel(L10n l, String id,
   return switch (id) {
     HomeRows.continueWatching => l.continueWatching,
     HomeRows.nextUp => l.homeRowNextUp,
+    HomeRows.myMedia => l.myMedia,
+    HomeRows.liveChannels => l.homeRowLiveTv,
     HomeRows.homeCollections => l.homeCollections,
     HomeRows.myList => l.myList,
     HomeRows.latestMovies => l.latestMovies,
@@ -116,11 +119,20 @@ class _HomeRowsPageState extends State<HomeRowsPage> {
               const SizedBox(height: 12),
               Text(l10n.homeRowsIntro, style: Zt.body),
               const SizedBox(height: 24),
-              TvButton(
-                label: l10n.resetToDefault,
-                icon: Icons.restart_alt_rounded,
-                onSelect: layout.isDefault ? null : () => _save(const HomeRowLayout()),
-              ),
+              Wrap(spacing: 20, runSpacing: 16, children: [
+                TvButton(
+                  label: l10n.resetToDefault,
+                  icon: Icons.restart_alt_rounded,
+                  onSelect: layout.isDefault ? null : () => _save(const HomeRowLayout()),
+                ),
+                TvButton(
+                  label: l10n.homeRowsLibraryLayout,
+                  icon: Icons.video_library_rounded,
+                  onSelect: layout == HomeRowLayout.libraryLayout(defaults)
+                      ? null
+                      : () => _save(HomeRowLayout.libraryLayout(defaults)),
+                ),
+              ]),
               const SizedBox(height: 30),
               for (final (i, row) in rows.indexed)
                 Row(key: ValueKey(row.id), children: [
@@ -129,6 +141,8 @@ class _HomeRowsPageState extends State<HomeRowsPage> {
                       title: homeRowLabel(l10n, row.id, libraries: libraries, events: services.activeEvents),
                       subtitle: switch (row.id) {
                         HomeRows.nextUp => l10n.homeRowNextUpHint,
+                        HomeRows.myMedia => l10n.homeRowMyMediaHint,
+                        HomeRows.liveChannels => l10n.homeRowLiveTvHint,
                         HomeRows.homeCollections =>
                           l10n.homeCollectionsCount(services.settings.homeCollectionsOf(_userId).length),
                         _ when HomeRows.generated(row.id) != null => l10n.homeRowGeneratedHint,

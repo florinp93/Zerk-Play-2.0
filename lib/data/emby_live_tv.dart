@@ -12,6 +12,12 @@ final class TvProgram {
     required this.end,
     this.episodeTitle,
     this.overview,
+    this.imageTag,
+    this.thumbTag,
+    this.backdropTag,
+    this.isSeries = false,
+    this.timerId,
+    this.seriesTimerId,
   });
 
   final String id;
@@ -21,6 +27,32 @@ final class TvProgram {
   final String? overview;
   final DateTime start;
   final DateTime end;
+  final String? imageTag;
+  final String? thumbTag;
+  final String? backdropTag;
+  final bool isSeries;
+  final String? timerId;
+  final String? seriesTimerId;
+
+  bool get isRecording => timerId != null;
+
+  bool get isSeriesRecording => seriesTimerId != null;
+
+  TvProgram withTimers({String? timerId, String? seriesTimerId}) => TvProgram(
+        id: id,
+        channelId: channelId,
+        title: title,
+        start: start,
+        end: end,
+        episodeTitle: episodeTitle,
+        overview: overview,
+        imageTag: imageTag,
+        thumbTag: thumbTag,
+        backdropTag: backdropTag,
+        isSeries: isSeries,
+        timerId: timerId,
+        seriesTimerId: seriesTimerId,
+      );
 
   bool isOn(DateTime now) => !now.isBefore(start) && now.isBefore(end);
 
@@ -34,6 +66,9 @@ final class TvProgram {
     if (start == null || end == null || id is! String) return null;
     final episode = j['EpisodeTitle'];
     final overview = j['Overview'];
+    final tags = j['ImageTags'];
+    final backdrops = j['BackdropImageTags'];
+    String? text(Object? v) => v is String && v.isNotEmpty ? v : null;
     return TvProgram(
       id: id,
       channelId: (j['ChannelId'] as String?) ?? channelId ?? '',
@@ -42,18 +77,25 @@ final class TvProgram {
       overview: overview is String && overview.isNotEmpty ? overview : null,
       start: start,
       end: end,
+      imageTag: tags is Map ? text(tags['Primary']) : null,
+      thumbTag: tags is Map ? text(tags['Thumb']) : null,
+      backdropTag: backdrops is List && backdrops.isNotEmpty ? text(backdrops.first) : null,
+      isSeries: j['IsSeries'] == true,
+      timerId: text(j['TimerId']),
+      seriesTimerId: text(j['SeriesTimerId']),
     );
   }
 }
 
 final class TvChannel {
-  const TvChannel({required this.id, required this.name, this.number, this.imageTag, this.current});
+  const TvChannel({required this.id, required this.name, this.number, this.imageTag, this.current, this.isFavorite = false});
 
   final String id;
   final String name;
   final String? number;
   final String? imageTag;
   final TvProgram? current;
+  final bool isFavorite;
 
   EmbyItem asItem() => EmbyItem(
         id: id,
@@ -75,6 +117,7 @@ final class TvChannel {
       number: number == null || '$number'.isEmpty ? null : '$number',
       imageTag: tags is Map ? tags['Primary'] as String? : null,
       current: current is Map ? TvProgram.fromJson(current.cast<String, dynamic>(), channelId: id) : null,
+      isFavorite: j['UserData'] is Map && (j['UserData'] as Map)['IsFavorite'] == true,
     );
   }
 }
@@ -104,15 +147,16 @@ final class EmbyLiveTv {
     }
   }
 
-  Future<({List<TvChannel> channels, int total})> channels({int start = 0, int limit = 300}) async {
+  Future<({List<TvChannel> channels, int total})> channels({int start = 0, int limit = 300, bool favoritesFirst = false}) async {
     final json = await _janus.client.getJson('/LiveTv/Channels', queryParameters: {
       'UserId': _userId,
       'StartIndex': '$start',
       'Limit': '$limit',
       'AddCurrentProgram': 'true',
-      'EnableImageTypes': 'Primary',
+      'EnableImageTypes': 'Primary,Thumb,Backdrop',
       'ImageTypeLimit': '1',
-      'EnableUserData': 'false',
+      'EnableUserData': favoritesFirst ? 'true' : 'false',
+      if (favoritesFirst) 'EnableFavoriteSorting': 'true',
       'EnableTotalRecordCount': 'true',
     });
     final items = json['Items'] as List? ?? const [];
@@ -132,12 +176,53 @@ final class EmbyLiveTv {
       'MaxStartDate': start.add(span).toIso8601String(),
       'SortBy': 'StartDate',
       'Fields': 'Overview',
-      'EnableImages': 'false',
+      'EnableImageTypes': 'Primary,Thumb,Backdrop',
+      'ImageTypeLimit': '1',
       'EnableUserData': 'false',
       'Limit': '60',
     });
     final items = json['Items'] as List? ?? const [];
     return [for (final raw in items) if (raw is Map) ?TvProgram.fromJson(raw.cast<String, dynamic>(), channelId: channelId)];
+  }
+
+  Future<TvChannel?> channel(String channelId) async {
+    final json = await _janus.client.getJson('/LiveTv/Channels/$channelId', queryParameters: {'UserId': _userId});
+    return TvChannel.fromJson(json);
+  }
+
+  Future<String> record(TvProgram program) async {
+    final defaults = await _janus.client.getJson('/LiveTv/Timers/Defaults', queryParameters: {'ProgramId': program.id});
+    await _janus.client.postNoContent('/LiveTv/Timers', body: defaults);
+    return _timerIdOf(program, series: false);
+  }
+
+  Future<String> recordSeries(TvProgram program) async {
+    final defaults = await _janus.client.getJson('/LiveTv/Timers/Defaults', queryParameters: {'ProgramId': program.id});
+    await _janus.client.postNoContent('/LiveTv/SeriesTimers', body: defaults);
+    return _timerIdOf(program, series: true);
+  }
+
+  Future<void> cancelRecording(String timerId) => _janus.client.deleteNoContent('/LiveTv/Timers/$timerId');
+
+  Future<void> cancelSeriesRecording(String seriesTimerId) => _janus.client.deleteNoContent('/LiveTv/SeriesTimers/$seriesTimerId');
+
+  Future<String> _timerIdOf(TvProgram program, {required bool series}) async {
+    final json = await _janus.client.getJson('/LiveTv/Programs/${program.id}', queryParameters: {'UserId': _userId});
+    final id = json[series ? 'SeriesTimerId' : 'TimerId'];
+    if (id is String && id.isNotEmpty) return id;
+    throw StateError('The server did not schedule the recording');
+  }
+
+  Uri? programArt(TvProgram p, {int width = 1280, bool wide = true}) {
+    final (type, tag) = switch ((wide, p)) {
+      (true, TvProgram(:final backdropTag?)) => ('Backdrop', backdropTag),
+      (true, TvProgram(:final thumbTag?)) => ('Thumb', thumbTag),
+      (_, TvProgram(:final imageTag?)) => ('Primary', imageTag),
+      (false, TvProgram(:final thumbTag?)) => ('Thumb', thumbTag),
+      _ => (null, null),
+    };
+    if (type == null) return null;
+    return _janus.client.buildUri('/Items/${p.id}/Images/$type', queryParameters: {'maxWidth': '$width', 'tag': tag});
   }
 
   Uri? logo(TvChannel c, {int width = 240}) =>

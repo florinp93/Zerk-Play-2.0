@@ -122,8 +122,21 @@ final class PlaybackSession {
 
   EmbyItem? get lastItem => _current?.item;
 
+  static PlaybackSession? active;
+
   void resume() {
     if (!_finishing) _player.setPaused(false);
+  }
+
+  void remoteTogglePause() {
+    if (!_finishing) _player.setPaused(!_player.state.value.paused);
+  }
+
+  void remoteSeekBy(Duration delta) {
+    if (_finishing) return;
+    final s = _player.state.value;
+    final to = s.position + delta;
+    _player.seek(to < Duration.zero ? Duration.zero : (s.duration > Duration.zero && to > s.duration ? s.duration : to));
   }
 
   Future<void> stop() => _finish(PlaybackEndReason.userExit);
@@ -147,6 +160,7 @@ final class PlaybackSession {
   CropDecision? _cropSent;
 
   Future<PlaybackEndReason> run(PlaybackRequest request) async {
+    active = this;
     _queue = request.queue;
     _eventsSub = _player.events.listen(_onEvent);
     _player.state.addListener(_onState);
@@ -1086,6 +1100,7 @@ final class PlaybackSession {
     if (cur != null && cur.stream.method == PlayMethod.transcode) {
       unawaited(_api.stopTranscode(cur.stream.playSessionId));
     }
+    if (identical(active, this)) active = null;
     if (!_done.isCompleted) _done.complete(reason);
   }
 

@@ -11,10 +11,11 @@ import '../core/playback_launcher.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
+import '../widgets/channel_card.dart';
 import '../widgets/common.dart';
 import '../widgets/live_loaders.dart';
 import '../widgets/media_row.dart' show contentLeft;
-import '../widgets/net_image.dart';
+import 'channel_page.dart';
 
 class EmbyLiveTvPage extends StatefulWidget {
   const EmbyLiveTvPage({super.key});
@@ -173,6 +174,7 @@ class _EmbyLiveTvPageState extends State<EmbyLiveTvPage> {
                       autofocus: i == 0,
                       onFocus: () => _onFocus(c),
                       onSelect: () => _play(c),
+                      onMenu: () => openChannel(context, c),
                     );
                   },
                 ),
@@ -196,33 +198,6 @@ class _EmbyLiveTvPageState extends State<EmbyLiveTvPage> {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo({required this.channel, required this.url, this.width = 110, this.height = 76});
-
-  final TvChannel channel;
-  final Uri? url;
-  final double width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final words = channel.name.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    final initials = words.take(2).map((w) => w[0].toUpperCase()).join();
-    return Container(
-      width: width,
-      height: height,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: Zc.surfaceTop, borderRadius: BorderRadius.circular(10)),
-      child: NetImage(
-        url: url,
-        width: width,
-        fit: BoxFit.contain,
-        fallback: Center(child: Text(initials, style: Zt.label.copyWith(color: Zc.textMuted))),
-      ),
-    );
-  }
-}
-
 class _ChannelRow extends StatelessWidget {
   const _ChannelRow({
     required this.channel,
@@ -230,6 +205,7 @@ class _ChannelRow extends StatelessWidget {
     required this.now,
     required this.onFocus,
     required this.onSelect,
+    this.onMenu,
     this.autofocus = false,
   });
 
@@ -238,6 +214,7 @@ class _ChannelRow extends StatelessWidget {
   final DateTime now;
   final VoidCallback onFocus;
   final VoidCallback onSelect;
+  final VoidCallback? onMenu;
   final bool autofocus;
 
   @override
@@ -251,6 +228,7 @@ class _ChannelRow extends StatelessWidget {
         autofocus: autofocus,
         onFocusChange: (f) => f ? onFocus() : null,
         onSelect: onSelect,
+        onMenu: onMenu,
         builder: (context, focused) {
           final fg = focused ? Zc.background : Zc.text;
           final muted = focused ? Colors.black54 : Zc.textFaint;
@@ -267,7 +245,7 @@ class _ChannelRow extends StatelessWidget {
                 width: 58,
                 child: Text(channel.number ?? '', style: Zt.label.copyWith(fontSize: 20, color: muted)),
               ),
-              _Logo(channel: channel, url: logo),
+              ChannelLogo(channel: channel, url: logo),
               const SizedBox(width: 20),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -318,7 +296,7 @@ class _Schedule extends StatelessWidget {
       decoration: BoxDecoration(color: Zc.surface, borderRadius: BorderRadius.circular(Zs.radiusLarge)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          _Logo(channel: channel, url: logo, width: 96, height: 64),
+          ChannelLogo(channel: channel, url: logo, width: 96, height: 64),
           const SizedBox(width: 16),
           Expanded(child: Text(channel.name, maxLines: 2, style: Zt.label.copyWith(fontSize: 22))),
         ]),

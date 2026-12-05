@@ -17,6 +17,8 @@ final class HomeRowDef {
 abstract final class HomeRows {
   static const continueWatching = 'continueWatching';
   static const nextUp = 'nextUp';
+  static const myMedia = 'myMedia';
+  static const liveChannels = 'liveChannels';
   static const homeCollections = 'homeCollections';
   static const myList = 'myList';
   static const latestMovies = 'latestMovies';
@@ -66,11 +68,14 @@ abstract final class HomeRows {
     bool seerr = false,
     bool moods = false,
     bool tags = false,
+    bool liveTv = false,
     List<String> libraries = const [],
   }) =>
       [
         const HomeRowDef(continueWatching),
         const HomeRowDef(nextUp, defaultOn: false),
+        const HomeRowDef(myMedia, defaultOn: false),
+        if (liveTv) const HomeRowDef(liveChannels, defaultOn: false),
         const HomeRowDef(homeCollections),
         const HomeRowDef(myList),
         const HomeRowDef('$becauseMovie.1'),
@@ -158,6 +163,23 @@ final class HomeRowLayout {
     if (to == from) return this;
     ids.insert(to, ids.removeAt(from));
     return reordered(ids);
+  }
+
+  static HomeRowLayout libraryLayout(List<HomeRowDef> defaults) {
+    final latest = [for (final d in defaults) if (HomeRows.libraryOf(d.id) != null) d.id];
+    final shown = [HomeRows.continueWatching, HomeRows.nextUp, HomeRows.myMedia, ...latest];
+    final present = {for (final d in defaults) d.id};
+    return HomeRowLayout(
+      order: [for (final id in shown) if (present.contains(id)) id],
+      toggles: {
+        for (final d in defaults)
+          d.id: d.id == HomeRows.continueWatching || d.id == HomeRows.myMedia || latest.contains(d.id)
+              ? true
+              : d.id == HomeRows.nextUp || d.id == HomeRows.liveChannels
+                  ? d.defaultOn
+                  : false,
+      },
+    );
   }
 
   Map<String, Object> toJson() => {'order': order, 'on': toggles};

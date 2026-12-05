@@ -398,6 +398,8 @@ final class AppServices extends ChangeNotifier {
 
   bool get embyTvAvailable => !liveTvAvailable && _embyTvAvailable;
 
+  bool get serverTvAvailable => _embyTvAvailable;
+
   Future<void> _detectEmbyTv() async {
     if (!janus.isAuthenticated) return;
     final available = await embyLiveTv.available();

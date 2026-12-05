@@ -35,6 +35,15 @@ abstract final class Updater {
   static bool get supported => !playStore && (Host.isWindows || Host.isAndroid);
 
   static Future<AppUpdate?> check() async {
+    try {
+      return await _checkApi();
+    } catch (e) {
+      debugPrint('[update] GitHub API check failed ($e), trying the releases feed');
+      return _checkFeed();
+    }
+  }
+
+  static Future<AppUpdate?> _checkApi() async {
     final res = await http.get(
       Uri.https('api.github.com', '/repos/${Release.repository}/releases', {'per_page': '10'}),
       headers: {'Accept': 'application/vnd.github+json'},
@@ -55,6 +64,41 @@ abstract final class Updater {
       download: Uri.parse(asset['browser_download_url'] as String),
       size: (asset['size'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  static Future<AppUpdate?> _checkFeed() async {
+    final res = await http.get(Uri.https('github.com', '/${Release.repository}/releases.atom')).timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) throw HttpException('GitHub answered ${res.statusCode}');
+    final latest = latestFromFeed(res.body);
+    if (latest == null) throw const FormatException('No releases in the GitHub feed');
+    if (latest.tag == Release.tag) return null;
+    final download = Uri.https('github.com', '/${Release.repository}/releases/download/${latest.tag}/$_assetName');
+    final head = await http.head(download).timeout(const Duration(seconds: 15));
+    if (head.statusCode == 404) return null;
+    if (head.statusCode != 200) throw HttpException('GitHub answered ${head.statusCode}');
+    debugPrint('[update] ${Release.tag} -> ${latest.tag} (feed)');
+    return AppUpdate(
+      tag: latest.tag,
+      name: latest.name,
+      download: download,
+      size: int.tryParse(head.headers['content-length'] ?? '') ?? 0,
+    );
+  }
+
+  static ({String tag, String name})? latestFromFeed(String atom) {
+    final entry = RegExp(r'<entry>([\s\S]*?)</entry>').firstMatch(atom)?.group(1);
+    if (entry == null) return null;
+    final tag = RegExp(r'/releases/tag/([^"<>\s]+)').firstMatch(entry)?.group(1);
+    if (tag == null) return null;
+    final title = RegExp(r'<title[^>]*>([\s\S]*?)</title>').firstMatch(entry)?.group(1)?.trim() ?? '';
+    final name = title
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'");
+    final decodedTag = Uri.decodeComponent(tag);
+    return (tag: decodedTag, name: name.isEmpty ? decodedTag : name);
   }
 
   static Future<File> download(AppUpdate update, {void Function(double progress)? onProgress}) async {
@@ -97,9 +141,10 @@ abstract final class Updater {
     }
     await Process.start(
       file.path,
-      ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'],
+      ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/FORCECLOSEAPPLICATIONS'],
       mode: ProcessStartMode.detached,
     );
+    Timer(const Duration(seconds: 4), () => exit(0));
     await ServicesBinding.instance.exitApplication(AppExitType.required);
   }
 }

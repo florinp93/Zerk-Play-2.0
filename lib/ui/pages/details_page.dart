@@ -120,7 +120,7 @@ class _DetailsPageState extends State<DetailsPage> {
       }
       if (item.isEpisode && item.seriesId != null) {
         s.catalog.episodes(item.seriesId!, seasonId: item.seasonId).then((v) {
-          if (mounted) setState(() => _siblings = v);
+          if (mounted) setState(() => _siblings = s.settings.newestFirst(item.seriesId!) ? v.reversed.toList() : v);
         }).catchError((_) {});
       }
     } catch (e) {

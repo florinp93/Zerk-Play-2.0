@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../core/emby/models/emby_item.dart';
+import '../../data/catalog_api.dart' show ServerLibrary;
+import '../../data/emby_live_tv.dart' show TvChannel;
 import '../../data/release_info.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
@@ -55,6 +57,8 @@ double cardWidth(CardStyle style) => switch (style) {
 Object? mediaId(Object data) => switch (data) {
       EmbyItem(id: final id) when id.isNotEmpty => id,
       SeerrMedia(key: final key) => key,
+      ServerLibrary(id: final id) => 'library:$id',
+      TvChannel(id: final id) => 'channel:$id',
       _ => null,
     };
 

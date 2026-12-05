@@ -81,7 +81,7 @@ class _LibrariesPageState extends State<LibrariesPage> {
                     childAspectRatio: 16 / 11.5,
                   ),
                   itemCount: libraries.length,
-                  itemBuilder: (context, i) => _LibraryTile(
+                  itemBuilder: (context, i) => LibraryTile(
                     library: libraries[i],
                     autofocus: i == 0,
                     onSelect: () => openLibrary(context, libraries[i]),
@@ -93,20 +93,28 @@ class _LibrariesPageState extends State<LibrariesPage> {
   }
 }
 
-class _LibraryTile extends StatelessWidget {
-  const _LibraryTile({required this.library, required this.onSelect, this.autofocus = false});
+class LibraryTile extends StatelessWidget {
+  const LibraryTile({super.key, required this.library, required this.onSelect, this.onFocus, this.autofocus = false, this.width});
 
   final ServerLibrary library;
   final VoidCallback onSelect;
+  final VoidCallback? onFocus;
   final bool autofocus;
+  final double? width;
 
   @override
   Widget build(BuildContext context) {
+    final tile = _tile(context);
+    return width == null ? tile : SizedBox(width: width, child: tile);
+  }
+
+  Widget _tile(BuildContext context) {
     final catalog = AppServicesScope.read(context).catalog;
     final tag = library.imageTag;
     return TvFocusable(
       autofocus: autofocus,
       onSelect: onSelect,
+      onFocusChange: (f) => f ? onFocus?.call() : null,
       builder: (context, focused) => LayoutBuilder(
         builder: (context, box) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           FocusFrame(

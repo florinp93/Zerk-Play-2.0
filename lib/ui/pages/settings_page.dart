@@ -36,6 +36,7 @@ import '../widgets/common.dart';
 import '../widgets/display_setting_rows.dart';
 import '../widgets/exit_app.dart';
 import '../widgets/media_row.dart';
+import '../widgets/phone_remote_panel.dart';
 import '../widgets/remote_setup_panel.dart';
 import '../widgets/setting_rows.dart';
 import '../widgets/subtitle_preview.dart';
@@ -852,6 +853,11 @@ class _SettingsPageState extends State<SettingsPage> {
             title: l10n.phoneSetupTitle,
             icon: Icons.qr_code_2_rounded,
             onSelect: () => showRemoteSetupDialog(context),
+          ),
+          SettingActionRow(
+            title: l10n.phoneRemoteTitle,
+            icon: Icons.settings_remote_rounded,
+            onSelect: () => showPhoneRemoteDialog(context),
           ),
           const SettingHeader('TMDB'),
           _intro(l10n.metadataIntro),

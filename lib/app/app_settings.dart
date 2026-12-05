@@ -130,6 +130,7 @@ final class AppSettings {
     this.homeRows = const {},
     this.hiddenLibraries = const {},
     this.libraryPicks = const {},
+    this.newestFirstSeries = const [],
   });
 
   final String seerrUrl;
@@ -199,6 +200,15 @@ final class AppSettings {
   final Map<String, List<String>> hiddenLibraries;
 
   final Map<String, String> libraryPicks;
+
+  final List<String> newestFirstSeries;
+
+  bool newestFirst(String seriesId) => newestFirstSeries.contains(seriesId);
+
+  AppSettings withNewestFirst(String seriesId, bool on) => copyWith(newestFirstSeries: [
+        for (final id in newestFirstSeries) if (id != seriesId) id,
+        if (on) seriesId,
+      ]);
 
   HomeRowLayout homeRowsOf(String userId) => homeRows[userId] ?? const HomeRowLayout();
 
@@ -282,6 +292,7 @@ final class AppSettings {
     Map<String, HomeRowLayout>? homeRows,
     Map<String, List<String>>? hiddenLibraries,
     Map<String, String>? libraryPicks,
+    List<String>? newestFirstSeries,
   }) =>
       AppSettings(
         seerrUrl: seerrUrl ?? this.seerrUrl,
@@ -328,6 +339,7 @@ final class AppSettings {
         homeRows: homeRows ?? this.homeRows,
         hiddenLibraries: hiddenLibraries ?? this.hiddenLibraries,
         libraryPicks: libraryPicks ?? this.libraryPicks,
+        newestFirstSeries: newestFirstSeries ?? this.newestFirstSeries,
       );
 
   static Future<bool> exist() async => (await SharedPreferences.getInstance()).containsKey(_key);
@@ -407,6 +419,7 @@ final class AppSettings {
           for (final MapEntry(:key, :value) in ((j['libraryPicks'] as Map?) ?? const {}).entries)
             if (value is String) '$key': value,
         },
+        newestFirstSeries: [for (final id in (j['newestFirstSeries'] as List?) ?? const []) if (id is String) id],
       );
     } catch (_) {
       return AppSettings(cardTrailers: !Host.isAndroid);
@@ -465,6 +478,7 @@ final class AppSettings {
         'homeRows': {for (final MapEntry(:key, :value) in homeRows.entries) key: value.toJson()},
         'hiddenLibraries': hiddenLibraries,
         'libraryPicks': libraryPicks,
+        'newestFirstSeries': newestFirstSeries,
       }),
     );
   }

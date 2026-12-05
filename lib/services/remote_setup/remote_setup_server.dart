@@ -38,7 +38,7 @@ final class RemoteSetupServer {
   Uri? get url => baseUrl?.replace(path: '/$code');
 
   Future<void> start() async {
-    final address = await _lanAddress();
+    final address = await lanAddress();
     if (address == null) throw const SocketException('No local network connection.');
     HttpServer http;
     try {
@@ -249,7 +249,7 @@ final class RemoteSetupServer {
     return res.close();
   }
 
-  static Future<InternetAddress?> _lanAddress() async {
+  static Future<InternetAddress?> lanAddress() async {
     const virtual = ['vethernet', 'virtualbox', 'vmware', 'wsl', 'hyper-v', 'loopback', 'docker', 'tailscale', 'zerotier', 'tun', 'tap', 'rmnet'];
     int score(NetworkInterface iface, InternetAddress a) {
       final name = iface.name.toLowerCase();

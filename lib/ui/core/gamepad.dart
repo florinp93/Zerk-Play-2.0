@@ -43,7 +43,7 @@ abstract final class Gamepad {
     if (before == null) return;
     final pressed = buttons & ~before;
     for (final b in PadButton.values) {
-      if (pressed & mask(b) != 0) _press(b);
+      if (pressed & mask(b) != 0) press(b);
     }
     _repeat(buttons);
   }
@@ -62,11 +62,11 @@ abstract final class Gamepad {
     }
     if (dir != null && now.difference(_heldSince) > _repeatDelay && now.difference(_lastRepeat) > _repeatEvery) {
       _lastRepeat = now;
-      _press(dir);
+      press(dir);
     }
   }
 
-  static void _press(PadButton b) {
+  static void press(PadButton b) {
     final sink = playerSink;
     if (sink != null) {
       final key = switch (b) {

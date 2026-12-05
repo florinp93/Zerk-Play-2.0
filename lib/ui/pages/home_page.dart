@@ -9,6 +9,7 @@ import '../../app/home_rows.dart';
 import '../../app/promo.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/catalog_api.dart';
+import '../../data/emby_live_tv.dart';
 import '../../data/libraries.dart';
 import '../../data/recommendations.dart';
 import '../../data/season_events.dart';
@@ -18,11 +19,13 @@ import '../../data/title_tags.dart';
 import '../../core/log/app_log.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
+import '../core/clock_format.dart';
 import '../core/playback_launcher.dart';
 import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
 import '../widgets/backdrop.dart';
 import '../widgets/cards.dart';
+import '../widgets/channel_card.dart';
 import '../widgets/cinema_loader.dart';
 import '../widgets/event_panel.dart';
 import '../widgets/item_menu.dart';
@@ -31,9 +34,12 @@ import '../widgets/rows_scroll_view.dart';
 import '../widgets/mixed_cards.dart';
 import '../widgets/mood_shelf.dart';
 import '../widgets/trailer.dart';
+import 'channel_page.dart';
 import 'event_page.dart';
 import 'hero.dart';
 import 'home_rows_page.dart';
+import 'libraries_page.dart';
+import 'library_page.dart' show openLibrary;
 import 'promo_page.dart';
 import 'title_extras.dart';
 import 'routes.dart';
@@ -47,6 +53,9 @@ enum _Kind {
   collections,
 
   moods,
+
+  libraries,
+  channels,
 }
 
 class _Row {
@@ -313,6 +322,7 @@ class _HomePageState extends State<HomePage> {
       final key = switch (d.id) {
         HomeRows.continueWatching => '${d.id}:$nextUp',
         HomeRows.homeCollections => '${d.id}:${_collectionsKey(s)}',
+        HomeRows.myMedia => '${d.id}:${[for (final l in s.visibleLibraries) '${l.id}=${l.name}'].join(',')}',
         _ when HomeRows.libraryOf(d.id) != null => '${d.id}:${libraries[HomeRows.libraryOf(d.id)]?.name}',
         _ => d.id,
       };
@@ -383,6 +393,17 @@ class _HomePageState extends State<HomePage> {
             _Row((l) => name,
                 () => items(c.query(parentId: id, recursive: false, sortBy: 'PremiereDate,ProductionYear,SortName', limit: 100)),
                 recommends: false),
+        ],
+      HomeRows.myMedia => [
+          _Row((l) => l.myMedia, () async {
+            await s.libraries();
+            return [for (final l in s.visibleLibraries) l];
+          }, kind: _Kind.libraries, style: CardStyle.landscape, recommends: false),
+        ],
+      HomeRows.liveChannels => [
+          if (s.serverTvAvailable)
+            _Row((l) => l.homeRowLiveTv, () async => (await s.embyLiveTv.channels(limit: 30, favoritesFirst: true)).channels,
+                kind: _Kind.channels, style: CardStyle.landscape, recommends: false),
         ],
       HomeRows.myList => [_myListRow = _Row((l) => l.myList, s.myList, recommends: false)],
       HomeRows.latestMovies => [_Row((l) => l.latestMovies, () => c.latest(types: ['Movie']), recommends: false)],
@@ -576,6 +597,14 @@ class _HomePageState extends State<HomePage> {
     _hero.set(
         switch (data) {
           final EmbyItem item => HeroInfo.fromItem(l10n, AppServicesScope.read(context), item),
+          final ServerLibrary library => HeroInfo(
+              key: 'library:${library.id}',
+              title: library.name,
+              backdrop: library.imageTag == null
+                  ? null
+                  : AppServicesScope.read(context).catalog.image(library.id, ImageKind.primary, tag: library.imageTag, width: 1280),
+            ),
+          final TvChannel channel => _channelHero(l10n, channel),
           final EventContent e => HeroInfo(
               key: 'event:${e.event.id}',
               title: e.title,
@@ -586,6 +615,20 @@ class _HomePageState extends State<HomePage> {
           _ => HeroInfo.fromRequest(l10n, data as SeerrMedia),
         },
         immediate: immediate);
+  }
+
+  HeroInfo _channelHero(L10n l10n, TvChannel channel) {
+    final now = DateTime.now();
+    final current = channel.current != null && channel.current!.isOn(now) ? channel.current : null;
+    final hm = ClockFormat.of(l10n.localeName);
+    return HeroInfo(
+      key: 'channel:${channel.id}',
+      title: current?.title ?? channel.name,
+      backdrop: current == null ? null : AppServicesScope.read(context).embyLiveTv.programArt(current),
+      meta: [channel.name, if (current != null) '${hm.format(current.start)} - ${hm.format(current.end)}', current?.episodeTitle],
+      overview: current?.overview,
+      progress: current?.progress(now),
+    );
   }
 
   Future<void> _play(EmbyItem item) => playItem(context, item);
@@ -752,6 +795,24 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _card(_Row row, Object data, {required int rank, required bool autofocus}) {
+    if (data is ServerLibrary) {
+      return LibraryTile(
+        library: data,
+        width: Zs.landscapeWidth,
+        autofocus: autofocus,
+        onFocus: () => _focusData(data),
+        onSelect: () => openLibrary(context, data),
+      );
+    }
+    if (data is TvChannel) {
+      return ChannelCard(
+        channel: data,
+        autofocus: autofocus,
+        onFocus: () => _focusData(data),
+        onSelect: () => openChannel(context, data),
+        onPlay: () => playItem(context, data.asItem()),
+      );
+    }
     if (row.kind == _Kind.collections && data is EmbyItem) {
       return CollectionCard(item: data, autofocus: autofocus, onFocus: () => _focusData(data), onSelect: () => openItem(context, data));
     }

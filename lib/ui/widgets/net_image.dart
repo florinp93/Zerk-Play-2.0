@@ -32,7 +32,22 @@ class NetImageProvider extends ImageProvider<NetImageProvider> {
   Future<ui.Codec> codec(ImageDecoderCallback decode) => _load(decode);
 
   Future<ui.Codec> _load(ImageDecoderCallback decode) async {
-    final bytes = await _bytes();
+    final cached = await readCachedImage(url);
+    if (cached != null) {
+      try {
+        return await _decode(cached, decode);
+      } catch (e) {
+        debugPrint('[image] dropping unreadable cache entry for $url: $e');
+        await forgetCachedImage(url);
+      }
+    }
+    final bytes = await _download();
+    final codec = await _decode(bytes, decode);
+    writeCachedImage(url, bytes);
+    return codec;
+  }
+
+  Future<ui.Codec> _decode(Uint8List bytes, ImageDecoderCallback decode) async {
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     return decode(buffer, getTargetSize: (w, h) {
       final target = decodeWidth;
@@ -41,15 +56,24 @@ class NetImageProvider extends ImageProvider<NetImageProvider> {
     });
   }
 
-  Future<Uint8List> _bytes() async {
-    final cached = await readCachedImage(url);
-    if (cached != null) return cached;
-    final res = await _client.get(url).timeout(const Duration(seconds: 20));
-    if (res.statusCode != 200 || res.bodyBytes.isEmpty) {
-      throw NetworkImageLoadException(statusCode: res.statusCode, uri: url);
+  static const _retryDelays = [Duration(milliseconds: 500), Duration(seconds: 1), Duration(seconds: 2)];
+
+  Future<Uint8List> _download() async {
+    for (var attempt = 0;; attempt++) {
+      try {
+        final res = await _client.get(url).timeout(const Duration(seconds: 20));
+        if (res.statusCode == 200 && looksLikeImage(res.bodyBytes)) return res.bodyBytes;
+        final retryable = res.statusCode == 408 || res.statusCode == 429 || res.statusCode >= 500;
+        if (!retryable || attempt >= _retryDelays.length) {
+          throw NetworkImageLoadException(statusCode: res.statusCode, uri: url);
+        }
+      } on NetworkImageLoadException {
+        rethrow;
+      } catch (_) {
+        if (attempt >= _retryDelays.length) rethrow;
+      }
+      await Future<void>.delayed(_retryDelays[attempt]);
     }
-    writeCachedImage(url, res.bodyBytes);
-    return res.bodyBytes;
   }
 
   @override

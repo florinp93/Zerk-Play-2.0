@@ -1,19 +1,28 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/app_services.dart';
+import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/mpv/mpv_backend.dart';
 import '../../playback/interface_refresh.dart';
 import '../../playback/player_backend.dart';
 import '../../playback/player_settings.dart';
 import '../../ui/core/input_mode.dart';
+import '../../ui/core/navigation.dart';
 import '../../ui/focus/focus_zone.dart';
+import '../../ui/pages/channel_page.dart';
 import '../../ui/pages/home_page.dart';
+import '../../ui/pages/home_rows_page.dart';
+import '../../ui/pages/library_page.dart';
+import '../../ui/pages/routes.dart';
+import '../../ui/widgets/phone_remote_panel.dart';
 import '../../ui/shell/shell.dart';
 import '../windows/native_window.dart';
 import '../windows/steady_frames.dart';
@@ -40,9 +49,20 @@ abstract final class DevScript {
       switch (parts.first) {
         case 'wait':
           await _wait(int.tryParse(arg) ?? 1000);
+        case 'awake':
+          _awake();
+          await _wait(300);
+        case 'type':
+          _awake();
+          _type(line.substring(line.indexOf(' ') + 1));
+          await _wait(600);
+        case 'item' || 'request' || 'channel' || 'library' || 'remote' || 'homerows':
+          await _open(parts, navigator());
+          await _wait(1500);
         case 'key':
           final times = parts.length > 2 ? int.tryParse(parts[2]) ?? 1 : 1;
           for (var i = 0; i < times; i++) {
+            _awake();
             _key(arg, navigator);
             await _wait(250);
           }
@@ -104,6 +124,51 @@ abstract final class DevScript {
     }
   }
 
+  static void _awake() {
+    if (FocusManager.instance.primaryFocus is! FocusScopeNode) return;
+    ui.channelBuffers.push(
+        SystemChannels.lifecycle.name, const StringCodec().encodeMessage('AppLifecycleState.resumed'), (_) {});
+  }
+
+  static void _type(String text) {
+    final field = FocusManager.instance.primaryFocus?.context?.findAncestorStateOfType<EditableTextState>();
+    if (field == null) {
+      debugPrint('[script] no text field focused');
+      return;
+    }
+    field.userUpdateTextEditingValue(
+        TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length)), SelectionChangedCause.keyboard);
+  }
+
+  static Future<void> _open(List<String> parts, NavigatorState? nav) async {
+    if (nav == null || !nav.mounted) return;
+    final services = AppServicesScope.read(nav.context);
+    final arg = parts.length > 1 ? parts[1] : '';
+    try {
+      switch (parts.first) {
+        case 'item':
+          final item = await services.catalog.item(arg);
+          if (nav.mounted) openItem(nav.context, item);
+        case 'request':
+          final type = arg == 'tv' ? SeerrMediaType.tv : SeerrMediaType.movie;
+          final media = await services.seerr?.details(int.parse(parts[2]), type);
+          if (media != null && nav.mounted) openRequest(nav.context, media);
+        case 'channel':
+          final channel = await services.embyLiveTv.channel(arg);
+          if (channel != null && nav.mounted) openChannel(nav.context, channel);
+        case 'library':
+          final library = (await services.libraries()).where((l) => l.id == arg).firstOrNull;
+          if (library != null && nav.mounted) openLibrary(nav.context, library);
+        case 'remote':
+          unawaited(showPhoneRemoteDialog(nav.context));
+        case 'homerows':
+          unawaited(nav.push(tvRoute<void>(const HomeRowsPage(), name: 'settings/home-rows')));
+      }
+    } catch (e) {
+      debugPrint('[script] ${parts.first} failed: $e');
+    }
+  }
+
   static void _key(String name, NavigatorState? Function() navigator) {
     switch (name) {
       case 'right':
@@ -116,7 +181,20 @@ abstract final class DevScript {
         ZoneNavigator.move(TraversalDirection.down);
       case 'ok':
         final focus = FocusManager.instance.primaryFocus?.context;
-        if (focus != null) Actions.maybeInvoke(focus, const ActivateIntent());
+        if (focus == null) break;
+        if (Actions.maybeFind<ActivateIntent>(focus) != null) {
+          Actions.maybeInvoke(focus, const ActivateIntent());
+          break;
+        }
+        final stamp = Duration(milliseconds: DateTime.now().millisecondsSinceEpoch);
+        for (final event in [
+          KeyDownEvent(physicalKey: PhysicalKeyboardKey.select, logicalKey: LogicalKeyboardKey.select, timeStamp: stamp),
+          KeyUpEvent(physicalKey: PhysicalKeyboardKey.select, logicalKey: LogicalKeyboardKey.select, timeStamp: stamp),
+        ]) {
+          for (FocusNode? n = FocusManager.instance.primaryFocus; n != null; n = n.parent) {
+            if ((n.onKeyEvent?.call(n, event) ?? KeyEventResult.ignored) != KeyEventResult.ignored) break;
+          }
+        }
       case 'back':
         navigator()?.maybePop();
     }
