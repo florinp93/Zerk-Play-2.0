@@ -2,113 +2,192 @@
   <img src="banner.png" alt="Zerk Play" width="840">
 </p>
 
+<h3 align="center">Your Emby or Jellyfin server, finally fun to browse.</h3>
+
 <p align="center">
-  A free, open-source Emby and Jellyfin client for <b>Windows</b>, <b>Linux</b> and <b>Android TV / Google TV</b>,<br>
-  built around discovery and Seerr requests.
+  A free, open-source app for <b>Windows</b>, <b>Android TV / Google TV</b> and <b>Linux</b>.<br>
+  It helps you find something to watch, requests what's missing and feels at home on the couch.
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/florinp93"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support on Ko-fi"></a>
+  <a href="https://github.com/florinp93/Zerk-Play-2.0/releases/latest"><img src="https://img.shields.io/github/v/release/florinp93/Zerk-Play-2.0?include_prereleases&style=for-the-badge&label=Download&color=6C63FF" alt="Download"></a>
+  &nbsp;
+  <a href="https://zerk.digital"><img src="https://img.shields.io/badge/Dashboard-zerk.digital-24243A?style=for-the-badge" alt="Zerk Play Dashboard"></a>
   &nbsp;
   <a href="https://discord.gg/rBRpMbAVz9"><img src="https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
+  &nbsp;
+  <a href="https://ko-fi.com/florinp93"><img src="https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/florinp93/Zerk-Play-2.0/releases"><b>Download the latest release</b></a> for Windows, Linux and Android TV
-</p>
+![Home](screenshots/01-home-hero.jpg)
 
-![Home](screenshots/01-home-hero.png)
+Most media server apps open on a grid of everything you own and leave the rest to you. Zerk Play opens on what you were watching, what you'll probably like next and what's new, with a trailer playing behind it. If the thing you want isn't on the server yet, you request it from the same screen.
 
-Zerk Play 2 is a full rewrite and still in beta, so expect rough edges and please report anything that breaks. Installed copies update themselves when a new release is out.
+It's free, it has no ads and no account to make, and it connects straight to your own server. Setting it up takes about two minutes:
 
-When you open it, it should help you find something to watch, not leave you scrolling a library grid. If what you want isn't on the server yet, you can request it from the same screen.
+1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV or Linux.
+2. Sign in to your Emby or Jellyfin server.
+3. Optionally add a free TMDB key and your Seerr details, typed on your phone by scanning a QR code.
 
-## Discovery first
+Installed copies update themselves, so you only do this once.
 
-Home is built from your watch history, not just "Latest added":
+## A home screen that knows what you like
 
-- **Because you watched…** suggestions based on what you actually finished
-- **What are you in the mood for?** theme rows like *Coming of age*, *Against all odds*, *Whodunits* and *Heists & cons*, each showing how many titles you already have
-- **Picked for you**, plus rows built from your taste (*Because you like Action · Comedy*)
-- **Top 10 trending**, with a big-number row like the streaming services have
+Home is built from what you actually finish, not just whatever was added last.
 
-![Because you watched](screenshots/02-because-you-watched-request.png)
+- **Continue watching** and **Next up**, with progress on every card
+- **Because you watched…** rows from your history
+- **What are you in the mood for?** themes like *Heists & cons*, *Against all odds* or *Mind-bending sci-fi*, each showing how many titles you already own
+- **Top 10 trending**, **Picked for you** and **Because you like…** rows built from your taste
+- **My Media**, **Live TV** and **Collections** rows if you want them, and every row can be turned off or moved
 
-![What are you in the mood for?](screenshots/03-mood-rows.png)
+<table>
+  <tr>
+    <td><img src="screenshots/04-because-you-watched.jpg" alt="Because you watched"></td>
+    <td><img src="screenshots/05-mood-rows.jpg" alt="What are you in the mood for?"></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/07-top10-trending.jpg" alt="Top 10 trending"></td>
+    <td><img src="screenshots/08-picked-for-you.jpg" alt="Picked for you"></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/02-home-my-media.jpg" alt="My Media row"></td>
+    <td><img src="screenshots/03-home-live-tv.jpg" alt="Live TV on Home"></td>
+  </tr>
+</table>
 
-![Top 10 trending](screenshots/04-top10-trending.png)
+## Every title leads somewhere
 
-Every title has **tags** (from TMDB keywords: *Heist*, *Hitman*, *Based on a true story*…). Open a tag to see everything that matches, starting with what's already in your library. Each details page also has **More like this**, and trailers play in the background while you read.
+Each title page has the trailer, IMDb, Rotten Tomatoes and TMDB scores, the cast, the exact file you're about to play (4K, HDR, Atmos…) and **More like this**. Titles also carry **tags** like *Heist*, *Dreams* or *Based on a true story*; open one to see everything that matches, starting with what you already have. Actors and directors get their own page too.
 
-![Title details with trailer](screenshots/08-title-details-trailer.png)
+![Title details](screenshots/12-title-details.jpg)
 
-![Tags and More like this](screenshots/09-tags-more-like-this.png)
+<table>
+  <tr>
+    <td><img src="screenshots/13-tags-more-like-this.jpg" alt="Tags and More like this"></td>
+    <td><img src="screenshots/14-tag-page.jpg" alt="Tag page"></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/16-series.jpg" alt="Series page"></td>
+    <td><img src="screenshots/17-collection.jpg" alt="Collection in release order"></td>
+  </tr>
+</table>
 
-![Tag page](screenshots/10-tag-page.png)
+Shows pick up exactly where you left off, and the episode list can run newest first. Collections line up in release order with a **Watch in order** button, even when your server doesn't group them.
 
-There's also a **Discover** tab (trending, popular, coming soon), a **Calendar** of upcoming releases, and **Collections** built from TMDB, even if your server doesn't group them.
+## Request what's missing (Seerr)
 
-![Discover](screenshots/13-discover.png)
+Connect Seerr and the titles you don't have sit right next to the ones you do: on Home, in Discover, in search and under More like this.
 
-## Requests built in (Seerr)
+- A **Request** badge on anything missing, and one page to pick the seasons and send it
+- **Requested**, **Downloading** and **Awaiting release** badges, so you can see what's on the way
+- A **Discover** tab with trending, popular and upcoming titles, and a release **Calendar**
+- **Search** shows your library first, then what you could request
 
-Connect Seerr and titles you don't have show up right next to the ones you do:
+<table>
+  <tr>
+    <td><img src="screenshots/19-request-seasons.jpg" alt="Request a show"></td>
+    <td><img src="screenshots/18-request-downloading.jpg" alt="A request on its way"></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/20-discover.jpg" alt="Discover"></td>
+    <td><img src="screenshots/23-search.jpg" alt="Search"></td>
+  </tr>
+</table>
 
-- A **Request** badge on anything not in your library, in every row: home, Discover, search, More like this
-- One **Request** page: pick the seasons, watch the trailer, done
-- **Search** shows your library first, then a *Not in your library* row you can request from
-- **Requested** and **Awaiting release** badges, so you can see what's on the way
+## Live TV with a real guide
 
-![Not in your library](screenshots/05-not-in-library-request.png)
+Use your server's own Live TV, or add an Xtream or M3U playlist. You get channel logos, what's on now, a programme guide and favourites first. On Emby you can record a single programme or a whole series straight from the channel page.
 
-![Request page](screenshots/11-request-page.png)
+<table>
+  <tr>
+    <td><img src="screenshots/28-live-tv-guide.jpg" alt="Live TV guide"></td>
+    <td><img src="screenshots/29-channel-page.jpg" alt="Channel page with recording"></td>
+  </tr>
+</table>
 
-![Search with requests](screenshots/16-search-request-not-in-library.png)
+## Music and audiobooks too
 
-![Coming soon](screenshots/14-coming-soon-requested.png)
+Albums, artists and track lists for your music library, and audiobooks that remember which chapter you stopped at.
 
-## Playback
+<table>
+  <tr>
+    <td><img src="screenshots/31-album.jpg" alt="Album"></td>
+    <td><img src="screenshots/33-audiobook.jpg" alt="Audiobook"></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/30-music.jpg" alt="Music library"></td>
+    <td><img src="screenshots/32-audiobooks.jpg" alt="Audiobook shelf"></td>
+  </tr>
+</table>
 
-- **Windows:** mpv (libmpv, gpu-next on D3D11) with real **HDR** output. It can switch Windows HDR on for HDR videos and back off afterwards. Audio passthrough to your receiver (TrueHD, DTS-HD MA, EAC3…).
-- **Linux:** the same mpv player through libmpv, with VA-API (Intel / AMD) or NVDEC (NVIDIA) hardware decoding, on Wayland and X11.
-- **Android TV:** a native Media3 player with an FFmpeg audio decoder, plus passthrough settings for your TV / soundbar / receiver.
-- **Versions:** if a movie has several files (1080p, 2160p Dolby Vision…), you can pick one and the app remembers your choice.
-- **Skip intro**, manually or automatically.
-- **Subtitles:** a *Smart* mode (your language, or forced subtitles for foreign dialogue), size and style options, and a delay setting.
-- TMDB metadata **in your language** (titles, descriptions, logos, artwork) without touching your server's libraries.
+## Plays everything, properly
 
-![Settings](screenshots/19-settings-content-trailers.png)
-
-## Live TV
-
-Add your own Xtream Codes IPTV account to get a proper **TV guide**: channel groups, an EPG timeline and what's on now. Live TV works next to your movie library in the same app.
-
-![Live TV guide](screenshots/17-live-tv-guide.png)
+- **Windows:** mpv with gpu-next and real **HDR**. Windows HDR switches on for HDR videos and back off afterwards, and audio passes through to your receiver (TrueHD, DTS-HD MA, EAC3…).
+- **Android TV:** a native Media3 player with an FFmpeg audio decoder and passthrough for your TV, soundbar or receiver.
+- **Linux:** the same mpv player, with VA-API or NVDEC hardware decoding on Wayland and X11.
+- **Versions:** got 1080p and 2160p Dolby Vision of the same film? Pick one and the app remembers it.
+- **Skip intro and credits**, by hand or automatically.
+- **Smart subtitles:** your language, or only the forced ones for foreign dialogue, with size, style and delay settings.
+- Titles, descriptions, logos and artwork **in your language**, without touching your server's metadata.
 
 ## Made for the couch
 
-The whole UI is driven by **D-pad / remote / keyboard** first. It works on Windows and Linux too: plug in a gamepad or use the arrow keys, and the mouse cursor hides itself until you move it again. The mouse still works everywhere, with hover and wheel scrolling.
+Every screen works with a TV remote, a gamepad or a keyboard first, and the mouse still works everywhere on a PC.
 
-Setup on a TV is painless: **scan a QR code with your phone** and fill in the server, TMDB key and Seerr details there instead of typing with a remote.
+- **Phone remote:** scan a QR code and your phone becomes a remote, with a D-pad and playback buttons. Nothing to install.
+- **Phone setup:** type your server, TMDB and Seerr details on your phone instead of with a remote.
+- **Your Home, your way:** turn rows on and off, reorder them, or press **Library layout** for a classic one-row-per-library Home.
 
-![Library](screenshots/20-library-movies.png)
+<table>
+  <tr>
+    <td><img src="screenshots/35-phone-remote.jpg" alt="Phone remote"></td>
+    <td><img src="screenshots/34-home-rows.jpg" alt="Home rows"></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/24-library-movies.jpg" alt="Movies library"></td>
+    <td><img src="screenshots/36-settings.jpg" alt="Settings"></td>
+  </tr>
+</table>
 
-## Getting started
+## Run a server for family and friends? Meet the Dashboard
 
-1. Open the [latest release](https://github.com/florinp93/Zerk-Play-2.0/releases) (the newest is at the top) and download `ZerkPlay-Public-Windows-setup.exe` for Windows, `ZerkPlay-Public-Android.apk` for Android TV, or `ZerkPlay-Public-Linux-x64.tar.gz` for Linux (install mpv, extract it and run `zerk-play/zerk_play`; on Arch, [`linux/packaging/PKGBUILD`](linux/packaging/PKGBUILD) builds a package).
-2. On first start, choose **Emby or Jellyfin** and sign in.
-3. *(Optional)* Add a free **TMDB API key** for metadata in your language, tags and collections.
-4. *(Optional)* Add your **Seerr** address and API key for requests.
+The app is free and always will be. If you're the one running the server, the **[Zerk Play Dashboard](https://zerk.digital)** saves you from setting it up on every TV in the family.
 
-> The Seerr address has to be reachable from the device running Zerk Play. Don't use `localhost` unless Seerr runs on that same machine.
+- **Sync codes instead of addresses and API keys.** Set your server up once on the web and give each person a short code. They type it into the app with their own username and password, and everything is ready.
+- **Watch together:** one person plays, pauses or seeks, and everyone stays in step.
+- **Profiles and My list** for everyone on your server.
+- **Requests without sharing your Seerr key.** The key stays on the dashboard, and each request is made as the person who asked.
+- **Change a setting once** and every app picks it up. Turn a code off when someone shouldn't have access any more.
+- **Server admin for Emby and Jellyfin** in the same place: users, libraries, transcoding, tasks, plugins and logs.
+
+Plans start at $5 a month, with a 7-day free trial. Already signed in as the server owner? The app shows a QR code under Watch together, Profiles or My list that links your server in one step.
+
+**[Try the Dashboard free for 7 days →](https://zerk.digital)**
+
+## Download
+
+Grab the newest build from the [releases page](https://github.com/florinp93/Zerk-Play-2.0/releases/latest):
+
+| Platform | File | How to install |
+|---|---|---|
+| Windows 10/11 | `ZerkPlay-Public-Windows-setup.exe` | Run the installer |
+| Android TV / Google TV | `ZerkPlay-Public-Android.apk` | Sideload with Downloader, Send Files to TV or adb |
+| Linux x64 | `ZerkPlay-Public-Linux-x64.tar.gz` | Install mpv and GTK 3, extract, run `zerk-play/zerk_play`. On Arch, [`linux/packaging/PKGBUILD`](linux/packaging/PKGBUILD) builds a package |
+
+Then:
+
+1. Choose **Emby or Jellyfin** and sign in, or enter a **sync code** from your server owner.
+2. *(Optional)* Add a free **TMDB API key** for your language, tags, collections and trailers.
+3. *(Optional)* Add your **Seerr** address and API key for requests. The address has to be reachable from the device, so don't use `localhost` unless Seerr runs on that same machine.
 
 ## Good to know
 
-- **Jellyfin support is brand new.** It was developed against Emby and has only been tested lightly with Jellyfin. Please report anything that breaks.
-- The APK isn't on the Play Store: install it with Downloader, Send Files to TV, or adb.
-- Tested on Windows 11, Arch Linux and a Chromecast with Google TV 4K. Other distros and Android TV boxes should work; reports are welcome.
-- You bring your own servers and API keys. Nothing is hardcoded in the public build.
-- Zerk Play is not affiliated with Emby, Jellyfin, Seerr or TMDB.
+- Zerk Play 2 is a full rewrite and still in beta. If something breaks, Settings → Diagnostics → **Send logs to the developer** gives you a short code to post on Discord or in an issue.
+- It was built against Emby. Jellyfin works, but it has had less testing, so reports are especially welcome.
+- Tested on Windows 11, Arch Linux and a Chromecast with Google TV 4K. Other Android TV boxes and Linux distros should work too.
+- You bring your own server and keys. Nothing is hardcoded in this build.
+- Zerk Play is not affiliated with Emby, Jellyfin, Seerr or TMDB. The screenshots show a demo library with artwork from TMDB, Deezer and LibriVox.
 - The player's icons on Linux (`assets/mpv/fonts/MaterialIcons-Player.otf`) are a subset of Google's [Material Icons](https://github.com/google/material-design-icons), used under the Apache License 2.0.
 
-Feedback, bug reports and feature ideas are very welcome: open an issue or join the Discord.
+Ideas, bug reports and feature requests are very welcome: open an [issue](https://github.com/florinp93/Zerk-Play-2.0/issues) or say hi on [Discord](https://discord.gg/rBRpMbAVz9). If Zerk Play makes your server nicer to use, a [Ko-fi](https://ko-fi.com/florinp93) keeps it going.
