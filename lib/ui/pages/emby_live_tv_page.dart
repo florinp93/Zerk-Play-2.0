@@ -11,11 +11,14 @@ import '../core/playback_launcher.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
+import '../widgets/backdrop.dart';
 import '../widgets/channel_card.dart';
 import '../widgets/common.dart';
 import '../widgets/live_loaders.dart';
 import '../widgets/media_row.dart' show contentLeft;
+import '../widgets/net_image.dart';
 import 'channel_page.dart';
+import 'emby_guide_page.dart';
 
 class EmbyLiveTvPage extends StatefulWidget {
   const EmbyLiveTvPage({super.key});
@@ -145,56 +148,66 @@ class _EmbyLiveTvPageState extends State<EmbyLiveTvPage> {
     if (channels.isEmpty) return Center(child: Text(l10n.liveNoChannels, style: Zt.body));
     final focused = _focused ?? channels.first;
     final now = DateTime.now();
+    final current = focused.current != null && focused.current!.isOn(now) ? focused.current : null;
 
-    return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 56),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text(l10n.liveTv, style: Zt.headline),
-          const SizedBox(width: 18),
-          Text('$_total', style: Zt.title.copyWith(color: Zc.textFaint)),
-        ]),
-        const SizedBox(height: 24),
-        Expanded(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: FocusZone(
-                debugLabel: 'emby-channels',
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(top: 4, bottom: 120),
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(1600),
-                  itemCount: channels.length,
-                  itemBuilder: (context, i) {
-                    if (i > channels.length - 60) unawaited(_loadMore());
-                    final c = channels[i];
-                    return _ChannelRow(
-                      channel: c,
-                      logo: _tv.logo(c),
-                      now: now,
-                      autofocus: i == 0,
-                      onFocus: () => _onFocus(c),
-                      onSelect: () => _play(c),
-                      onMenu: () => openChannel(context, c),
-                    );
-                  },
-                ),
-              ),
-            ),
+    return Stack(children: [
+      Positioned.fill(child: Backdrop(url: current == null ? null : _tv.programArt(current), dim: 0.6)),
+      Padding(
+        padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 56),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Text(l10n.liveTv, style: Zt.headline),
+            const SizedBox(width: 18),
+            Text('$_total', style: Zt.title.copyWith(color: Zc.textFaint)),
             const SizedBox(width: 36),
-            SizedBox(
-              width: 500,
-              child: _Schedule(
-                key: ValueKey(focused.id),
-                channel: focused,
-                logo: _tv.logo(focused),
-                guide: _guide(focused),
-                now: now,
-              ),
+            FocusZone(
+              debugLabel: 'emby-live-actions',
+              child: TvButton(label: l10n.liveGuide, icon: Icons.grid_view_rounded, onSelect: () => openEmbyGuide(context)),
             ),
           ]),
-        ),
-      ]),
-    );
+          const SizedBox(height: 24),
+          Expanded(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: FocusZone(
+                  debugLabel: 'emby-channels',
+                  child: ListView.builder(
+                    padding: const EdgeInsets.only(top: 4, bottom: 120),
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(1600),
+                    itemCount: channels.length,
+                    itemBuilder: (context, i) {
+                      if (i > channels.length - 60) unawaited(_loadMore());
+                      final c = channels[i];
+                      return _ChannelRow(
+                        channel: c,
+                        logo: _tv.logo(c),
+                        now: now,
+                        autofocus: i == 0,
+                        onFocus: () => _onFocus(c),
+                        onSelect: () => _play(c),
+                        onMenu: () => openChannel(context, c),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 36),
+              SizedBox(
+                width: 500,
+                child: _Schedule(
+                  key: ValueKey(focused.id),
+                  channel: focused,
+                  logo: _tv.logo(focused),
+                  guide: _guide(focused),
+                  art: current == null ? null : _tv.programArt(current, width: 760),
+                  now: now,
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -280,10 +293,11 @@ class _ChannelRow extends StatelessWidget {
 }
 
 class _Schedule extends StatelessWidget {
-  const _Schedule({super.key, required this.channel, required this.logo, required this.guide, required this.now});
+  const _Schedule({super.key, required this.channel, required this.logo, required this.guide, required this.now, this.art});
 
   final TvChannel channel;
   final Uri? logo;
+  final Uri? art;
   final Future<List<TvProgram>> guide;
   final DateTime now;
 
@@ -295,6 +309,16 @@ class _Schedule extends StatelessWidget {
       padding: const EdgeInsets.all(26),
       decoration: BoxDecoration(color: Zc.surface, borderRadius: BorderRadius.circular(Zs.radiusLarge)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (art != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Zs.radius),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: NetImage(url: art, width: 448, fallback: const ColoredBox(color: Zc.surfaceHigh)),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
         Row(children: [
           ChannelLogo(channel: channel, url: logo, width: 96, height: 64),
           const SizedBox(width: 16),

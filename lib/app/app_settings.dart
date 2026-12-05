@@ -46,6 +46,8 @@ enum PosterSize {
 
 enum HeroSize { full, half, quarter, off }
 
+enum RowScrolling { anchored, edges }
+
 enum LibraryView {
   posters,
 
@@ -116,6 +118,7 @@ final class AppSettings {
     this.vrrOff = false,
     this.posterSize = PosterSize.medium,
     this.heroSize = HeroSize.full,
+    this.rowScrolling = RowScrolling.anchored,
     this.coverTitles = true,
     this.coverYears = true,
     this.collectionsView = CollectionsView.covers,
@@ -179,6 +182,7 @@ final class AppSettings {
   final bool vrrOff;
   final PosterSize posterSize;
   final HeroSize heroSize;
+  final RowScrolling rowScrolling;
   final bool coverTitles;
   final bool coverYears;
   final CollectionsView collectionsView;
@@ -278,6 +282,7 @@ final class AppSettings {
     bool? vrrOff,
     PosterSize? posterSize,
     HeroSize? heroSize,
+    RowScrolling? rowScrolling,
     bool? coverTitles,
     bool? coverYears,
     CollectionsView? collectionsView,
@@ -325,6 +330,7 @@ final class AppSettings {
         vrrOff: vrrOff ?? this.vrrOff,
         posterSize: posterSize ?? this.posterSize,
         heroSize: heroSize ?? this.heroSize,
+        rowScrolling: rowScrolling ?? this.rowScrolling,
         coverTitles: coverTitles ?? this.coverTitles,
         coverYears: coverYears ?? this.coverYears,
         collectionsView: collectionsView ?? this.collectionsView,
@@ -392,6 +398,7 @@ final class AppSettings {
         vrrOff: j['vrrOff'] as bool? ?? false,
         posterSize: PosterSize.values.asNameMap()[j['posterSize']] ?? PosterSize.medium,
         heroSize: HeroSize.values.asNameMap()[j['heroSize']] ?? HeroSize.full,
+        rowScrolling: RowScrolling.values.asNameMap()[j['rowScrolling']] ?? RowScrolling.anchored,
         coverTitles: j['coverTitles'] as bool? ?? true,
         coverYears: j['coverYears'] as bool? ?? true,
         collectionsView: CollectionsView.values.asNameMap()[j['collectionsView']] ?? CollectionsView.covers,
@@ -461,6 +468,7 @@ final class AppSettings {
         'vrrOff': vrrOff,
         'posterSize': posterSize.name,
         'heroSize': heroSize.name,
+        'rowScrolling': rowScrolling.name,
         'coverTitles': coverTitles,
         'coverYears': coverYears,
         'collectionsView': collectionsView.name,

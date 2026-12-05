@@ -76,4 +76,35 @@ void main() {
     expect(o.containsKey('deinterlace'), isFalse);
     expect(o.containsKey('sigmoid-upscaling'), isFalse);
   });
+
+  test('a CPU deinterlacer replaces the automatic one and copies frames back', () {
+    final o = buildMpvOptions(settings: const PlayerSettings(deinterlacer: 'bwdif', hwdec: 'd3d11va'));
+    expect(o['deinterlace'], 'no');
+    expect(o['vf'], '@zdeint:lavfi-bwdif=mode=send_field:deint=interlaced');
+    expect(o['hwdec'], 'd3d11va-copy');
+    final on = buildMpvOptions(settings: const PlayerSettings(deinterlacer: 'yadif', deinterlace: 'yes', hwdec: 'auto-safe'));
+    expect(on['vf'], '@zdeint:lavfi-yadif=mode=send_field:deint=all');
+    expect(on['hwdec'], 'auto-copy-safe');
+    final off = buildMpvOptions(settings: const PlayerSettings(deinterlacer: 'bwdif', deinterlace: 'no', hwdec: 'nvdec-copy'));
+    expect(off.containsKey('vf'), isFalse);
+    expect(off['hwdec'], 'nvdec-copy');
+  });
+
+  test('the automatic deinterlacer keeps direct hardware decoding', () {
+    final o = buildMpvOptions(settings: const PlayerSettings(hwdec: 'd3d11va'));
+    expect(o['deinterlace'], 'auto');
+    expect(o['hwdec'], 'd3d11va');
+    expect(o.containsKey('vf'), isFalse);
+  });
+
+  test('interpolation filter and threshold reach mpv and survive a save', () {
+    final p = const PlayerSettings(smoothMotion: true).copyWith(interpolationFilter: 'mitchell', interpolationThreshold: -1);
+    final back = PlayerSettings.fromJson(p.toJson());
+    expect(back.interpolationFilter, 'mitchell');
+    expect(back.interpolationThreshold, -1);
+    final o = buildMpvOptions(settings: back);
+    expect(o['interpolation'], 'yes');
+    expect(o['tscale'], 'mitchell');
+    expect(o['interpolation-threshold'], '-1.0');
+  });
 }

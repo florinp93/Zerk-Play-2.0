@@ -17,13 +17,14 @@ import '../widgets/channel_card.dart';
 import '../widgets/common.dart';
 import '../widgets/media_row.dart' show contentLeft;
 
-void openChannel(BuildContext context, TvChannel channel) =>
-    Navigator.of(context).push(tvRoute(ChannelPage(channel: channel), name: 'channel:${channel.id}'));
+void openChannel(BuildContext context, TvChannel channel, {TvProgram? program}) =>
+    Navigator.of(context).push(tvRoute(ChannelPage(channel: channel, program: program), name: 'channel:${channel.id}'));
 
 class ChannelPage extends StatefulWidget {
-  const ChannelPage({super.key, required this.channel});
+  const ChannelPage({super.key, required this.channel, this.program});
 
   final TvChannel channel;
+  final TvProgram? program;
 
   @override
   State<ChannelPage> createState() => _ChannelPageState();
@@ -41,7 +42,7 @@ class _ChannelPageState extends State<ChannelPage> {
   @override
   void initState() {
     super.initState();
-    _selected = widget.channel.current;
+    _selected = widget.program ?? widget.channel.current;
     unawaited(_load());
     _tick = Timer.periodic(const Duration(minutes: 1), (_) => mounted ? setState(() {}) : null);
   }

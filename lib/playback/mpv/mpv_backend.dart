@@ -116,6 +116,7 @@ final class MpvBackend implements PlayerBackend {
       'af': DialogueDownmix.mpvFilter,
       'spdif': _settings.mpvSpdif,
     });
+    osd('deinterlacer', {'filter': _settings.deinterlacer, 'mode': _settings.deinterlace});
   }
 
   static Map<String, String> _osdStrings(L10n l) => {
@@ -182,6 +183,7 @@ final class MpvBackend implements PlayerBackend {
         'on': l.toggleOn,
         'deinterlace': l.deinterlace,
         'automatic': l.videoScalerAuto,
+        'deinterlace_idle': l.deinterlaceIdle,
       };
 
   Future<void> _showVideo(bool show) async {

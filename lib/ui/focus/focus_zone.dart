@@ -294,6 +294,8 @@ class _RevealBoxState extends State<RevealBox> {
 class RevealController extends ScrollController {
   RevealController({this.mode = RevealMode.minimal, this.anchor = 0, this.margin = 48, super.initialScrollOffset});
 
+  static bool edgeScrolling = false;
+
   final RevealMode mode;
   final double anchor;
   final double margin;
@@ -374,6 +376,16 @@ void revealFocused(BuildContext context, {Duration duration = const Duration(mil
     if (top && axisDirectionToAxis(position.axisDirection) == Axis.vertical) {
       to = position.minScrollExtent;
       top = false;
+    } else if (policy.mode == RevealMode.anchored &&
+        RevealController.edgeScrolling &&
+        axisDirectionToAxis(position.axisDirection) == Axis.horizontal) {
+      if (position.pixels > leading - policy.anchor) {
+        to = leading - policy.anchor;
+      } else if (position.pixels < trailing + policy.anchor) {
+        to = trailing + policy.anchor;
+      } else {
+        to = position.pixels;
+      }
     } else if (policy.mode == RevealMode.anchored) {
       to = leading - policy.anchor;
     } else if (trailing + policy.margin <= position.minScrollExtent) {

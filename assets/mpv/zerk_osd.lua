@@ -46,7 +46,7 @@ local L = {
   play_now = "Play now", keep_watching = "Keep watching",
   mute = "Mute", unmute = "Unmute",
   stereo_downmix = "Stereo downmix", stereo_downmix_detail = "Clearer voices on TV speakers", on = "On",
-  deinterlace = "Deinterlacing", automatic = "Automatic",
+  deinterlace = "Deinterlacing", automatic = "Automatic", deinterlace_idle = "Not needed, the video is progressive",
   ends_at = "Ends at {n}",
 }
 
@@ -107,6 +107,7 @@ local S = {
   versions_title = nil,
   quality = nil,
   downmix = nil,
+  deint_filter = nil, deint_mode = "auto",
   trick = nil, trick_img = nil, trick_req = nil,
   trick_filmstrip = false, trick_size = 17, trick_distance = 10, trick_follow = true, trick_pause = false,
   scrub_paused = false,
@@ -308,6 +309,37 @@ local DEINTERLACE = { { id = "auto", key = "automatic" }, { id = "yes", key = "o
 local function deinterlace_label(mode)
   for _, d in ipairs(DEINTERLACE) do if d.id == mode then return tr(d.key) end end
   return mode or ""
+end
+
+local function deinterlace_mode()
+  if S.deint_filter then return S.deint_mode end
+  return mp.get_property("deinterlace")
+end
+
+local function set_deinterlace(mode)
+  local f = S.deint_filter
+  if not f then return mp.set_property("deinterlace", mode) end
+  S.deint_mode = mode
+  mp.commandv("vf", "remove", "@zdeint")
+  if mode ~= "no" then
+    mp.commandv("vf", "add", "@zdeint:lavfi-" .. f .. "=mode=send_field:deint=" .. (mode == "yes" and "all" or "interlaced"))
+  end
+end
+
+local function deinterlace_info()
+  local mode = deinterlace_mode()
+  if mode == "no" then return tr("off") end
+  if S.deint_filter then return string.upper(S.deint_filter) .. "  ·  CPU  ·  " .. deinterlace_label(mode) end
+  if not prop("deinterlace-active", false) then return tr("deinterlace_idle") end
+  local hw = prop("hwdec-current", "")
+  local name
+  if hw == "" or hw == "no" or hw:find("copy") then name = "BWDIF  ·  CPU"
+  elseif hw:find("d3d11") then name = "D3D11 video processor  ·  GPU"
+  elseif hw:find("nvdec") or hw:find("cuda") then name = "BWDIF  ·  CUDA"
+  elseif hw:find("vaapi") then name = "VA-API  ·  GPU"
+  elseif hw:find("vulkan") then name = "BWDIF  ·  Vulkan"
+  else name = hw end
+  return name .. "  ·  " .. deinterlace_label(mode)
 end
 
 local function set_downmix(on)
@@ -607,7 +639,7 @@ local function settings_items()
   end
   for _, it in ipairs({
     { id = "aspect", label = tr("aspect_ratio"), detail = aspect_label(S.aspect), submenu = true },
-    { id = "deinterlace", label = tr("deinterlace"), detail = deinterlace_label(mp.get_property("deinterlace")), submenu = true },
+    { id = "deinterlace", label = tr("deinterlace"), detail = deinterlace_label(deinterlace_mode()), submenu = true },
     { id = "speed", label = tr("playback_speed"), detail = string.format("%gx", speed), submenu = true },
     { id = "subdelay", label = tr("subtitle_delay"), detail = string.format("%+.1fs", prop("sub-delay", 0)), submenu = true },
     { id = "subsize", label = tr("subtitle_size"), detail = percent(prop("sub-scale", 1)), submenu = true },
@@ -666,6 +698,7 @@ local function info_items()
     local hw = prop("hwdec-current", "")
     if hw == "" or hw == "no" then add(tr("info_video_decoder"), tr("info_software"))
     else add(tr("info_video_decoder"), tr("info_hardware") .. "  ·  " .. hw) end
+    add(tr("deinterlace"), deinterlace_info())
     add(tr("info_dropped"), tostring(prop("frame-drop-count", 0) + prop("decoder-frame-drop-count", 0)))
   end
   local out = prop("audio-out-params/format", "")
@@ -707,7 +740,7 @@ open_panel = function(kind)
     end
   elseif kind == "deinterlace" then
     p.title, p.items = tr("deinterlace"), {}
-    local cur = mp.get_property("deinterlace")
+    local cur = deinterlace_mode()
     for _, d in ipairs(DEINTERLACE) do p.items[#p.items + 1] = { id = d.id, label = tr(d.key), selected = d.id == cur } end
   elseif kind == "subdelay" then p.title, p.items = tr("subtitle_delay"), delay_items("sub-delay", 0.1, "1", 50)
   elseif kind == "audiodelay" then p.title, p.items = tr("audio_delay"), delay_items("audio-delay", 0.05, "2", 10)
@@ -764,7 +797,7 @@ local function panel_activate(item)
     set_aspect(item.id); S.panel = nil
     S.toast, S.toast_until, S.toast_img = tr("aspect_toast", item.label), now() + 2, nil
   elseif p.kind == "deinterlace" then
-    mp.set_property("deinterlace", item.id); S.panel = nil
+    set_deinterlace(item.id); S.panel = nil
     S.toast, S.toast_until, S.toast_img = tr("deinterlace") .. ": " .. item.label, now() + 2, nil
   elseif p.kind == "subdelay" then mp.set_property_number("sub-delay", item.id); S.panel = nil
   elseif p.kind == "audiodelay" then mp.set_property_number("audio-delay", item.id); S.panel = nil
@@ -1823,6 +1856,12 @@ end)
 
 mp.register_script_message("downmix", function(raw)
   S.downmix = json(raw)
+end)
+
+mp.register_script_message("deinterlacer", function(raw)
+  local c = json(raw) or {}
+  S.deint_filter = (c.filter == "bwdif" or c.filter == "yadif") and c.filter or nil
+  S.deint_mode = c.mode or "auto"
 end)
 
 mp.register_script_message("config", function(raw)

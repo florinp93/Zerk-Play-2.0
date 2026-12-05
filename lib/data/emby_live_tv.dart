@@ -185,6 +185,28 @@ final class EmbyLiveTv {
     return [for (final raw in items) if (raw is Map) ?TvProgram.fromJson(raw.cast<String, dynamic>(), channelId: channelId)];
   }
 
+  Future<Map<String, List<TvProgram>>> programs(List<String> channelIds, {required DateTime from, required Duration span}) async {
+    final start = from.toUtc();
+    final json = await _janus.client.getJson('/LiveTv/Programs', queryParameters: {
+      'UserId': _userId,
+      'ChannelIds': channelIds.join(','),
+      'MinEndDate': start.toIso8601String(),
+      'MaxStartDate': start.add(span).toIso8601String(),
+      'SortBy': 'StartDate',
+      'Fields': 'Overview',
+      'EnableImageTypes': 'Primary,Thumb,Backdrop',
+      'ImageTypeLimit': '1',
+      'EnableUserData': 'false',
+    });
+    final out = {for (final id in channelIds) id: <TvProgram>[]};
+    for (final raw in json['Items'] as List? ?? const []) {
+      if (raw is! Map) continue;
+      final p = TvProgram.fromJson(raw.cast<String, dynamic>());
+      if (p != null) out[p.channelId]?.add(p);
+    }
+    return out;
+  }
+
   Future<TvChannel?> channel(String channelId) async {
     final json = await _janus.client.getJson('/LiveTv/Channels/$channelId', queryParameters: {'UserId': _userId});
     return TvChannel.fromJson(json);

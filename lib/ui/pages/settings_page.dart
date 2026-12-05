@@ -457,6 +457,14 @@ class _SettingsPageState extends State<SettingsPage> {
               options: {'auto': l10n.videoScalerAuto, 'yes': l10n.toggleOn, 'no': l10n.skipModeOff},
               onChanged: (v) => _savePlayer(p.copyWith(deinterlace: v)),
             ),
+            if (p.deinterlace != 'no')
+              SettingChoiceRow<String>(
+                title: l10n.deinterlacer,
+                subtitle: l10n.deinterlacerHint,
+                value: p.deinterlacer,
+                options: {'auto': l10n.videoScalerAuto, 'bwdif': 'BWDIF', 'yadif': 'YADIF'},
+                onChanged: (v) => _savePlayer(p.copyWith(deinterlacer: v)),
+              ),
             SettingChoiceRow<String>(
               title: l10n.hardwareDecoding,
               subtitle: l10n.hardwareDecodingHint,
@@ -696,6 +704,13 @@ class _SettingsPageState extends State<SettingsPage> {
               HeroSize.off: l10n.heroSizeOff,
             },
             onChanged: (v) => services.updateSettings(app.copyWith(heroSize: v)),
+          ),
+          SettingChoiceRow<RowScrolling>(
+            title: l10n.rowScrolling,
+            subtitle: l10n.rowScrollingHint,
+            value: app.rowScrolling,
+            options: {RowScrolling.anchored: l10n.rowScrollingAnchored, RowScrolling.edges: l10n.rowScrollingEdges},
+            onChanged: (v) => services.updateSettings(app.copyWith(rowScrolling: v)),
           ),
           SettingChoiceRow<CollectionsSource>(
             title: l10n.collectionsSource,
@@ -1188,6 +1203,29 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
                 value: p.deband, onChanged: (v) => _save(p.copyWith(deband: v))),
             SettingToggleRow(title: l10n.smoothMotion, subtitle: l10n.smoothMotionHint,
                 value: p.smoothMotion, onChanged: (v) => _save(p.copyWith(smoothMotion: v))),
+            if (p.smoothMotion) ...[
+              SettingChoiceRow<String>(
+                title: l10n.interpolationFilter,
+                subtitle: l10n.interpolationFilterHint,
+                value: p.interpolationFilter,
+                options: const {
+                  'oversample': 'Oversample',
+                  'linear': 'Linear',
+                  'catmull_rom': 'Catmull-Rom',
+                  'mitchell': 'Mitchell',
+                  'gaussian': 'Gaussian',
+                  'bicubic': 'Bicubic',
+                },
+                onChanged: (v) => _save(p.copyWith(interpolationFilter: v)),
+              ),
+              SettingChoiceRow<double>(
+                title: l10n.interpolationThreshold,
+                subtitle: l10n.interpolationThresholdHint,
+                value: p.interpolationThreshold,
+                options: {0.01: l10n.interpolationMismatch, -1.0: l10n.interpolationAlways},
+                onChanged: (v) => _save(p.copyWith(interpolationThreshold: v)),
+              ),
+            ],
             if (Host.isWindows)
               SettingChoiceRow<String>(
                 title: l10n.videoRenderer,

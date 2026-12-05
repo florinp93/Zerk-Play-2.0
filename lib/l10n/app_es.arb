@@ -958,5 +958,19 @@
   "episodesOldestFirst": "Más antiguos primero",
   "phoneRemoteTitle": "Mando en el móvil",
   "phoneRemoteBody": "Escanea el código con un móvil en la misma red para usarlo como mando. Sigue funcionando hasta que lo apagues o cierres la app.",
-  "phoneRemoteTurnOff": "Apagar"
+  "phoneRemoteTurnOff": "Apagar",
+  "deinterlacer": "Desentrelazador",
+  "deinterlacerHint": "Automático usa el del decodificador: el de la tarjeta gráfica con decodificación por hardware, si no BWDIF. BWDIF y YADIF van en el procesador y copian de vuelta los fotogramas decodificados por hardware",
+  "deinterlaceIdle": "No hace falta, el vídeo es progresivo",
+  "interpolationFilter": "Filtro de interpolación",
+  "interpolationFilterHint": "Cómo mezcla los fotogramas Movimiento fluido. Oversample los deja más nítidos; Mitchell, Gaussian y Bicubic son más suaves pero menos nítidos",
+  "interpolationThreshold": "Interpolar",
+  "interpolationThresholdHint": "Solo cuando la tasa de fotogramas no encaja con la frecuencia de la pantalla, o en todos los vídeos",
+  "interpolationMismatch": "Cuando no coinciden",
+  "interpolationAlways": "Siempre",
+  "rowScrolling": "Desplazamiento de filas",
+  "rowScrollingHint": "La portada resaltada se queda a la izquierda, o el resaltado recorre las portadas y la fila solo se mueve en los bordes",
+  "rowScrollingAnchored": "Resaltado a la izquierda",
+  "rowScrollingEdges": "Desplazar en los bordes",
+  "liveGuide": "Guía de TV"
 }

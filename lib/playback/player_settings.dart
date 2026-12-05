@@ -59,6 +59,8 @@ final class PlayerSettings {
     this.autoHdr = true,
     this.matchRefreshRate = false,
     this.smoothMotion = false,
+    this.interpolationFilter = 'oversample',
+    this.interpolationThreshold = 0.01,
     this.subtitleScale = 1.0,
     this.subtitleBottomMargin = 40,
     this.overrideAssStyles = false,
@@ -83,6 +85,7 @@ final class PlayerSettings {
     this.downscaler = 'auto',
     this.sigmoidUpscaling = true,
     this.deinterlace = 'auto',
+    this.deinterlacer = 'auto',
     this.toneMapping = 'auto',
     this.hdrComputePeak = 'auto',
     this.hdrPeakPercentile = 0,
@@ -125,6 +128,8 @@ final class PlayerSettings {
   final bool matchRefreshRate;
 
   final bool smoothMotion;
+  final String interpolationFilter;
+  final double interpolationThreshold;
   final double subtitleScale;
   final int subtitleBottomMargin;
 
@@ -158,6 +163,8 @@ final class PlayerSettings {
   final bool sigmoidUpscaling;
 
   final String deinterlace;
+
+  final String deinterlacer;
 
   final String toneMapping;
   final String hdrComputePeak;
@@ -218,6 +225,8 @@ final class PlayerSettings {
     bool? autoHdr,
     bool? matchRefreshRate,
     bool? smoothMotion,
+    String? interpolationFilter,
+    double? interpolationThreshold,
     double? subtitleScale,
     int? subtitleBottomMargin,
     bool? overrideAssStyles,
@@ -242,6 +251,7 @@ final class PlayerSettings {
     String? downscaler,
     bool? sigmoidUpscaling,
     String? deinterlace,
+    String? deinterlacer,
     String? toneMapping,
     String? hdrComputePeak,
     double? hdrPeakPercentile,
@@ -277,6 +287,8 @@ final class PlayerSettings {
       autoHdr: autoHdr ?? this.autoHdr,
       matchRefreshRate: matchRefreshRate ?? this.matchRefreshRate,
       smoothMotion: smoothMotion ?? this.smoothMotion,
+      interpolationFilter: interpolationFilter ?? this.interpolationFilter,
+      interpolationThreshold: interpolationThreshold ?? this.interpolationThreshold,
       subtitleScale: subtitleScale ?? this.subtitleScale,
       subtitleBottomMargin: subtitleBottomMargin ?? this.subtitleBottomMargin,
       overrideAssStyles: overrideAssStyles ?? this.overrideAssStyles,
@@ -301,6 +313,7 @@ final class PlayerSettings {
       downscaler: downscaler ?? this.downscaler,
       sigmoidUpscaling: sigmoidUpscaling ?? this.sigmoidUpscaling,
       deinterlace: deinterlace ?? this.deinterlace,
+      deinterlacer: deinterlacer ?? this.deinterlacer,
       toneMapping: toneMapping ?? this.toneMapping,
       hdrComputePeak: hdrComputePeak ?? this.hdrComputePeak,
       hdrPeakPercentile: hdrPeakPercentile ?? this.hdrPeakPercentile,
@@ -338,6 +351,8 @@ final class PlayerSettings {
         'autoHdr': autoHdr,
         'matchHz': matchRefreshRate,
         'smooth': smoothMotion,
+        'tscale': interpolationFilter,
+        'interpThreshold': interpolationThreshold,
         'subScale': subtitleScale,
         'subMargin': subtitleBottomMargin,
         'assOverride': overrideAssStyles,
@@ -362,6 +377,7 @@ final class PlayerSettings {
         'dscale': downscaler,
         'sigmoid': sigmoidUpscaling,
         'deinterlace': deinterlace,
+        'deinterlacer': deinterlacer,
         'toneMapping': toneMapping,
         'hdrPeak': hdrComputePeak,
         'hdrPercentile': hdrPeakPercentile,
@@ -411,6 +427,8 @@ final class PlayerSettings {
       autoHdr: pick('autoHdr', d.autoHdr),
       matchRefreshRate: pick('matchHz', d.matchRefreshRate),
       smoothMotion: pick('smooth', d.smoothMotion),
+      interpolationFilter: pick('tscale', d.interpolationFilter),
+      interpolationThreshold: pick('interpThreshold', d.interpolationThreshold),
       subtitleScale: pick('subScale', d.subtitleScale).clamp(SubtitleStyle.minScale, SubtitleStyle.maxScale),
       subtitleBottomMargin: pick('subMargin', d.subtitleBottomMargin),
       overrideAssStyles: pick('assOverride', d.overrideAssStyles),
@@ -436,6 +454,7 @@ final class PlayerSettings {
       downscaler: pick('dscale', d.downscaler),
       sigmoidUpscaling: pick('sigmoid', d.sigmoidUpscaling),
       deinterlace: pick('deinterlace', d.deinterlace),
+      deinterlacer: pick('deinterlacer', d.deinterlacer),
       toneMapping: pick('toneMapping', d.toneMapping),
       hdrComputePeak: pick('hdrPeak', d.hdrComputePeak),
       hdrPeakPercentile: pick('hdrPercentile', d.hdrPeakPercentile),

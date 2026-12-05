@@ -36,6 +36,7 @@ import '../ui/core/cover_text.dart';
 import '../ui/core/effects.dart';
 import '../ui/core/playback_launcher.dart';
 import '../ui/core/ui_sounds.dart';
+import '../ui/focus/focus_zone.dart';
 import 'app_settings.dart';
 import 'hub_link.dart';
 import 'promo.dart';
@@ -312,6 +313,7 @@ final class AppServices extends ChangeNotifier {
     ClockFormat.style = settings.clockStyle;
     Effects.apply(settings.reduceEffects);
     CoverText.apply(title: settings.coverTitles, year: settings.coverYears);
+    RevealController.edgeScrolling = settings.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = settings.frameRateLimit;
     InterfaceRefresh.setTarget(settings.interfaceRefreshRate);
     SteadyFrames.setEnabled(settings.steadyFrames);
@@ -446,6 +448,7 @@ final class AppServices extends ChangeNotifier {
     ClockFormat.style = next.clockStyle;
     Effects.apply(next.reduceEffects);
     CoverText.apply(title: next.coverTitles, year: next.coverYears);
+    RevealController.edgeScrolling = next.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = next.frameRateLimit;
     InterfaceRefresh.setTarget(next.interfaceRefreshRate);
     SteadyFrames.setEnabled(next.steadyFrames);

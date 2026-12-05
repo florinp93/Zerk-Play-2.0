@@ -958,5 +958,19 @@
   "episodesOldestFirst": "Älteste zuerst",
   "phoneRemoteTitle": "Handy als Fernbedienung",
   "phoneRemoteBody": "Scanne den Code mit einem Handy im selben Netzwerk, um es als Fernbedienung zu nutzen. Sie funktioniert, bis du sie ausschaltest oder die App schließt.",
-  "phoneRemoteTurnOff": "Ausschalten"
+  "phoneRemoteTurnOff": "Ausschalten",
+  "deinterlacer": "Deinterlacer",
+  "deinterlacerHint": "Automatisch nutzt den des Decoders: den der Grafikkarte bei Hardware-Dekodierung, sonst BWDIF. BWDIF und YADIF laufen auf dem Prozessor und kopieren hardware-dekodierte Bilder zurück",
+  "deinterlaceIdle": "Nicht nötig, das Video ist progressiv",
+  "interpolationFilter": "Interpolationsfilter",
+  "interpolationFilterHint": "Wie Flüssige Bewegung Bilder überblendet. Oversample bleibt am schärfsten; Mitchell, Gaussian und Bicubic sind flüssiger, aber weicher",
+  "interpolationThreshold": "Interpolieren",
+  "interpolationThresholdHint": "Nur wenn die Bildrate nicht zur Bildwiederholrate passt, oder bei jedem Video",
+  "interpolationMismatch": "Wenn die Raten nicht passen",
+  "interpolationAlways": "Immer",
+  "rowScrolling": "Reihen scrollen",
+  "rowScrollingHint": "Das markierte Cover bleibt links, oder die Markierung wandert über die Cover und gescrollt wird erst am Rand",
+  "rowScrollingAnchored": "Markierung bleibt links",
+  "rowScrollingEdges": "Am Rand scrollen",
+  "liveGuide": "TV-Programm"
 }

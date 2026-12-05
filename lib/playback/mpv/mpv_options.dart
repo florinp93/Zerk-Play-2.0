@@ -15,6 +15,8 @@ Map<String, String> buildMpvOptions({
   final bitstream = spdif.isNotEmpty;
   final own = !settings.mpvConfOnly;
   final linux = Host.isLinux;
+  final cpuDeinterlace = settings.deinterlacer == 'bwdif' || settings.deinterlacer == 'yadif';
+  final hwdec = linux && settings.hwdec.startsWith('d3d11') ? 'auto-safe' : settings.hwdec;
   return {
     if (wid != null) 'wid': '$wid',
     'log-file': ?logFile,
@@ -46,11 +48,12 @@ Map<String, String> buildMpvOptions({
     'vo': linux ? 'libmpv' : (own ? settings.videoOutput : 'gpu-next'),
     if (!linux) 'gpu-api': 'd3d11',
     if (own) ...{
-      'hwdec': linux && settings.hwdec.startsWith('d3d11') ? 'auto-safe' : settings.hwdec,
+      'hwdec': cpuDeinterlace ? copyBackHwdec(hwdec) : hwdec,
       if (!linux) 'target-colorspace-hint': settings.hdrPassthrough ? 'yes' : 'no',
       'video-sync': !settings.smoothMotion ? 'audio' : (bitstream ? 'display-vdrop' : 'display-resample'),
       'interpolation': settings.smoothMotion ? 'yes' : 'no',
-      'tscale': 'oversample',
+      'tscale': settings.interpolationFilter,
+      'interpolation-threshold': '${settings.interpolationThreshold}',
       ...switch (settings.videoQuality) {
         VideoQuality.fast => {'scale': 'bilinear', 'dscale': 'bilinear', 'cscale': 'bilinear', 'dither-depth': 'no'},
         VideoQuality.balanced => {'scale': 'spline36', 'dscale': 'mitchell'},
@@ -61,7 +64,8 @@ Map<String, String> buildMpvOptions({
       if (settings.downscaler != 'auto') 'dscale': settings.downscaler,
       if (settings.antiRinging) 'scale-antiring': '0.6',
       'sigmoid-upscaling': settings.sigmoidUpscaling ? 'yes' : 'no',
-      'deinterlace': settings.deinterlace,
+      'deinterlace': cpuDeinterlace ? 'no' : settings.deinterlace,
+      if (cpuDeinterlace && settings.deinterlace != 'no') 'vf': deinterlaceFilter(settings.deinterlacer, settings.deinterlace),
       'deband': settings.deband ? 'yes' : 'no',
       'tone-mapping': settings.toneMapping,
       if (settings.hdrComputePeak != 'auto') 'hdr-compute-peak': settings.hdrComputePeak,
@@ -97,3 +101,14 @@ Map<String, String> buildMpvOptions({
     'blend-subtitles': 'no',
   };
 }
+
+String copyBackHwdec(String hwdec) => switch (hwdec) {
+      'no' => hwdec,
+      'auto' => 'auto-copy',
+      'auto-safe' => 'auto-copy-safe',
+      _ when hwdec.contains('copy') => hwdec,
+      _ => '$hwdec-copy',
+    };
+
+String deinterlaceFilter(String filter, String mode) =>
+    '@zdeint:lavfi-$filter=mode=send_field:deint=${mode == 'yes' ? 'all' : 'interlaced'}';

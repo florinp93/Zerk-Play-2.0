@@ -172,13 +172,13 @@ abstract final class DevScript {
   static void _key(String name, NavigatorState? Function() navigator) {
     switch (name) {
       case 'right':
-        ZoneNavigator.move(TraversalDirection.right);
+        if (!_press(PhysicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowRight)) ZoneNavigator.move(TraversalDirection.right);
       case 'left':
-        ZoneNavigator.move(TraversalDirection.left);
+        if (!_press(PhysicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowLeft)) ZoneNavigator.move(TraversalDirection.left);
       case 'up':
-        ZoneNavigator.move(TraversalDirection.up);
+        if (!_press(PhysicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowUp)) ZoneNavigator.move(TraversalDirection.up);
       case 'down':
-        ZoneNavigator.move(TraversalDirection.down);
+        if (!_press(PhysicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowDown)) ZoneNavigator.move(TraversalDirection.down);
       case 'ok':
         final focus = FocusManager.instance.primaryFocus?.context;
         if (focus == null) break;
@@ -186,18 +186,27 @@ abstract final class DevScript {
           Actions.maybeInvoke(focus, const ActivateIntent());
           break;
         }
-        final stamp = Duration(milliseconds: DateTime.now().millisecondsSinceEpoch);
-        for (final event in [
-          KeyDownEvent(physicalKey: PhysicalKeyboardKey.select, logicalKey: LogicalKeyboardKey.select, timeStamp: stamp),
-          KeyUpEvent(physicalKey: PhysicalKeyboardKey.select, logicalKey: LogicalKeyboardKey.select, timeStamp: stamp),
-        ]) {
-          for (FocusNode? n = FocusManager.instance.primaryFocus; n != null; n = n.parent) {
-            if ((n.onKeyEvent?.call(n, event) ?? KeyEventResult.ignored) != KeyEventResult.ignored) break;
-          }
-        }
+        _press(PhysicalKeyboardKey.select, LogicalKeyboardKey.select);
       case 'back':
         navigator()?.maybePop();
     }
+  }
+
+  static bool _press(PhysicalKeyboardKey physical, LogicalKeyboardKey logical) {
+    final stamp = Duration(milliseconds: DateTime.now().millisecondsSinceEpoch);
+    var handled = false;
+    for (final event in [
+      KeyDownEvent(physicalKey: physical, logicalKey: logical, timeStamp: stamp),
+      KeyUpEvent(physicalKey: physical, logicalKey: logical, timeStamp: stamp),
+    ]) {
+      for (FocusNode? n = FocusManager.instance.primaryFocus; n != null; n = n.parent) {
+        if ((n.onKeyEvent?.call(n, event) ?? KeyEventResult.ignored) != KeyEventResult.ignored) {
+          if (event is KeyDownEvent) handled = true;
+          break;
+        }
+      }
+    }
+    return handled;
   }
 
   static Future<void> _shot(String path) async {

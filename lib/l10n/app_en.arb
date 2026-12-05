@@ -1894,5 +1894,19 @@
   "episodesOldestFirst": "Oldest first",
   "phoneRemoteTitle": "Phone remote",
   "phoneRemoteBody": "Scan the code with a phone on the same network to use it as a remote. It keeps working until you turn it off or close the app.",
-  "phoneRemoteTurnOff": "Turn off"
+  "phoneRemoteTurnOff": "Turn off",
+  "deinterlacer": "Deinterlacer",
+  "deinterlacerHint": "Automatic uses the decoder's own: the graphics card's with hardware decoding, BWDIF otherwise. BWDIF and YADIF run on the processor and copy hardware-decoded frames back",
+  "deinterlaceIdle": "Not needed, the video is progressive",
+  "interpolationFilter": "Interpolation filter",
+  "interpolationFilterHint": "How Smooth motion blends frames. Oversample keeps them sharpest; Mitchell, Gaussian and Bicubic are smoother but softer",
+  "interpolationThreshold": "Interpolate",
+  "interpolationThresholdHint": "Only when the frame rate doesn't fit the refresh rate, or for every video",
+  "interpolationMismatch": "When the rates don't match",
+  "interpolationAlways": "Always",
+  "rowScrolling": "Row scrolling",
+  "rowScrollingHint": "Keep the highlighted cover on the left, or move the highlight across the covers and scroll only at the edges",
+  "rowScrollingAnchored": "Highlight stays left",
+  "rowScrollingEdges": "Scroll at the edges",
+  "liveGuide": "TV guide"
 }
