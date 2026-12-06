@@ -450,7 +450,9 @@ final class PlayerSettings {
       videoQuality: VideoQuality.values.asNameMap()[j['quality']] ?? d.videoQuality,
       scaler: VideoScaler.values.asNameMap()[j['scaler']] ?? d.scaler,
       antiRinging: pick('antiRinging', d.antiRinging),
-      chromaScaler: pick('cscale', d.chromaScaler),
+      chromaScaler: chromaScalers.contains(j['cscale'])
+          ? j['cscale'] as String
+          : (j['cscale'] is String && (j['cscale'] as String).startsWith('ewa_') ? 'ewa_lanczos' : d.chromaScaler),
       downscaler: pick('dscale', d.downscaler),
       sigmoidUpscaling: pick('sigmoid', d.sigmoidUpscaling),
       deinterlace: pick('deinterlace', d.deinterlace),
@@ -479,6 +481,17 @@ final class PlayerSettings {
       mpvConfOnly: pick('mpvConfOnly', d.mpvConfOnly),
     );
   }
+
+  static const chromaScalers = ['auto', 'bilinear', 'mitchell', 'catmull_rom', 'spline36', 'lanczos', 'ewa_lanczos'];
+
+  PlayerSettings withQuality(VideoQuality quality) => copyWith(
+        videoQuality: quality,
+        scaler: VideoScaler.auto,
+        chromaScaler: 'auto',
+        downscaler: 'auto',
+        antiRinging: quality == VideoQuality.high,
+        sigmoidUpscaling: quality != VideoQuality.fast,
+      );
 
   static const _key = 'player.settings.v2';
 

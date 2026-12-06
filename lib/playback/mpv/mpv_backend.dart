@@ -82,7 +82,9 @@ final class MpvBackend implements PlayerBackend {
     SteadyFrames.pause();
     final wid = Host.isLinux ? null : await VideoHost.create();
     final logFile = _settings.detailedLog ? AppLog.sidePath('mpv') : null;
+    final userConfigDir = await _userConfigDir();
     final options = buildMpvOptions(
+      userConfigDir: userConfigDir,
       wid: wid,
       settings: _settings,
       acceptInvalidCertificates: acceptInvalidCertificates,
@@ -92,6 +94,12 @@ final class MpvBackend implements PlayerBackend {
     debugPrint('[mpv] options: ${[for (final e in options.entries) if (e.key != 'wid') '${e.key}=${e.value}'].join(' ')}');
     if (logFile != null) debugPrint('[mpv] detailed log: $logFile');
     _mpv = MpvPlayer.create(options: options, logLevel: _settings.detailedLog ? 'info' : 'warn');
+    if (userConfigDir != null) {
+      debugPrint('[mpv] loaded the user mpv.conf from $userConfigDir');
+      for (final k in const ['keep-open', 'idle', 'osc', 'osd-level', 'osd-bar', 'osd-on-seek']) {
+        _mpv.setProperty(k, options[k]!);
+      }
+    }
     if (Host.isLinux) await VideoHost.attach(_mpv.address);
     _sub = _mpv.events.listen(_onEvent);
     VideoHost.onInput = _mpv.commandAsync;
@@ -101,7 +109,6 @@ final class MpvBackend implements PlayerBackend {
     _route = route;
     unawaited(_navigator.push(route));
 
-    await _loadUserConfig();
     final script = _osdScriptPath();
     debugPrint('[mpv] loading the OSD ${File(script).existsSync() ? '' : '(MISSING!) '}$script');
     _mpv.command(['load-script', script]);
@@ -566,16 +573,13 @@ final class MpvBackend implements PlayerBackend {
     await VideoHost.focus();
   }
 
-  Future<void> _loadUserConfig() async {
+  static Future<String?> _userConfigDir() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      final file = File(p.join(dir.path, 'mpv.conf'));
-      if (await file.exists()) {
-        debugPrint('[mpv] loading the user mpv.conf: ${file.path}');
-        _mpv.command(['load-config-file', file.path]);
-      }
+      return await File(p.join(dir.path, 'mpv.conf')).exists() ? dir.path : null;
     } catch (e) {
       debugPrint('[mpv] mpv.conf: $e');
+      return null;
     }
   }
 

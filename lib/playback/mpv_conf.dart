@@ -26,8 +26,10 @@ abstract final class MpvConf {
 
   static const _template = '''# Zerk Play: your own mpv options (https://mpv.io/manual/stable/)
 #
-# Loaded after the app's settings, so anything here wins over them.
+# Read by mpv when it starts, after the app's settings, so anything here wins over them,
+# renderer options (vo, gpu-api, gpu-context) included. On Linux leave vo alone: the app needs vo=libmpv.
 # Applied from the next playback. One option per line, without the leading --.
+# [profile] sections and profile-cond work, and ~~/ points at this folder (e.g. ~~/shaders/).
 # Lines starting with # are ignored. Delete this file to go back to the defaults.
 #
 # Examples:

@@ -9,7 +9,7 @@ void main() {
     expect(p.antiRinging, isFalse);
     final o = buildMpvOptions(settings: p);
     expect(o['scale'], 'spline36');
-    expect(o.containsKey('scale-antiring'), isFalse);
+    expect(o['scale-antiring'], '0');
   });
 
   test('scaler choices survive a save and load', () {
@@ -38,7 +38,7 @@ void main() {
   test('automatic picture options leave the quality preset alone', () {
     final o = buildMpvOptions(settings: const PlayerSettings());
     expect(o['dscale'], 'mitchell');
-    expect(o.containsKey('cscale'), isFalse);
+    expect(o['cscale'], 'spline36');
     expect(o['sigmoid-upscaling'], 'yes');
     expect(o['deinterlace'], 'auto');
     expect(o.containsKey('hdr-compute-peak'), isFalse);
@@ -49,7 +49,7 @@ void main() {
   test('picture options map to mpv and survive a save and load', () {
     final p = const PlayerSettings(videoQuality: VideoQuality.high).copyWith(
       scaler: VideoScaler.ewaLanczos4Sharpest,
-      chromaScaler: 'ewa_lanczossharp',
+      chromaScaler: 'mitchell',
       downscaler: 'catmull_rom',
       sigmoidUpscaling: false,
       deinterlace: 'yes',
@@ -61,7 +61,7 @@ void main() {
     final o = buildMpvOptions(settings: back);
     final keys = o.keys.toList();
     expect(o['scale'], 'ewa_lanczos4sharpest');
-    expect(o['cscale'], 'ewa_lanczossharp');
+    expect(o['cscale'], 'mitchell');
     expect(o['dscale'], 'catmull_rom');
     expect(keys.indexOf('dscale'), greaterThan(keys.indexOf('profile')));
     expect(o['sigmoid-upscaling'], 'no');
@@ -85,9 +85,46 @@ void main() {
     final on = buildMpvOptions(settings: const PlayerSettings(deinterlacer: 'yadif', deinterlace: 'yes', hwdec: 'auto-safe'));
     expect(on['vf'], '@zdeint:lavfi-yadif=mode=send_field:deint=all');
     expect(on['hwdec'], 'auto-copy-safe');
-    final off = buildMpvOptions(settings: const PlayerSettings(deinterlacer: 'bwdif', deinterlace: 'no', hwdec: 'nvdec-copy'));
+    final off = buildMpvOptions(settings: const PlayerSettings(deinterlacer: 'bwdif', deinterlace: 'no', hwdec: 'd3d11va'));
     expect(off.containsKey('vf'), isFalse);
-    expect(off['hwdec'], 'nvdec-copy');
+    expect(off['deinterlace'], 'no');
+    expect(off['hwdec'], 'd3d11va');
+  });
+
+  test('chroma never inherits a sharpened luma scaler', () {
+    expect(buildMpvOptions(settings: const PlayerSettings(videoQuality: VideoQuality.high))['cscale'], 'ewa_lanczos');
+    expect(buildMpvOptions(settings: const PlayerSettings(videoQuality: VideoQuality.fast))['cscale'], 'bilinear');
+    expect(PlayerSettings.fromJson({'cscale': 'ewa_lanczossharp'}).chromaScaler, 'ewa_lanczos');
+    expect(PlayerSettings.fromJson({'cscale': 'ewa_lanczos4sharpest'}).chromaScaler, 'ewa_lanczos');
+    expect(PlayerSettings.fromJson({'cscale': 'mitchell'}).chromaScaler, 'mitchell');
+    expect(PlayerSettings.fromJson({'cscale': 'junk'}).chromaScaler, 'auto');
+  });
+
+  test('picking a quality preset sets the rows it controls', () {
+    const custom = PlayerSettings(scaler: VideoScaler.lanczos, chromaScaler: 'mitchell', downscaler: 'hermite');
+    final high = custom.withQuality(VideoQuality.high);
+    expect((high.scaler, high.chromaScaler, high.downscaler), (VideoScaler.auto, 'auto', 'auto'));
+    expect((high.antiRinging, high.sigmoidUpscaling), (true, true));
+    final fast = custom.withQuality(VideoQuality.fast);
+    expect((fast.antiRinging, fast.sigmoidUpscaling), (false, false));
+    final o = buildMpvOptions(settings: fast);
+    expect(o['profile'], 'fast');
+    expect(o['sigmoid-upscaling'], 'no');
+    expect(buildMpvOptions(settings: high.copyWith(antiRinging: false))['scale-antiring'], '0');
+  });
+
+  test('the user mpv.conf is read by mpv at start-up', () {
+    final none = buildMpvOptions(settings: const PlayerSettings());
+    expect((none['config'], none['load-auto-profiles'], none.containsKey('config-dir')), ('no', 'no', false));
+    final own = buildMpvOptions(settings: const PlayerSettings(), userConfigDir: 'C:/conf');
+    expect((own['config'], own['config-dir'], own['load-auto-profiles']), ('yes', 'C:/conf', 'yes'));
+  });
+
+  test('NVDEC copies back on Windows, where the renderer is Direct3D 11', () {
+    expect(platformHwdec('nvdec', linux: false), 'nvdec-copy');
+    expect(platformHwdec('nvdec', linux: true), 'nvdec');
+    expect(platformHwdec('d3d11va', linux: true), 'auto-safe');
+    expect(platformHwdec('d3d11va', linux: false), 'd3d11va');
   });
 
   test('the automatic deinterlacer keeps direct hardware decoding', () {

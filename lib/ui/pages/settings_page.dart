@@ -401,7 +401,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 VideoQuality.balanced: l10n.videoQualityBalanced,
                 VideoQuality.high: l10n.videoQualityHigh,
               },
-              onChanged: (v) => _savePlayer(p.copyWith(videoQuality: v)),
+              onChanged: (v) => _savePlayer(p.withQuality(v)),
             ),
             SettingChoiceRow<VideoScaler>(
               title: l10n.videoScaler,
@@ -423,11 +423,11 @@ class _SettingsPageState extends State<SettingsPage> {
               options: {
                 'auto': l10n.videoScalerAuto,
                 'bilinear': 'Bilinear',
+                'mitchell': 'Mitchell',
+                'catmull_rom': 'Catmull-Rom',
                 'spline36': 'Spline36',
                 'lanczos': 'Lanczos',
                 'ewa_lanczos': 'EWA Lanczos',
-                'ewa_lanczossharp': 'EWA Lanczos Sharp',
-                'ewa_lanczos4sharpest': 'EWA Lanczos 4 Sharpest',
               },
               onChanged: (v) => _savePlayer(p.copyWith(chromaScaler: v)),
             ),

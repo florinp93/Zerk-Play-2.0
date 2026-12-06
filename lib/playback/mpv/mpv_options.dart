@@ -9,19 +9,20 @@ Map<String, String> buildMpvOptions({
   bool acceptInvalidCertificates = false,
   String? logFile,
   String? osdFontsDir,
+  String? userConfigDir,
 }) {
   final downmix = settings.stereoDownmix;
   final spdif = downmix ? '' : settings.mpvSpdif;
   final bitstream = spdif.isNotEmpty;
   final own = !settings.mpvConfOnly;
   final linux = Host.isLinux;
-  final cpuDeinterlace = settings.deinterlacer == 'bwdif' || settings.deinterlacer == 'yadif';
-  final hwdec = linux && settings.hwdec.startsWith('d3d11') ? 'auto-safe' : settings.hwdec;
+  final cpuDeinterlace = usesCpuDeinterlacer(settings);
+  final hwdec = platformHwdec(settings.hwdec, linux: linux);
   return {
     if (wid != null) 'wid': '$wid',
     'log-file': ?logFile,
     'osd-fonts-dir': ?osdFontsDir,
-    'config': 'no',
+    if (userConfigDir != null) ...{'config': 'yes', 'config-dir': userConfigDir} else 'config': 'no',
     'load-scripts': 'no',
     'osc': 'no',
     'ytdl': 'no',
@@ -29,7 +30,7 @@ Map<String, String> buildMpvOptions({
     'load-select': 'no',
     'load-positioning': 'no',
     'load-commands': 'no',
-    'load-auto-profiles': 'no',
+    'load-auto-profiles': userConfigDir != null ? 'yes' : 'no',
     'load-stats-overlay': 'yes',
     'input-default-bindings': 'no',
     'input-builtin-bindings': 'no',
@@ -55,17 +56,17 @@ Map<String, String> buildMpvOptions({
       'tscale': settings.interpolationFilter,
       'interpolation-threshold': '${settings.interpolationThreshold}',
       ...switch (settings.videoQuality) {
-        VideoQuality.fast => {'scale': 'bilinear', 'dscale': 'bilinear', 'cscale': 'bilinear', 'dither-depth': 'no'},
-        VideoQuality.balanced => {'scale': 'spline36', 'dscale': 'mitchell'},
-        VideoQuality.high => {'profile': 'high-quality'},
+        VideoQuality.fast => {'profile': 'fast', 'cscale': 'bilinear'},
+        VideoQuality.balanced => {'scale': 'spline36', 'cscale': 'spline36', 'dscale': 'mitchell'},
+        VideoQuality.high => {'profile': 'high-quality', 'cscale': 'ewa_lanczos'},
       },
       if (settings.scaler != VideoScaler.auto) 'scale': settings.scaler.mpv,
       if (settings.chromaScaler != 'auto') 'cscale': settings.chromaScaler,
       if (settings.downscaler != 'auto') 'dscale': settings.downscaler,
-      if (settings.antiRinging) 'scale-antiring': '0.6',
+      'scale-antiring': settings.antiRinging ? '0.6' : '0',
       'sigmoid-upscaling': settings.sigmoidUpscaling ? 'yes' : 'no',
       'deinterlace': cpuDeinterlace ? 'no' : settings.deinterlace,
-      if (cpuDeinterlace && settings.deinterlace != 'no') 'vf': deinterlaceFilter(settings.deinterlacer, settings.deinterlace),
+      if (cpuDeinterlace) 'vf': deinterlaceFilter(settings.deinterlacer, settings.deinterlace),
       'deband': settings.deband ? 'yes' : 'no',
       'tone-mapping': settings.toneMapping,
       if (settings.hdrComputePeak != 'auto') 'hdr-compute-peak': settings.hdrComputePeak,
@@ -101,6 +102,15 @@ Map<String, String> buildMpvOptions({
     'blend-subtitles': 'no',
   };
 }
+
+bool usesCpuDeinterlacer(PlayerSettings s) =>
+    s.deinterlace != 'no' && (s.deinterlacer == 'bwdif' || s.deinterlacer == 'yadif');
+
+String platformHwdec(String hwdec, {required bool linux}) => switch (hwdec) {
+      _ when linux && hwdec.startsWith('d3d11') => 'auto-safe',
+      'nvdec' when !linux => 'nvdec-copy',
+      _ => hwdec,
+    };
 
 String copyBackHwdec(String hwdec) => switch (hwdec) {
       'no' => hwdec,
