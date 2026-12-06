@@ -368,7 +368,7 @@
     }
   },
   "restyleAss": "Restyle styled (ASS) subtitles",
-  "restyleAssHint": "Apply the size and font above to anime-style subtitles too.",
+  "restyleAssHint": "Off: anime-style subtitles keep their own look and only follow the size. On: they also take the font, colour, outline and position above, signs and on-screen text included, which can misplace them.",
   "metadataIntro": "Show titles, descriptions, genres and artwork (posters, backdrops, logos, episode stills) from TMDB in your language, instead of the metadata stored on the server. Libraries are unchanged.",
   "metadataLanguage": "Metadata language",
   "metadataFromServer": "From the server",
@@ -1526,7 +1526,7 @@
   "targetPeakHint": "The measured peak brightness of the display. HDR is tone mapped to fit it.",
   "targetAuto": "Automatic",
   "mpvConfOnly": "Use only mpv.conf",
-  "mpvConfOnlyHint": "Ignores the picture and decoding options above and leaves them to your mpv.conf.",
+  "mpvConfOnlyHint": "Hands the picture and decoding options above to your mpv.conf. If you don't have one yet, it's created from your current settings; after that, only the file counts.",
   "fullSynopsis": "Synopsis",
   "libraryViewSetting": "Library layout",
   "viewPosters": "Posters",

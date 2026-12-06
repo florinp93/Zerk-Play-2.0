@@ -12,8 +12,9 @@ import 'side_panel.dart';
 Color _trailingColor(bool focused) => focused ? Zc.background : Zc.textMuted;
 
 class _RowShell extends StatelessWidget {
-  const _RowShell({required this.focused, required this.title, this.subtitle, required this.trailing});
+  const _RowShell({required this.focused, required this.title, this.subtitle, required this.trailing, this.enabled = true});
 
+  final bool enabled;
   final bool focused;
   final String title;
   final String? subtitle;
@@ -21,7 +22,7 @@ class _RowShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
+    final row = AnimatedContainer(
       duration: Zm.fast,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
@@ -47,6 +48,7 @@ class _RowShell extends StatelessWidget {
         ),
       ]),
     );
+    return enabled ? row : Opacity(opacity: 0.45, child: row);
   }
 }
 
@@ -67,6 +69,7 @@ class SettingToggleRow extends StatelessWidget {
       onSelect: () => enabled ? onChanged(!value) : null,
       builder: (context, focused) => _RowShell(
         focused: focused,
+        enabled: enabled,
         title: title,
         subtitle: subtitle,
         trailing: AnimatedContainer(
@@ -87,7 +90,9 @@ class SettingToggleRow extends StatelessWidget {
 }
 
 class SettingChoiceRow<T> extends StatelessWidget {
-  const SettingChoiceRow({super.key, required this.title, this.subtitle, required this.value, required this.options, required this.onChanged});
+  const SettingChoiceRow({super.key, required this.title, this.subtitle, required this.value, required this.options, required this.onChanged, this.enabled = true});
+
+  final bool enabled;
 
   final String title;
   final String? subtitle;
@@ -98,7 +103,9 @@ class SettingChoiceRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TvFocusable(
+      selectSound: enabled ? UiSound.select : UiSound.bump,
       onSelect: () async {
+        if (!enabled) return;
         final chosen = await showSidePanel<T>(
           context,
           title: title,
@@ -108,6 +115,7 @@ class SettingChoiceRow<T> extends StatelessWidget {
       },
       builder: (context, focused) => _RowShell(
         focused: focused,
+        enabled: enabled,
         title: title,
         subtitle: subtitle,
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [

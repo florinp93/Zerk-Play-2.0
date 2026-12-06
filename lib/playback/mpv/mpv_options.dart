@@ -14,10 +14,8 @@ Map<String, String> buildMpvOptions({
   final downmix = settings.stereoDownmix;
   final spdif = downmix ? '' : settings.mpvSpdif;
   final bitstream = spdif.isNotEmpty;
-  final own = !settings.mpvConfOnly;
+  final own = !settings.mpvConfOnly || userConfigDir == null;
   final linux = Host.isLinux;
-  final cpuDeinterlace = usesCpuDeinterlacer(settings);
-  final hwdec = platformHwdec(settings.hwdec, linux: linux);
   return {
     if (wid != null) 'wid': '$wid',
     'log-file': ?logFile,
@@ -46,36 +44,12 @@ Map<String, String> buildMpvOptions({
     'keep-open': 'yes',
     'idle': 'yes',
 
-    'vo': linux ? 'libmpv' : (own ? settings.videoOutput : 'gpu-next'),
+    'vo': linux ? 'libmpv' : 'gpu-next',
     if (!linux) 'gpu-api': 'd3d11',
-    if (own) ...{
-      'hwdec': cpuDeinterlace ? copyBackHwdec(hwdec) : hwdec,
-      if (!linux) 'target-colorspace-hint': settings.hdrPassthrough ? 'yes' : 'no',
-      'video-sync': !settings.smoothMotion ? 'audio' : (bitstream ? 'display-vdrop' : 'display-resample'),
-      'interpolation': settings.smoothMotion ? 'yes' : 'no',
-      'tscale': settings.interpolationFilter,
-      'interpolation-threshold': '${settings.interpolationThreshold}',
-      ...switch (settings.videoQuality) {
-        VideoQuality.fast => {'profile': 'fast', 'cscale': 'bilinear'},
-        VideoQuality.balanced => {'scale': 'spline36', 'cscale': 'spline36', 'dscale': 'mitchell'},
-        VideoQuality.high => {'profile': 'high-quality', 'cscale': 'ewa_lanczos'},
-      },
-      if (settings.scaler != VideoScaler.auto) 'scale': settings.scaler.mpv,
-      if (settings.chromaScaler != 'auto') 'cscale': settings.chromaScaler,
-      if (settings.downscaler != 'auto') 'dscale': settings.downscaler,
-      'scale-antiring': settings.antiRinging ? '0.6' : '0',
-      'sigmoid-upscaling': settings.sigmoidUpscaling ? 'yes' : 'no',
-      'deinterlace': cpuDeinterlace ? 'no' : settings.deinterlace,
-      if (cpuDeinterlace) 'vf': deinterlaceFilter(settings.deinterlacer, settings.deinterlace),
-      'deband': settings.deband ? 'yes' : 'no',
-      'tone-mapping': settings.toneMapping,
-      if (settings.hdrComputePeak != 'auto') 'hdr-compute-peak': settings.hdrComputePeak,
-      if (settings.hdrPeakPercentile > 0) 'hdr-peak-percentile': '${settings.hdrPeakPercentile}',
-      if (settings.hdrContrastRecovery >= 0) 'hdr-contrast-recovery': '${settings.hdrContrastRecovery}',
-      if (settings.targetPrim != 'auto') 'target-prim': settings.targetPrim,
-      if (settings.targetTrc != 'auto') 'target-trc': settings.targetTrc,
-      if (settings.targetPeak > 0) 'target-peak': '${settings.targetPeak}',
-    },
+    if (!linux) 'target-colorspace-hint': settings.hdrPassthrough ? 'yes' : 'no',
+    if (!linux && !settings.hdrPassthrough && !(own && hdrTargets.contains(settings.targetTrc))) 'd3d11-output-csp': 'srgb',
+    'hwdec': 'auto-safe',
+    if (own) ...pictureOptions(settings, linux: linux),
 
     'cache': 'yes',
     'demuxer-max-bytes': '512MiB',
@@ -102,6 +76,45 @@ Map<String, String> buildMpvOptions({
     'blend-subtitles': 'no',
   };
 }
+
+Map<String, String> pictureOptions(PlayerSettings settings, {required bool linux}) {
+  final bitstream = !settings.stereoDownmix && settings.mpvSpdif.isNotEmpty;
+  final cpuDeinterlace = usesCpuDeinterlacer(settings);
+  final hwdec = platformHwdec(settings.hwdec, linux: linux);
+  return {
+    if (!linux) 'vo': settings.videoOutput,
+    'hwdec': cpuDeinterlace ? copyBackHwdec(hwdec) : hwdec,
+    'video-sync': !settings.smoothMotion ? 'audio' : (bitstream ? 'display-vdrop' : 'display-resample'),
+    'interpolation': settings.smoothMotion ? 'yes' : 'no',
+    'tscale': settings.interpolationFilter,
+    'interpolation-threshold': '${settings.interpolationThreshold}',
+    ...switch (settings.videoQuality) {
+      VideoQuality.fast => {'profile': 'fast', 'cscale': 'bilinear'},
+      VideoQuality.balanced => {'scale': 'spline36', 'cscale': 'spline36', 'dscale': 'mitchell'},
+      VideoQuality.high => {'profile': 'high-quality', 'cscale': 'ewa_lanczos'},
+    },
+    if (settings.scaler != VideoScaler.auto) 'scale': settings.scaler.mpv,
+    if (settings.chromaScaler != 'auto') 'cscale': settings.chromaScaler,
+    if (settings.downscaler != 'auto') 'dscale': settings.downscaler,
+    'scale-antiring': settings.antiRinging ? '0.6' : '0',
+    'sigmoid-upscaling': settings.sigmoidUpscaling ? 'yes' : 'no',
+    'deinterlace': cpuDeinterlace ? 'no' : settings.deinterlace,
+    if (cpuDeinterlace) 'vf': deinterlaceFilter(settings.deinterlacer, settings.deinterlace),
+    'deband': settings.deband ? 'yes' : 'no',
+    'tone-mapping': settings.toneMapping,
+    if (settings.hdrComputePeak != 'auto') 'hdr-compute-peak': settings.hdrComputePeak,
+    if (settings.hdrPeakPercentile > 0 && hdrPeakDetection(settings)) 'hdr-peak-percentile': '${settings.hdrPeakPercentile}',
+    if (settings.hdrContrastRecovery >= 0) 'hdr-contrast-recovery': '${settings.hdrContrastRecovery}',
+    if (settings.targetPrim != 'auto') 'target-prim': settings.targetPrim,
+    if (settings.targetTrc != 'auto') 'target-trc': settings.targetTrc,
+    if (settings.targetPeak > 0) 'target-peak': '${settings.targetPeak}',
+  };
+}
+
+const hdrTargets = {'pq', 'hlg'};
+
+bool hdrPeakDetection(PlayerSettings s) =>
+    s.hdrComputePeak == 'yes' || (s.hdrComputePeak == 'auto' && s.videoQuality != VideoQuality.fast);
 
 bool usesCpuDeinterlacer(PlayerSettings s) =>
     s.deinterlace != 'no' && (s.deinterlacer == 'bwdif' || s.deinterlacer == 'yadif');

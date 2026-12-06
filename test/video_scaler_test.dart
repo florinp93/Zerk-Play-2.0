@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zerk_play/playback/mpv/mpv_options.dart';
+import 'package:zerk_play/playback/mpv_conf.dart';
 import 'package:zerk_play/playback/player_settings.dart';
 
 void main() {
@@ -67,14 +68,51 @@ void main() {
     expect(o['sigmoid-upscaling'], 'no');
     expect(o['deinterlace'], 'yes');
     expect(o['hdr-compute-peak'], 'no');
-    expect(o['hdr-peak-percentile'], '99.995');
+    expect(o.containsKey('hdr-peak-percentile'), isFalse);
+    expect(back.hdrPeakPercentile, 99.995);
     expect(o['hdr-contrast-recovery'], '0.0');
   });
 
-  test('mpv.conf only mode sets none of the picture options', () {
-    final o = buildMpvOptions(settings: const PlayerSettings(mpvConfOnly: true, deinterlace: 'yes'));
+  test('mpv.conf only mode leaves the picture options to the file', () {
+    const s = PlayerSettings(mpvConfOnly: true, deinterlace: 'yes', hwdec: 'no');
+    final o = buildMpvOptions(settings: s, userConfigDir: 'C:/conf');
     expect(o.containsKey('deinterlace'), isFalse);
     expect(o.containsKey('sigmoid-upscaling'), isFalse);
+    expect(o['hwdec'], 'auto-safe');
+    expect(o['vo'], 'gpu-next');
+  });
+
+  test('mpv.conf only mode without a file plays with the app settings', () {
+    const s = PlayerSettings(mpvConfOnly: true, deinterlace: 'yes', hwdec: 'no', videoOutput: 'gpu');
+    final o = buildMpvOptions(settings: s);
+    expect((o['deinterlace'], o['hwdec'], o['vo']), ('yes', 'no', 'gpu'));
+  });
+
+  test('a new mpv.conf starts from the current picture settings', () {
+    final s = const PlayerSettings(deinterlacer: 'bwdif', deinterlace: 'yes', deband: true).withQuality(VideoQuality.high);
+    final conf = MpvConf.seeded(pictureOptions(s, linux: false));
+    final lines = conf.split('\n').where((l) => l.isNotEmpty && !l.startsWith('#')).toList();
+    expect(lines.first, 'vo=gpu-next');
+    expect(lines, containsAllInOrder(['profile=high-quality', 'cscale=ewa_lanczos', 'scale-antiring=0.6']));
+    expect(lines, containsAll(['hwdec=auto-copy-safe', 'deband=yes', 'deinterlace=no', 'vf=@zdeint:lavfi-bwdif=mode=send_field:deint=all']));
+    final linux = MpvConf.seeded(pictureOptions(s, linux: true));
+    expect(linux.split('\n').any((l) => l.startsWith('vo=')), isFalse);
+  });
+
+  test('HDR passthrough off asks for an SDR output unless the target is HDR', () {
+    expect(buildMpvOptions(settings: const PlayerSettings())['d3d11-output-csp'], isNull);
+    final off = buildMpvOptions(settings: const PlayerSettings(hdrPassthrough: false));
+    expect((off['target-colorspace-hint'], off['d3d11-output-csp']), ('no', 'srgb'));
+    expect(buildMpvOptions(settings: const PlayerSettings(hdrPassthrough: false, targetTrc: 'pq')).containsKey('d3d11-output-csp'), isFalse);
+    expect(buildMpvOptions(settings: const PlayerSettings(hdrPassthrough: false, mpvConfOnly: true))['d3d11-output-csp'], 'srgb');
+  });
+
+  test('peak percentile only applies while peak detection runs', () {
+    const on = PlayerSettings(hdrPeakPercentile: 99.9);
+    expect(buildMpvOptions(settings: on)['hdr-peak-percentile'], '99.9');
+    expect(buildMpvOptions(settings: on.copyWith(hdrComputePeak: 'no')).containsKey('hdr-peak-percentile'), isFalse);
+    expect(hdrPeakDetection(on.withQuality(VideoQuality.fast)), isFalse);
+    expect(hdrPeakDetection(on.withQuality(VideoQuality.fast).copyWith(hdrComputePeak: 'yes')), isTrue);
   });
 
   test('a CPU deinterlacer replaces the automatic one and copies frames back', () {

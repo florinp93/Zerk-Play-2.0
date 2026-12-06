@@ -19,6 +19,7 @@ import '../../data/xtream/xtream.dart';
 import '../../data/metadata_localizer.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/language.dart';
+import '../../playback/mpv/mpv_options.dart';
 import '../../playback/mpv_conf.dart';
 import '../../playback/player_settings.dart';
 import '../../playback/subtitle_style.dart';
@@ -395,7 +396,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SettingChoiceRow<VideoQuality>(
               title: l10n.videoQuality,
               subtitle: l10n.videoQualityHint,
-              value: p.videoQuality,
+              value: p.videoQuality, enabled: !p.mpvConfOnly,
               options: {
                 VideoQuality.fast: l10n.videoQualityFast,
                 VideoQuality.balanced: l10n.videoQualityBalanced,
@@ -406,7 +407,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SettingChoiceRow<VideoScaler>(
               title: l10n.videoScaler,
               subtitle: l10n.videoScalerHint,
-              value: p.scaler,
+              value: p.scaler, enabled: !p.mpvConfOnly,
               options: {
                 VideoScaler.auto: l10n.videoScalerAuto,
                 VideoScaler.lanczos: 'Lanczos',
@@ -419,7 +420,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SettingChoiceRow<String>(
               title: l10n.chromaScaler,
               subtitle: l10n.chromaScalerHint,
-              value: p.chromaScaler,
+              value: p.chromaScaler, enabled: !p.mpvConfOnly,
               options: {
                 'auto': l10n.videoScalerAuto,
                 'bilinear': 'Bilinear',
@@ -434,7 +435,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SettingChoiceRow<String>(
               title: l10n.downscaler,
               subtitle: l10n.downscalerHint,
-              value: p.downscaler,
+              value: p.downscaler, enabled: !p.mpvConfOnly,
               options: {
                 'auto': l10n.videoScalerAuto,
                 'bilinear': 'Bilinear',
@@ -447,13 +448,13 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: (v) => _savePlayer(p.copyWith(downscaler: v)),
             ),
             SettingToggleRow(title: l10n.antiRinging, subtitle: l10n.antiRingingHint,
-                value: p.antiRinging, onChanged: (v) => _savePlayer(p.copyWith(antiRinging: v))),
+                value: p.antiRinging, enabled: !p.mpvConfOnly, onChanged: (v) => _savePlayer(p.copyWith(antiRinging: v))),
             SettingToggleRow(title: l10n.sigmoidUpscaling, subtitle: l10n.sigmoidUpscalingHint,
-                value: p.sigmoidUpscaling, onChanged: (v) => _savePlayer(p.copyWith(sigmoidUpscaling: v))),
+                value: p.sigmoidUpscaling, enabled: !p.mpvConfOnly, onChanged: (v) => _savePlayer(p.copyWith(sigmoidUpscaling: v))),
             SettingChoiceRow<String>(
               title: l10n.deinterlace,
               subtitle: l10n.deinterlaceHint,
-              value: p.deinterlace,
+              value: p.deinterlace, enabled: !p.mpvConfOnly,
               options: {'auto': l10n.videoScalerAuto, 'yes': l10n.toggleOn, 'no': l10n.skipModeOff},
               onChanged: (v) => _savePlayer(p.copyWith(deinterlace: v)),
             ),
@@ -461,14 +462,14 @@ class _SettingsPageState extends State<SettingsPage> {
               SettingChoiceRow<String>(
                 title: l10n.deinterlacer,
                 subtitle: l10n.deinterlacerHint,
-                value: p.deinterlacer,
+                value: p.deinterlacer, enabled: !p.mpvConfOnly,
                 options: {'auto': l10n.videoScalerAuto, 'bwdif': 'BWDIF', 'yadif': 'YADIF'},
                 onChanged: (v) => _savePlayer(p.copyWith(deinterlacer: v)),
               ),
             SettingChoiceRow<String>(
               title: l10n.hardwareDecoding,
               subtitle: l10n.hardwareDecodingHint,
-              value: p.hwdec,
+              value: p.hwdec, enabled: !p.mpvConfOnly,
               options: {
                 'auto-safe': l10n.hwdecAuto,
                 if (Host.isWindows) 'd3d11va': l10n.hwdecD3d11,
@@ -1159,7 +1160,7 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
             SettingChoiceRow<String>(
               title: l10n.toneMapping,
               subtitle: l10n.toneMappingHint,
-              value: p.toneMapping,
+              value: p.toneMapping, enabled: !p.mpvConfOnly,
               options: {
                 'auto': l10n.toneMappingAuto,
                 'bt.2390': 'BT.2390',
@@ -1175,24 +1176,25 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
             SettingChoiceRow<String>(
               title: l10n.hdrPeakDetection,
               subtitle: l10n.hdrPeakDetectionHint,
-              value: p.hdrComputePeak,
+              value: p.hdrComputePeak, enabled: !p.mpvConfOnly,
               options: {'auto': l10n.toneMappingAuto, 'yes': l10n.toggleOn, 'no': l10n.skipModeOff},
               onChanged: (v) => _save(p.copyWith(hdrComputePeak: v)),
             ),
-            SettingChoiceRow<double>(
-              title: l10n.hdrPeakPercentile,
-              subtitle: l10n.hdrPeakPercentileHint,
-              value: p.hdrPeakPercentile,
-              options: {
-                0.0: l10n.toneMappingAuto,
-                for (final v in const [99.0, 99.5, 99.9, 99.99, 99.995, 100.0]) v: '${v == v.roundToDouble() ? v.round() : v}%',
-              },
-              onChanged: (v) => _save(p.copyWith(hdrPeakPercentile: v)),
-            ),
+            if (hdrPeakDetection(p))
+              SettingChoiceRow<double>(
+                title: l10n.hdrPeakPercentile,
+                subtitle: l10n.hdrPeakPercentileHint,
+                value: p.hdrPeakPercentile, enabled: !p.mpvConfOnly,
+                options: {
+                  0.0: l10n.toneMappingAuto,
+                  for (final v in const [99.0, 99.5, 99.9, 99.99, 99.995, 100.0]) v: '${v == v.roundToDouble() ? v.round() : v}%',
+                },
+                onChanged: (v) => _save(p.copyWith(hdrPeakPercentile: v)),
+              ),
             SettingChoiceRow<double>(
               title: l10n.hdrContrastRecovery,
               subtitle: l10n.hdrContrastRecoveryHint,
-              value: p.hdrContrastRecovery,
+              value: p.hdrContrastRecovery, enabled: !p.mpvConfOnly,
               options: {
                 -1.0: l10n.toneMappingAuto,
                 for (final v in const [0.0, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]) v: '$v',
@@ -1200,14 +1202,14 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
               onChanged: (v) => _save(p.copyWith(hdrContrastRecovery: v)),
             ),
             SettingToggleRow(title: l10n.deband, subtitle: l10n.debandHint,
-                value: p.deband, onChanged: (v) => _save(p.copyWith(deband: v))),
+                value: p.deband, enabled: !p.mpvConfOnly, onChanged: (v) => _save(p.copyWith(deband: v))),
             SettingToggleRow(title: l10n.smoothMotion, subtitle: l10n.smoothMotionHint,
-                value: p.smoothMotion, onChanged: (v) => _save(p.copyWith(smoothMotion: v))),
+                value: p.smoothMotion, enabled: !p.mpvConfOnly, onChanged: (v) => _save(p.copyWith(smoothMotion: v))),
             if (p.smoothMotion) ...[
               SettingChoiceRow<String>(
                 title: l10n.interpolationFilter,
                 subtitle: l10n.interpolationFilterHint,
-                value: p.interpolationFilter,
+                value: p.interpolationFilter, enabled: !p.mpvConfOnly,
                 options: const {
                   'oversample': 'Oversample',
                   'linear': 'Linear',
@@ -1221,7 +1223,7 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
               SettingChoiceRow<double>(
                 title: l10n.interpolationThreshold,
                 subtitle: l10n.interpolationThresholdHint,
-                value: p.interpolationThreshold,
+                value: p.interpolationThreshold, enabled: !p.mpvConfOnly,
                 options: {0.01: l10n.interpolationMismatch, -1.0: l10n.interpolationAlways},
                 onChanged: (v) => _save(p.copyWith(interpolationThreshold: v)),
               ),
@@ -1229,7 +1231,7 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
             if (Host.isWindows)
               SettingChoiceRow<String>(
                 title: l10n.videoRenderer,
-                value: p.videoOutput,
+                value: p.videoOutput, enabled: !p.mpvConfOnly,
                 options: {'gpu-next': l10n.videoRendererNext, 'gpu': l10n.videoRendererOld},
                 onChanged: (v) => _save(p.copyWith(videoOutput: v)),
               ),
@@ -1238,7 +1240,7 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
               _AdvancedIntro(l10n.displayTargetHint),
               SettingChoiceRow<String>(
                 title: l10n.targetPrimaries,
-                value: p.targetPrim,
+                value: p.targetPrim, enabled: !p.mpvConfOnly,
                 options: {
                   'auto': l10n.targetAuto,
                   'bt.709': 'BT.709 / sRGB',
@@ -1251,7 +1253,7 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
               ),
               SettingChoiceRow<String>(
                 title: l10n.targetTransfer,
-                value: p.targetTrc,
+                value: p.targetTrc, enabled: !p.mpvConfOnly,
                 options: {
                   'auto': l10n.targetAuto,
                   'bt.1886': 'BT.1886',
@@ -1266,7 +1268,7 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
               SettingChoiceRow<int>(
                 title: l10n.targetPeak,
                 subtitle: l10n.targetPeakHint,
-                value: p.targetPeak,
+                value: p.targetPeak, enabled: !p.mpvConfOnly,
                 options: {0: l10n.targetAuto, for (final n in const [48, 100, 120, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000, 4000]) n: '$n nits'},
                 onChanged: (v) => _save(p.copyWith(targetPeak: v)),
               ),
@@ -1283,7 +1285,10 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
               ),
               SettingActionRow(title: l10n.openSettingsFolder, icon: Icons.folder_open_rounded, onSelect: MpvConf.openFolder),
               SettingToggleRow(title: l10n.mpvConfOnly, subtitle: l10n.mpvConfOnlyHint,
-                  value: p.mpvConfOnly, onChanged: (v) => _save(p.copyWith(mpvConfOnly: v))),
+                  value: p.mpvConfOnly, onChanged: (v) async {
+                    if (v) await MpvConf.seed(pictureOptions(p, linux: Host.isLinux));
+                    await _save(p.copyWith(mpvConfOnly: v));
+                  }),
             ],
           ]),
         ),

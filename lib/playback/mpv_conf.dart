@@ -19,6 +19,22 @@ abstract final class MpvConf {
     await Process.start(Platform.isLinux ? 'xdg-open' : 'notepad.exe', [file.path]);
   }
 
+  static Future<bool> seed(Map<String, String> options) async {
+    final file = File(await _path());
+    if (await file.exists()) return false;
+    await file.parent.create(recursive: true);
+    await file.writeAsString(seeded(options));
+    debugPrint('[mpv] created ${file.path} from the current settings');
+    return true;
+  }
+
+  static String seeded(Map<String, String> options) => [
+        _template,
+        '# Your picture and decoding settings when "mpv.conf only" was turned on:',
+        for (final e in options.entries) '${e.key}=${e.value}',
+        '',
+      ].join('\n');
+
   static Future<void> openFolder() async {
     final dir = p.dirname(await _path());
     await Process.start(Platform.isLinux ? 'xdg-open' : 'explorer.exe', [dir]);
@@ -35,7 +51,7 @@ abstract final class MpvConf {
 # Examples:
 # profile=high-quality
 # scale=ewa_lanczossharp
-# cscale=ewa_lanczossharp
+# cscale=ewa_lanczos
 # deband=yes
 # tone-mapping=bt.2390
 # hdr-compute-peak=yes
