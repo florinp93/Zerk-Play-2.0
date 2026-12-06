@@ -19,6 +19,7 @@ class Backdrop extends StatelessWidget {
     this.scrims = true,
     this.video,
     this.fade = Zm.slow,
+    this.ignoreReduced = false,
   });
 
   final Uri? url;
@@ -28,13 +29,14 @@ class Backdrop extends StatelessWidget {
   final bool scrims;
   final Widget? video;
   final Duration fade;
+  final bool ignoreReduced;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
       builder: (context, box) => _build(context, box.biggest.isFinite ? box.biggest : MediaQuery.sizeOf(context)));
 
   Widget _build(BuildContext context, Size size) {
-    final reduced = Effects.reduced;
+    final reduced = Effects.reduced && !ignoreReduced;
     final ratio = TvScale.decodeRatio(context) * (reduced ? 2 / 3 : 1);
     final width = (size.width * ratio).round(), height = (size.height * ratio).round();
     final current = width > 0 && height > 0 ? url : null;

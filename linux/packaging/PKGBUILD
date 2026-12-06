@@ -1,6 +1,6 @@
 pkgname=zerk-play-bin
-_tag=v2-beta.20
-pkgver=2.beta.20
+_tag=v2-beta.21
+pkgver=2.beta.21
 pkgrel=1
 pkgdesc='Emby and Jellyfin client with Seerr requests'
 arch=('x86_64')
@@ -10,7 +10,7 @@ depends=('mpv' 'gtk3' 'libepoxy' 'noto-fonts')
 provides=('zerk-play')
 conflicts=('zerk-play')
 source=("ZerkPlay-Public-Linux-x64-${_tag}.tar.gz::${url}/releases/download/${_tag}/ZerkPlay-Public-Linux-x64.tar.gz")
-sha256sums=('a64bdbcc50cf10556446702ba874ea3ce656304faad97c68c8c77e8eb5d9a516')
+sha256sums=('67072510773cd166c0a38d46700b60d20b62f1957fe999ee752950d85ec5b4cf')
 
 package() {
   install -d "$pkgdir/opt/zerk-play" "$pkgdir/usr/bin"

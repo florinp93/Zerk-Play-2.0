@@ -15,7 +15,6 @@ import '../../playback/playback_session.dart';
 import '../../playback/player_backend.dart';
 import '../../playback/trailer/trailer_player.dart';
 import '../core/artwork.dart';
-import '../core/effects.dart';
 import '../core/gamepad.dart';
 import '../core/keep_awake.dart';
 import '../core/playback_launcher.dart';
@@ -55,7 +54,7 @@ class _ScreensaverHostState extends State<ScreensaverHost> with WidgetsBindingOb
   AppLifecycleState _lifecycle = AppLifecycleState.resumed;
   bool _wasAway = false;
 
-  Duration get _fadeOut => Effects.reduced ? Duration.zero : const Duration(milliseconds: 260);
+  static const _fadeOut = Duration(milliseconds: 260);
 
   @override
   void initState() {
@@ -120,7 +119,7 @@ class _ScreensaverHostState extends State<ScreensaverHost> with WidgetsBindingOb
     setState(() {
       _shown = true;
       _closing = false;
-      _visible = Effects.reduced;
+      _visible = false;
     });
     debugPrint('[screensaver] on');
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -253,7 +252,7 @@ class _ScreensaverHostState extends State<ScreensaverHost> with WidgetsBindingOb
                   child: AnimatedOpacity(
                     opacity: _visible ? 1 : 0,
                     duration: _visible
-                        ? (Effects.reduced ? Duration.zero : const Duration(milliseconds: 900))
+                        ? const Duration(milliseconds: 900)
                         : _fadeOut,
                     curve: Curves.easeOut,
                     child: Material(
@@ -289,7 +288,7 @@ class _ScreensaverViewState extends State<_ScreensaverView> {
 
   static const _shifts = [Offset.zero, Offset(-14, 8), Offset(12, -10), Offset(-8, -12), Offset(10, 10)];
 
-  Duration get _interval => Effects.reduced ? const Duration(seconds: 30) : const Duration(seconds: 20);
+  static const _interval = Duration(seconds: 20);
 
   AppServices get _services => widget.services;
 
@@ -306,7 +305,6 @@ class _ScreensaverViewState extends State<_ScreensaverView> {
       ))
           .items,
       usable: (item) => catalog.backdrop(item) != null,
-      batch: Effects.reduced ? 12 : 24,
     );
     unawaited(_advance());
     _timer = Timer.periodic(_interval, (_) => unawaited(_advance()));
@@ -334,16 +332,15 @@ class _ScreensaverViewState extends State<_ScreensaverView> {
     final url = _services.catalog.backdrop(item, width: _backdropWidth);
     if (url != null) unawaited(precacheImage(NetImageProvider(url, decodeWidth: 32), context, onError: (_, _) {}));
     final logo = _services.catalog.logo(item);
-    if (logo != null && !Effects.reduced) {
+    if (logo != null) {
       unawaited(precacheImage(NetImageProvider(logo, decodeWidth: 32), context, onError: (_, _) {}));
     }
   }
 
-  int get _backdropWidth => Effects.reduced ? 1280 : 1920;
+  static const _backdropWidth = 1920;
 
   @override
   Widget build(BuildContext context) {
-    final reduced = Effects.reduced;
     final item = _item;
     final catalog = _services.catalog;
     final showPromo = widget.promoPreview ||
@@ -359,10 +356,11 @@ class _ScreensaverViewState extends State<_ScreensaverView> {
           drift: true,
           dim: 0.12,
           fade: const Duration(milliseconds: 1600),
+          ignoreReduced: true,
         ),
         TweenAnimationBuilder<Offset>(
           tween: Tween(end: _shifts[_slide % _shifts.length]),
-          duration: reduced ? Duration.zero : const Duration(seconds: 3),
+          duration: const Duration(seconds: 3),
           curve: Curves.easeInOut,
           builder: (context, shift, child) => Transform.translate(offset: shift, child: child),
           child: Padding(
@@ -374,7 +372,7 @@ class _ScreensaverViewState extends State<_ScreensaverView> {
               Align(
                 alignment: Alignment.bottomLeft,
                 child: AnimatedSwitcher(
-                  duration: reduced ? Duration.zero : const Duration(milliseconds: 900),
+                  duration: const Duration(milliseconds: 900),
                   child: item == null
                       ? const SizedBox.shrink()
                       : _Title(key: ValueKey(item.id), item: item, logo: catalog.logo(item)),
