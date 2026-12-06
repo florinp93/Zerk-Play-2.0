@@ -250,7 +250,36 @@ final class MpvBackend implements PlayerBackend {
   void setSubtitleScale(double scale) => _mpv.setProperty('sub-scale', scale.toStringAsFixed(2));
 
   @override
-  Future<double?> matchRefreshRate(double fps) async => _refresh.matchFrameRate(fps);
+  Future<double?> matchRefreshRate(double fps, {bool highest = false}) async =>
+      _refresh.matchFrameRate(fps, highest: highest)?.hz;
+
+  @override
+  Future<BeamResult> startBeamSimulator(double fps) async {
+    if (!Host.isWindows) return (phases: 0, hz: 0.0, skipped: 'Windows only');
+    if ((await NativeWindow.hdrStatus()).enabled) return (phases: 0, hz: 0.0, skipped: 'Windows HDR is on');
+    var rate = fps;
+    for (var i = 0; i < 20; i++) {
+      final measured = double.tryParse(_mpv.getString('estimated-vf-fps') ?? '');
+      if (measured != null && measured > 0) {
+        rate = DisplayRefreshMatcher.multipleOf(measured, fps * 2) == 1 ? fps * 2 : fps;
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final display = DisplayRefreshMatcher.currentRates();
+    if (display == null) return (phases: 0, hz: 0.0, skipped: 'display rate unknown');
+    final phases = DisplayRefreshMatcher.multipleOf(display.signal, rate);
+    if (phases == null || phases < 2 || DisplayRefreshMatcher.multipleOf(display.desktop, rate) != phases) {
+      return (phases: 0, hz: display.signal, skipped: 'the display rate is not a multiple of ${rate.toStringAsFixed(3)} fps');
+    }
+    final bitstream = !_settings.stereoDownmix && _settings.mpvSpdif.isNotEmpty;
+    _mpv.setProperty('video-sync', bitstream ? 'display-vdrop' : 'display-resample');
+    _mpv.setProperty('interpolation', 'no');
+    _mpv.setProperty('glsl-shader-opts',
+        'PHASES=$phases,GAIN=${_settings.beamGain.toStringAsFixed(2)},REVERSE=${_settings.beamReverse ? 1 : 0}');
+    _mpv.command(['change-list', 'glsl-shaders', 'append', p.join(p.dirname(_osdScriptPath()), 'beam_simulator.glsl')]);
+    return (phases: phases, hz: display.signal, skipped: null);
+  }
 
   @override
   Future<DisplayHdrStatus> displayHdr() => NativeWindow.hdrStatus();

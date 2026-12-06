@@ -654,6 +654,13 @@ class _SettingsPageState extends State<SettingsPage> {
             },
             onChanged: (v) => services.updateSettings(app.copyWith(reduceEffects: v)),
           ),
+          SettingChoiceRow<int>(
+            title: l10n.screensaver,
+            subtitle: l10n.screensaverHint,
+            value: app.screensaverMinutes,
+            options: {for (final m in screensaverChoices) m: m == 0 ? l10n.skipModeOff : l10n.screensaverMinutes(m)},
+            onChanged: (v) => services.updateSettings(app.copyWith(screensaverMinutes: v)),
+          ),
           SettingHeader(l10n.settingsGroupLayout),
           SettingChoiceRow<double>(
             title: l10n.interfaceSize,
@@ -1227,6 +1234,25 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
                 options: {0.01: l10n.interpolationMismatch, -1.0: l10n.interpolationAlways},
                 onChanged: (v) => _save(p.copyWith(interpolationThreshold: v)),
               ),
+            ],
+            if (Host.isWindows) ...[
+              SettingToggleRow(title: l10n.beamSimulator, subtitle: l10n.beamSimulatorHint,
+                  value: p.beamSimulator, onChanged: (v) => _save(p.copyWith(beamSimulator: v))),
+              if (p.beamSimulator) ...[
+                SettingChoiceRow<double>(
+                  title: l10n.beamGain,
+                  subtitle: l10n.beamGainHint,
+                  value: p.beamGain,
+                  options: {for (final v in const [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]) v: '${(v * 100).round()}%'},
+                  onChanged: (v) => _save(p.copyWith(beamGain: v)),
+                ),
+                SettingChoiceRow<bool>(
+                  title: l10n.beamDirection,
+                  value: p.beamReverse,
+                  options: {false: l10n.beamTopDown, true: l10n.beamBottomUp},
+                  onChanged: (v) => _save(p.copyWith(beamReverse: v)),
+                ),
+              ],
             ],
             if (Host.isWindows)
               SettingChoiceRow<String>(

@@ -258,7 +258,7 @@ class SettingStepperRow extends StatelessWidget {
       _ => 0,
     };
     if (step == 0) return KeyEventResult.ignored;
-    UiSounds.play(UiSound.move);
+    UiSounds.play(UiSound.move, direction: step < 0 ? TraversalDirection.left : TraversalDirection.right);
     onStep(step);
     return KeyEventResult.handled;
   }

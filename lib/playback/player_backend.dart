@@ -111,9 +111,13 @@ abstract interface class PlayerBackend {
 
   void setSubtitleScale(double scale);
 
-  Future<double?> matchRefreshRate(double fps);
+  Future<double?> matchRefreshRate(double fps, {bool highest = false});
+
+  Future<BeamResult> startBeamSimulator(double fps);
 
   Future<DisplayHdrStatus> displayHdr();
 
   Future<void> close();
 }
+
+typedef BeamResult = ({int phases, double hz, String? skipped});

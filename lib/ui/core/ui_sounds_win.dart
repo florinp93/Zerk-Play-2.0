@@ -2,11 +2,13 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:win32/win32.dart';
 
+import '../../core/host.dart';
 import 'ui_sounds.dart';
+import 'ui_sounds_android.dart';
 import 'ui_sounds_linux.dart';
 
 final _buffers = <UiSound, Pointer<Uint8>>{};
@@ -27,7 +29,8 @@ Future<void> load() async {
   }
 }
 
-void play(UiSound sound) {
+void play(UiSound sound, TraversalDirection? direction) {
+  if (Host.isAndroid) return playAndroid(sound, direction);
   if (Platform.isLinux) return playLinux(sound);
   final buf = _buffers[sound];
   if (buf == null) return;

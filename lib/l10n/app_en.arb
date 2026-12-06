@@ -1904,9 +1904,38 @@
   "interpolationThresholdHint": "Only when the frame rate doesn't fit the refresh rate, or for every video",
   "interpolationMismatch": "When the rates don't match",
   "interpolationAlways": "Always",
+  "beamSimulator": "Motion clarity (Experimental)",
+  "beamSimulatorHint": "Rolling-scan beam simulator for high refresh rate displays. It switches the display to a multiple of the frame rate and draws each frame as a rolling scan, which reduces motion blur. Needs SDR (Windows HDR off) and a display at least twice the frame rate. It flickers, so avoid it if you are sensitive to flicker.",
+  "beamGain": "Brightness vs. clarity",
+  "beamGainHint": "Higher keeps more brightness, lower gives sharper motion",
+  "beamDirection": "Scan direction",
+  "beamTopDown": "Top to bottom",
+  "beamBottomUp": "Bottom to top",
+  "beamSimulatorOn": "Motion clarity on at {hz} Hz",
+  "@beamSimulatorOn": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      }
+    }
+  },
+  "beamSimulatorOff": "Motion clarity is off for this video",
   "rowScrolling": "Row scrolling",
   "rowScrollingHint": "Keep the highlighted cover on the left, or move the highlight across the covers and scroll only at the edges",
   "rowScrollingAnchored": "Highlight stays left",
   "rowScrollingEdges": "Scroll at the edges",
-  "liveGuide": "TV guide"
+  "liveGuide": "TV guide",
+  "screensaver": "Screensaver",
+  "screensaverHint": "Show art from your library after the app has been idle for a while. Any button closes it.",
+  "screensaverMinutes": "{minutes} min",
+  "@screensaverMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "screensaverNowPlaying": "Now playing",
+  "screensaverPaused": "Paused",
+  "screensaverPromo": "Scan to try the Zerk Digital dashboard."
 }

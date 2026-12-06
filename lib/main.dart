@@ -31,6 +31,7 @@ import 'ui/focus/focus_zone.dart';
 import 'ui/pages/onboarding_page.dart';
 import 'ui/pages/sign_in_page.dart';
 import 'ui/shell/shell.dart';
+import 'ui/widgets/screensaver.dart';
 import 'ui/widgets/window_controls.dart';
 import 'ui/theme/tokens.dart';
 
@@ -181,7 +182,10 @@ class _ZerkAppState extends State<ZerkApp> {
               child: BackKeys(
                 navigatorKey: _navigator,
                 child: WindowControls(
-                  child: RepaintBoundary(key: DevScript.boundary, child: ZoneNavigation(child: child!)),
+                  child: RepaintBoundary(
+                    key: DevScript.boundary,
+                    child: ScreensaverHost(child: ZoneNavigation(child: child!)),
+                  ),
                 ),
               ),
             ),

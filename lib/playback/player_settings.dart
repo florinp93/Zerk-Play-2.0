@@ -61,6 +61,9 @@ final class PlayerSettings {
     this.smoothMotion = false,
     this.interpolationFilter = 'oversample',
     this.interpolationThreshold = 0.01,
+    this.beamSimulator = false,
+    this.beamGain = 0.7,
+    this.beamReverse = false,
     this.subtitleScale = 1.0,
     this.subtitleBottomMargin = 40,
     this.overrideAssStyles = false,
@@ -130,6 +133,10 @@ final class PlayerSettings {
   final bool smoothMotion;
   final String interpolationFilter;
   final double interpolationThreshold;
+
+  final bool beamSimulator;
+  final double beamGain;
+  final bool beamReverse;
   final double subtitleScale;
   final int subtitleBottomMargin;
 
@@ -227,6 +234,9 @@ final class PlayerSettings {
     bool? smoothMotion,
     String? interpolationFilter,
     double? interpolationThreshold,
+    bool? beamSimulator,
+    double? beamGain,
+    bool? beamReverse,
     double? subtitleScale,
     int? subtitleBottomMargin,
     bool? overrideAssStyles,
@@ -289,6 +299,9 @@ final class PlayerSettings {
       smoothMotion: smoothMotion ?? this.smoothMotion,
       interpolationFilter: interpolationFilter ?? this.interpolationFilter,
       interpolationThreshold: interpolationThreshold ?? this.interpolationThreshold,
+      beamSimulator: beamSimulator ?? this.beamSimulator,
+      beamGain: beamGain ?? this.beamGain,
+      beamReverse: beamReverse ?? this.beamReverse,
       subtitleScale: subtitleScale ?? this.subtitleScale,
       subtitleBottomMargin: subtitleBottomMargin ?? this.subtitleBottomMargin,
       overrideAssStyles: overrideAssStyles ?? this.overrideAssStyles,
@@ -353,6 +366,9 @@ final class PlayerSettings {
         'smooth': smoothMotion,
         'tscale': interpolationFilter,
         'interpThreshold': interpolationThreshold,
+        'beam': beamSimulator,
+        'beamGain': beamGain,
+        'beamReverse': beamReverse,
         'subScale': subtitleScale,
         'subMargin': subtitleBottomMargin,
         'assOverride': overrideAssStyles,
@@ -429,6 +445,9 @@ final class PlayerSettings {
       smoothMotion: pick('smooth', d.smoothMotion),
       interpolationFilter: pick('tscale', d.interpolationFilter),
       interpolationThreshold: pick('interpThreshold', d.interpolationThreshold),
+      beamSimulator: pick('beam', d.beamSimulator),
+      beamGain: pick('beamGain', d.beamGain).clamp(0.1, 1.0),
+      beamReverse: pick('beamReverse', d.beamReverse),
       subtitleScale: pick('subScale', d.subtitleScale).clamp(SubtitleStyle.minScale, SubtitleStyle.maxScale),
       subtitleBottomMargin: pick('subMargin', d.subtitleBottomMargin),
       overrideAssStyles: pick('assOverride', d.overrideAssStyles),

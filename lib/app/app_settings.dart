@@ -86,6 +86,10 @@ enum TechInfoPlacement { bottom, underButtons }
 
 enum ClockStyle { auto, h12, h24 }
 
+const screensaverChoices = [0, 2, 5, 10, 15, 30];
+
+const defaultScreensaverMinutes = 10;
+
 final class AppSettings {
   const AppSettings({
     this.seerrUrl = '',
@@ -98,6 +102,7 @@ final class AppSettings {
     this.groupCollections = false,
     this.homeClock = false,
     this.clockStyle = ClockStyle.auto,
+    this.screensaverMinutes = defaultScreensaverMinutes,
     this.launcherEpisodeArt = LauncherEpisodeArt.series,
     this.techInfoPlacement = TechInfoPlacement.bottom,
     this.acceptInvalidCertificates = false,
@@ -150,6 +155,7 @@ final class AppSettings {
   final bool groupCollections;
   final bool homeClock;
   final ClockStyle clockStyle;
+  final int screensaverMinutes;
   final LauncherEpisodeArt launcherEpisodeArt;
   final TechInfoPlacement techInfoPlacement;
   final bool acceptInvalidCertificates;
@@ -262,6 +268,7 @@ final class AppSettings {
     bool? groupCollections,
     bool? homeClock,
     ClockStyle? clockStyle,
+    int? screensaverMinutes,
     LauncherEpisodeArt? launcherEpisodeArt,
     TechInfoPlacement? techInfoPlacement,
     bool? acceptInvalidCertificates,
@@ -310,6 +317,7 @@ final class AppSettings {
         groupCollections: groupCollections ?? this.groupCollections,
         homeClock: homeClock ?? this.homeClock,
         clockStyle: clockStyle ?? this.clockStyle,
+        screensaverMinutes: screensaverMinutes ?? this.screensaverMinutes,
         launcherEpisodeArt: launcherEpisodeArt ?? this.launcherEpisodeArt,
         techInfoPlacement: techInfoPlacement ?? this.techInfoPlacement,
         acceptInvalidCertificates: acceptInvalidCertificates ?? this.acceptInvalidCertificates,
@@ -369,6 +377,9 @@ final class AppSettings {
         groupCollections: j['groupCollections'] as bool? ?? false,
         homeClock: j['homeClock'] as bool? ?? false,
         clockStyle: ClockStyle.values.asNameMap()[j['clockStyle']] ?? ClockStyle.auto,
+        screensaverMinutes: screensaverChoices.contains(j['screensaverMinutes'])
+            ? j['screensaverMinutes'] as int
+            : defaultScreensaverMinutes,
         launcherEpisodeArt:
             LauncherEpisodeArt.values.asNameMap()[j['launcherEpisodeArt']] ?? LauncherEpisodeArt.series,
         techInfoPlacement: TechInfoPlacement.values.asNameMap()[j['techInfoPlacement']] ?? TechInfoPlacement.bottom,
@@ -448,6 +459,7 @@ final class AppSettings {
         'groupCollections': groupCollections,
         'homeClock': homeClock,
         'clockStyle': clockStyle.name,
+        'screensaverMinutes': screensaverMinutes,
         'launcherEpisodeArt': launcherEpisodeArt.name,
         'techInfoPlacement': techInfoPlacement.name,
         'badCerts': acceptInvalidCertificates,

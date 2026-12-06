@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'ui_sounds_stub.dart'
     if (dart.library.ffi) 'ui_sounds_win.dart' as backend;
 
@@ -9,13 +11,13 @@ abstract final class UiSounds {
 
   static Future<void> load() => backend.load();
 
-  static void play(UiSound sound) {
+  static void play(UiSound sound, {TraversalDirection? direction}) {
     if (!enabled) return;
     if (sound == UiSound.move) {
       final now = DateTime.now();
       if (now.difference(_lastMove) < const Duration(milliseconds: 45)) return;
       _lastMove = now;
     }
-    backend.play(sound);
+    backend.play(sound, direction);
   }
 }

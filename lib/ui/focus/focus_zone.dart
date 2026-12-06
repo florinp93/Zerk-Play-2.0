@@ -108,7 +108,7 @@ abstract final class ZoneNavigator {
 
     if (current is ZoneScopeNode && current.items.isNotEmpty) {
       enter(current);
-      UiSounds.play(UiSound.move);
+      UiSounds.play(UiSound.move, direction: dir);
       return true;
     }
 
@@ -118,7 +118,7 @@ abstract final class ZoneNavigator {
       final next = _best(from, zone.items.where((n) => n != current), dir, (n) => n.rect);
       if (next != null) {
         next.requestFocus();
-        UiSounds.play(UiSound.move);
+        UiSounds.play(UiSound.move, direction: dir);
         return true;
       }
     }
@@ -134,7 +134,7 @@ abstract final class ZoneNavigator {
       return false;
     }
     enter(target, from: from);
-    UiSounds.play(UiSound.move);
+    UiSounds.play(UiSound.move, direction: dir);
     return true;
   }
 

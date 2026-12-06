@@ -127,7 +127,10 @@ final class Media3Backend implements PlayerBackend {
   }
 
   @override
-  Future<double?> matchRefreshRate(double fps) async {
+  Future<BeamResult> startBeamSimulator(double fps) async => (phases: 0, hz: 0.0, skipped: 'not available on this device');
+
+  @override
+  Future<double?> matchRefreshRate(double fps, {bool highest = false}) async {
     try {
       return (await _channel.invokeMethod<num>('matchRefresh', {'fps': fps}))?.toDouble();
     } on PlatformException catch (e) {

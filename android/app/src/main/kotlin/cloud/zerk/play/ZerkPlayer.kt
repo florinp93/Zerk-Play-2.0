@@ -95,6 +95,7 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
 
     private var shadowOffset = 2f / 720
     private var player: ExoPlayer? = null
+    val playing: Boolean get() = player?.isPlaying == true
 
     private var mediaUrl: Uri? = null
     private val externalSubs = mutableListOf<MediaItem.SubtitleConfiguration>()

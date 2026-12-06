@@ -262,6 +262,7 @@ final class CatalogApi {
     String fields = cardFields,
     bool localize = true,
     bool collapseBoxSets = false,
+    String? imageTypes,
   }) async {
     if (anyProviderIdEquals != null && _janus.client.isJellyfin) {
       final index = await _providerIndex();
@@ -293,6 +294,7 @@ final class CatalogApi {
       'ListItemIds': listItemIds,
       'GroupItemsIntoCollections': collapseBoxSets ? 'true' : null,
       'CollapseBoxSetItems': collapseBoxSets ? 'true' : null,
+      'ImageTypes': imageTypes,
       'Fields': fields,
       'EnableTotalRecordCount': 'true',
       ..._imageArgs,

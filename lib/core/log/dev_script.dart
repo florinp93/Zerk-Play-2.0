@@ -23,6 +23,7 @@ import '../../ui/pages/home_rows_page.dart';
 import '../../ui/pages/library_page.dart';
 import '../../ui/pages/routes.dart';
 import '../../ui/widgets/phone_remote_panel.dart';
+import '../../ui/widgets/screensaver.dart';
 import '../../ui/shell/shell.dart';
 import '../windows/native_window.dart';
 import '../windows/steady_frames.dart';
@@ -107,6 +108,13 @@ abstract final class DevScript {
         case 'fullscreen':
           await NativeWindow.toggleFullScreen();
           await _wait(800);
+        case 'screensaver':
+          if (arg == 'off') {
+            ScreensaverHost.debugHide();
+          } else {
+            ScreensaverHost.debugShow(promoPreview: arg == 'promo');
+          }
+          await _wait(1500);
         case 'focus':
           final focus = FocusManager.instance.primaryFocus;
           debugPrint('[script] focus: ${focus?.debugLabel ?? focus?.context?.widget.runtimeType ?? 'none'}');

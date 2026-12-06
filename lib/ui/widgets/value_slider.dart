@@ -18,7 +18,8 @@ KeyEventResult _stepKey(KeyEvent event, double value, double min, double max, do
   };
   if (dir == 0) return KeyEventResult.ignored;
   final next = _snap(value + dir * step, min, max, step);
-  UiSounds.play(next == value ? UiSound.bump : UiSound.move);
+  UiSounds.play(next == value ? UiSound.bump : UiSound.move,
+      direction: dir < 0 ? TraversalDirection.left : TraversalDirection.right);
   if (next != value) onChanged(next);
   return KeyEventResult.handled;
 }

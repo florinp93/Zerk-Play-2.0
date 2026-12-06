@@ -14,6 +14,8 @@ enum PadButton { up, down, left, right, ok, back, menu, playPause, rewind, forwa
 abstract final class Gamepad {
   static void Function(String mpvKey)? playerSink;
 
+  static bool Function(PadButton button)? intercept;
+
   static final _previous = <int, int>{};
 
   static PadButton? _held;
@@ -67,6 +69,7 @@ abstract final class Gamepad {
   }
 
   static void press(PadButton b) {
+    if (intercept?.call(b) ?? false) return;
     final sink = playerSink;
     if (sink != null) {
       final key = switch (b) {

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:ffi';
-import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/widgets.dart';
@@ -77,14 +76,9 @@ abstract final class InterfaceRefresh {
     );
   }
 
-  static File get _marker => File('${Directory.systemTemp.path}${Platform.pathSeparator}zerk_play_interface_refresh');
-
   static void _recover() {
-    try {
-      if (!_marker.existsSync()) return;
-      _marker.deleteSync();
-      debugPrint('[refresh] restoring the saved display mode left by a previous run (rc ${DisplayConfig.restoreSaved()})');
-    } catch (_) {}
+    if (!DisplayConfig.takeMark()) return;
+    debugPrint('[refresh] restoring the saved display mode left by a previous run (rc ${DisplayConfig.restoreSaved()})');
   }
 
   static String _rates(String device) {
@@ -165,9 +159,7 @@ abstract final class InterfaceRefresh {
     if (_viaConfig) {
       _viaConfig = false;
       final rc = DisplayConfig.restoreSaved();
-      try {
-        _marker.deleteSync();
-      } catch (_) {}
+      DisplayConfig.clearMark();
       debugPrint('[refresh] interface mode released on $device (rc $rc, ${_rates(device)})');
       return;
     }
@@ -200,9 +192,7 @@ abstract final class InterfaceRefresh {
         return;
       }
       final before = _rates(device);
-      try {
-        _marker.writeAsStringSync(device);
-      } catch (_) {}
+      DisplayConfig.markChanged(device);
       final config = DisplayConfig.setRefresh(device, hz);
       if (config == 0) {
         debugPrint('[refresh] interface mode $hz Hz on $device (was $before, now ${_rates(device)})');
@@ -210,9 +200,7 @@ abstract final class InterfaceRefresh {
         _started(device, hz);
         return;
       }
-      try {
-        _marker.deleteSync();
-      } catch (_) {}
+      DisplayConfig.clearMark();
       debugPrint('[refresh] display config switch to $hz Hz failed on $device ($config), using the display mode');
       final mode = arena<DEVMODE>()..ref.dmSize = sizeOf<DEVMODE>();
       if (EnumDisplaySettings(name, ENUM_REGISTRY_SETTINGS, mode) == 0) return;

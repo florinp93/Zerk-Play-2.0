@@ -122,6 +122,8 @@ final class PlaybackSession {
 
   EmbyItem? get lastItem => _current?.item;
 
+  ValueListenable<PlayerState> get playerState => _player.state;
+
   static PlaybackSession? active;
 
   void resume() {
@@ -358,9 +360,12 @@ final class PlaybackSession {
       unawaited(_sendSegments(cur));
       unawaited(_sendChapters(cur));
       unawaited(_sendTrickplay(cur));
-      final hz = _settings.matchRefreshRate ? await _matchRefreshRate(cur) : null;
-      if (_settings.matchRefreshRate) debugPrint('[session] refresh rate match: ${hz == null ? 'no change' : '$hz Hz'}');
+      final beam = _settings.beamSimulator;
+      final match = _settings.matchRefreshRate || beam;
+      final hz = match ? await _matchRefreshRate(cur, highest: beam) : null;
+      if (match) debugPrint('[session] refresh rate match: ${hz == null ? 'no change' : '$hz Hz'}');
       unawaited(_sendVideo(cur, announce: true, refreshHz: hz));
+      if (beam) unawaited(_startBeam(cur));
     }
 
     if (!cur.reportedStart) {
@@ -960,10 +965,28 @@ final class PlaybackSession {
     _player.osd('toast', {'text': text, 'image': '$image', 'name': who!.name});
   }
 
-  Future<double?> _matchRefreshRate(_Current cur) async {
+  Future<double?> _matchRefreshRate(_Current cur, {bool highest = false}) async {
     final fps = _player.state.value.fps ?? cur.source.video?.frameRate;
     if (fps == null) return null;
-    return _player.matchRefreshRate(fps);
+    return _player.matchRefreshRate(fps, highest: highest);
+  }
+
+  Future<void> _startBeam(_Current cur) async {
+    final fps = _player.state.value.fps ?? cur.source.video?.frameRate;
+    if (fps == null) {
+      debugPrint('[session] beam simulator off: frame rate unknown');
+      return;
+    }
+    final result = await _player.startBeamSimulator(fps);
+    if (_current != cur) return;
+    final skipped = result.skipped;
+    if (skipped != null) {
+      debugPrint('[session] beam simulator off: $skipped');
+      _toast(l10n.beamSimulatorOff);
+      return;
+    }
+    debugPrint('[session] beam simulator on: ${result.phases} refreshes per frame at ${result.hz.toStringAsFixed(3)} Hz');
+    _toast(l10n.beamSimulatorOn(result.hz.toStringAsFixed(2)));
   }
 
   Future<void> _prepareHdr(bool hdrContent) async {

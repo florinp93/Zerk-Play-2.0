@@ -1,4 +1,5 @@
 import 'dart:ffi';
+import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:win32/win32.dart';
@@ -39,7 +40,31 @@ abstract final class DisplayConfig {
     }
   }
 
-  static int setRefresh(String device, int hz) {
+  static File get _marker => File('${Directory.systemTemp.path}${Platform.pathSeparator}zerk_play_interface_refresh');
+
+  static void markChanged(String device) {
+    try {
+      _marker.writeAsStringSync(device);
+    } catch (_) {}
+  }
+
+  static void clearMark() {
+    try {
+      if (_marker.existsSync()) _marker.deleteSync();
+    } catch (_) {}
+  }
+
+  static bool takeMark() {
+    try {
+      if (!_marker.existsSync()) return false;
+      _marker.deleteSync();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static int setRefresh(String device, int hz, {int denominator = 1}) {
     try {
       return using((arena) {
         final config = _read(arena, _activePaths);
@@ -50,7 +75,7 @@ abstract final class DisplayConfig {
           if (_sourceName(arena, path) != device) continue;
           path.targetInfo.refreshRate
             ..Numerator = hz
-            ..Denominator = 1;
+            ..Denominator = denominator;
           path.targetInfo.modeInfoIdx = _invalidIndex;
           found = true;
         }

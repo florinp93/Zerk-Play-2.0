@@ -5,7 +5,8 @@ enum PromoSrc {
   settingsCard('settings-card'),
   homeCard('home-card'),
   momentSeerr('moment-seerr'),
-  momentSecondDevice('moment-second-device');
+  momentSecondDevice('moment-second-device'),
+  screensaver('screensaver');
 
   const PromoSrc(this.id);
 
@@ -114,7 +115,7 @@ final class PromoConfig {
     return switch (src) {
       PromoSrc.lockedTogether || PromoSrc.lockedProfiles || PromoSrc.lockedMyList => surfaces.locked,
       PromoSrc.settingsCard => surfaces.settings,
-      PromoSrc.homeCard => surfaces.home,
+      PromoSrc.homeCard || PromoSrc.screensaver => surfaces.home,
       PromoSrc.momentSeerr || PromoSrc.momentSecondDevice => surfaces.moments,
     };
   }
@@ -219,6 +220,9 @@ final class PromoBudget {
     if (until != null && now.isBefore(until)) return false;
     return true;
   }
+
+  bool showsQuietly(PromoSrc src) =>
+      dismissals < maxDismissals && !never.contains(PromoSrc.homeCard.id) && !never.contains(src.id);
 
   void queue(PromoSrc src) {
     if (src.moment && !shown.contains(src.id) && !never.contains(src.id)) pending.add(src.id);

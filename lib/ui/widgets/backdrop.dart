@@ -11,7 +11,15 @@ import '../theme/tokens.dart';
 import 'net_image.dart';
 
 class Backdrop extends StatelessWidget {
-  const Backdrop({super.key, required this.url, this.drift = false, this.dim = 0.0, this.scrims = true, this.video});
+  const Backdrop({
+    super.key,
+    required this.url,
+    this.drift = false,
+    this.dim = 0.0,
+    this.scrims = true,
+    this.video,
+    this.fade = Zm.slow,
+  });
 
   final Uri? url;
   final bool drift;
@@ -19,6 +27,7 @@ class Backdrop extends StatelessWidget {
   final double dim;
   final bool scrims;
   final Widget? video;
+  final Duration fade;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -33,7 +42,7 @@ class Backdrop extends StatelessWidget {
     final bakeScrims = Host.isAndroid && video == null && !drifting && !reduced;
     return RepaintBoundary(child: Stack(fit: StackFit.expand, children: [
       AnimatedSwitcher(
-        duration: reduced ? Duration.zero : Zm.slow,
+        duration: reduced ? Duration.zero : fade,
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeIn,
         layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
