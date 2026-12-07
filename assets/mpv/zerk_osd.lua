@@ -39,6 +39,7 @@ local L = {
   search_subtitles = "Search subtitles", searching = "Searching…", no_subtitles_found = "No subtitles found",
   playback_info = "Playback info", playback_info_detail = "Codecs, bitrate, dropped frames",
   info_stream = "Received stream", info_video_decoder = "Video decoder", info_dropped = "Dropped frames",
+  video_scaler = "Upscaler", chroma_scaler = "Chroma scaler",
   info_buffer_ahead = "Buffered ahead", info_audio_output = "Audio output", info_bitstream = "Bitstream",
   info_decoded = "Decoded", info_hardware = "Hardware", info_software = "Software",
   hdr_on = "HDR ON", tone_mapped = "TONE-MAPPED", muted = "Muted", press_back = "Press Back to return",
@@ -702,6 +703,8 @@ local function info_items()
     if hw == "" or hw == "no" then add(tr("info_video_decoder"), tr("info_software"))
     else add(tr("info_video_decoder"), tr("info_hardware") .. "  ·  " .. hw) end
     add(tr("deinterlace"), deinterlace_info())
+    add(tr("video_scaler"), prop("scale", ""))
+    add(tr("chroma_scaler"), prop("cscale", ""))
     add(tr("info_dropped"), tostring(prop("frame-drop-count", 0) + prop("decoder-frame-drop-count", 0)))
   end
   local out = prop("audio-out-params/format", "")

@@ -655,6 +655,7 @@
   "antiRingingHint": "Atenuează halourile luminoase și întunecate pe care scalarea clară le desenează în jurul marginilor",
   "chromaScaler": "Scalare crominanță",
   "chromaScalerHint": "Filtrul care mărește detaliile de culoare, pe care majoritatea video-urilor le păstrează la o rezoluție mai mică decât imaginea",
+  "scalerHeavy": "solicitant, doar plăci video rapide",
   "downscaler": "Micșorare",
   "downscalerHint": "Filtrul care micșorează imaginea când video-ul e mai mare decât ecranul",
   "sigmoidUpscaling": "Mărire sigmoidă",

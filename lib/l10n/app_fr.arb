@@ -655,6 +655,7 @@
   "antiRingingHint": "Atténue les halos clairs et sombres que les filtres nets tracent autour des contours",
   "chromaScaler": "Mise à l'échelle de la chrominance",
   "chromaScalerHint": "Le filtre qui agrandit les détails de couleur, que la plupart des vidéos stockent à une résolution plus basse que l'image",
+  "scalerHeavy": "exigeant, GPU rapides uniquement",
   "downscaler": "Réduction",
   "downscalerHint": "Le filtre qui réduit l'image quand la vidéo est plus grande que votre écran",
   "sigmoidUpscaling": "Agrandissement sigmoïde",

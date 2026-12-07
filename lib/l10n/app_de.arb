@@ -655,6 +655,7 @@
   "antiRingingHint": "Unterdrückt die hellen und dunklen Säume, die scharfe Skalierer um Kanten zeichnen",
   "chromaScaler": "Chroma-Skalierer",
   "chromaScalerHint": "Der Filter, der die Farbinformation vergrößert, die die meisten Videos in geringerer Auflösung als das Bild speichern",
+  "scalerHeavy": "aufwendig, nur schnelle GPUs",
   "downscaler": "Verkleinerung",
   "downscalerHint": "Der Filter, der das Bild verkleinert, wenn das Video größer als dein Bildschirm ist",
   "sigmoidUpscaling": "Sigmoid-Hochskalierung",

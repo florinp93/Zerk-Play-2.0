@@ -174,6 +174,8 @@ final class MpvBackend implements PlayerBackend {
         'info_stream': l.infoStream,
         'info_video_decoder': l.infoVideoDecoder,
         'info_dropped': l.infoDropped,
+        'video_scaler': l.videoScaler,
+        'chroma_scaler': l.chromaScaler,
         'info_buffer_ahead': l.infoBufferAhead,
         'info_audio_output': l.infoAudioOutput,
         'info_bitstream': l.infoBitstream,

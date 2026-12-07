@@ -655,6 +655,7 @@
   "antiRingingHint": "Reduce los halos claros y oscuros que los escaladores nítidos dibujan alrededor de los bordes",
   "chromaScaler": "Escalador de croma",
   "chromaScalerHint": "El filtro que amplía el detalle de color, que la mayoría de vídeos guardan a menor resolución que la imagen",
+  "scalerHeavy": "exigente, solo GPU rápidas",
   "downscaler": "Reductor",
   "downscalerHint": "El filtro que reduce la imagen cuando el vídeo es más grande que tu pantalla",
   "sigmoidUpscaling": "Escalado sigmoide",

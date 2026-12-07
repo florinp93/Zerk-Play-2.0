@@ -655,6 +655,7 @@
   "antiRingingHint": "Tłumi jasne i ciemne obwódki, które ostre skalery rysują wokół krawędzi",
   "chromaScaler": "Skaler chrominancji",
   "chromaScalerHint": "Filtr powiększający informację o kolorze, którą większość filmów zapisuje w niższej rozdzielczości niż obraz",
+  "scalerHeavy": "wymagający, tylko szybkie GPU",
   "downscaler": "Pomniejszanie",
   "downscalerHint": "Filtr pomniejszający obraz, gdy film jest większy niż twój ekran",
   "sigmoidUpscaling": "Skalowanie sigmoidalne",

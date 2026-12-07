@@ -1334,6 +1334,7 @@
   "antiRingingHint": "Suppresses the light and dark halos sharp scalers draw around edges",
   "chromaScaler": "Chroma scaler",
   "chromaScalerHint": "The filter that enlarges the colour detail, which most videos store at a lower resolution than the picture",
+  "scalerHeavy": "heavy, fast GPUs only",
   "downscaler": "Downscaler",
   "downscalerHint": "The filter that shrinks the picture when the video is bigger than your screen",
   "sigmoidUpscaling": "Sigmoid upscaling",
