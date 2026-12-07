@@ -54,6 +54,17 @@ abstract final class NativeWindow {
     return fs;
   }
 
+  static Future<void> fitToWorkArea() async {
+    if (!Host.isWindows) return;
+    try {
+      if (await _channel.invokeMethod<bool>('fitToWorkArea') ?? false) {
+        debugPrint('[window] the window was larger than the screen: resized to fit');
+      }
+    } catch (e) {
+      debugPrint('[window] fitToWorkArea: $e');
+    }
+  }
+
   static Future<void> setFullScreen(bool fullscreen) async {
     if (!Host.isDesktop) return;
     await _channel.invokeMethod('setFullScreen', fullscreen);

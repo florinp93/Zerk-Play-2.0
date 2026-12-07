@@ -44,6 +44,7 @@ Future<void> main(List<String> args) async {
   final services = await AppServices.create();
   await PlayerSettings.load();
   if (Host.isWindows) await WindowPlacement.restore(services.settings.monitor);
+  if (Host.isWindows) await NativeWindow.fitToWorkArea();
   if (Host.isDesktop && services.settings.startFullScreen) {
     debugPrint('[app] starting in full screen');
     await NativeWindow.setFullScreen(true);
@@ -73,11 +74,12 @@ Future<void> _initWindow() async {
     const WindowOptions(
       title: 'Zerk Play',
       size: Size(1600, 900),
-      minimumSize: Size(960, 540),
+      minimumSize: Size(640, 360),
       center: true,
       backgroundColor: Zc.background,
     ),
     () async {
+      await NativeWindow.fitToWorkArea();
       await windowManager.show();
       await windowManager.focus();
     },

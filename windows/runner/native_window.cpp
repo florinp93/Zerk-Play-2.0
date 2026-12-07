@@ -134,6 +134,8 @@ NativeWindow::NativeWindow(HWND window, flutter::BinaryMessenger* messenger) : w
       }));
     } else if (method == "setHdr" && arg) {
       result->Success(flutter::EncodableValue(SetHdr(*arg)));
+    } else if (method == "fitToWorkArea") {
+      result->Success(flutter::EncodableValue(FitToWorkArea()));
     } else if (method == "monitors") {
       result->Success(flutter::EncodableValue(ListMonitors()));
     } else if (const auto* device = std::get_if<std::string>(call.arguments()); method == "moveToMonitor" && device) {
@@ -168,6 +170,7 @@ void NativeWindow::SetFullScreen(bool fullscreen) {
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
   }
   fullscreen_ = fullscreen;
+  if (!fullscreen) FitToWorkArea();
   if (GetForegroundWindow() == window_) SetFocus(window_);
 }
 
@@ -195,6 +198,30 @@ flutter::EncodableList NativeWindow::ListMonitors() const {
     }));
   }
   return list;
+}
+
+bool NativeWindow::FitToWorkArea() {
+  if (fullscreen_ || IsZoomed(window_) || IsIconic(window_)) return false;
+  MONITORINFO mi = {sizeof(mi)};
+  if (!GetMonitorInfo(MonitorFromWindow(window_, MONITOR_DEFAULTTONEAREST), &mi)) return false;
+  RECT rc = {};
+  GetWindowRect(window_, &rc);
+  const RECT& work = mi.rcWork;
+  const LONG slack = 16;
+  if (rc.left >= work.left - slack && rc.top >= work.top && rc.right <= work.right + slack &&
+      rc.bottom <= work.bottom + slack) {
+    return false;
+  }
+  const LONG work_w = work.right - work.left, work_h = work.bottom - work.top;
+  LONG w = rc.right - rc.left, h = rc.bottom - rc.top;
+  if (w > work_w || h > work_h) {
+    const double scale = (std::min)(work_w * 0.9 / w, work_h * 0.9 / h);
+    w = static_cast<LONG>(w * scale);
+    h = static_cast<LONG>(h * scale);
+  }
+  SetWindowPos(window_, nullptr, work.left + (work_w - w) / 2, work.top + (work_h - h) / 2, w, h,
+               SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
+  return true;
 }
 
 bool NativeWindow::MoveToMonitor(const std::string& device) {

@@ -21,6 +21,7 @@ class NativeWindow {
   void SetFullScreen(bool fullscreen);
   flutter::EncodableList ListMonitors() const;
   bool MoveToMonitor(const std::string& device);
+  bool FitToWorkArea();
 
   struct HdrStatus {
     bool supported = false;
