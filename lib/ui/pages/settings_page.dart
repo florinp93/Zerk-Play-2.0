@@ -429,6 +429,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 'spline36': 'Spline36',
                 'lanczos': 'Lanczos',
                 'ewa_lanczos': 'EWA Lanczos',
+                'ewa_lanczossharp': 'EWA Lanczos Sharp',
+                'ewa_lanczos4sharpest': 'EWA Lanczos 4 Sharpest',
               },
               onChanged: (v) => _savePlayer(p.copyWith(chromaScaler: v)),
             ),

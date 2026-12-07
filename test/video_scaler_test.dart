@@ -129,11 +129,19 @@ void main() {
     expect(off['hwdec'], 'd3d11va');
   });
 
+  test('the sharpened EWA filters can be picked for chroma', () {
+    for (final f in ['ewa_lanczossharp', 'ewa_lanczos4sharpest']) {
+      final s = PlayerSettings.fromJson({'cscale': f});
+      expect(s.chromaScaler, f);
+      expect(buildMpvOptions(settings: s)['cscale'], f);
+      expect(buildMpvOptions(settings: s.copyWith(videoQuality: VideoQuality.high))['cscale'], f);
+    }
+  });
+
   test('chroma never inherits a sharpened luma scaler', () {
     expect(buildMpvOptions(settings: const PlayerSettings(videoQuality: VideoQuality.high))['cscale'], 'ewa_lanczos');
     expect(buildMpvOptions(settings: const PlayerSettings(videoQuality: VideoQuality.fast))['cscale'], 'bilinear');
-    expect(PlayerSettings.fromJson({'cscale': 'ewa_lanczossharp'}).chromaScaler, 'ewa_lanczos');
-    expect(PlayerSettings.fromJson({'cscale': 'ewa_lanczos4sharpest'}).chromaScaler, 'ewa_lanczos');
+    expect(PlayerSettings.fromJson({'cscale': 'ewa_hanning'}).chromaScaler, 'ewa_lanczos');
     expect(PlayerSettings.fromJson({'cscale': 'mitchell'}).chromaScaler, 'mitchell');
     expect(PlayerSettings.fromJson({'cscale': 'junk'}).chromaScaler, 'auto');
   });

@@ -510,7 +510,10 @@ final class PlayerSettings {
     );
   }
 
-  static const chromaScalers = ['auto', 'bilinear', 'mitchell', 'catmull_rom', 'spline36', 'lanczos', 'ewa_lanczos'];
+  static const chromaScalers = [
+    'auto', 'bilinear', 'mitchell', 'catmull_rom', 'spline36', 'lanczos', 'ewa_lanczos', 'ewa_lanczossharp',
+    'ewa_lanczos4sharpest',
+  ];
 
   PlayerSettings withQuality(VideoQuality quality) => copyWith(
         videoQuality: quality,
