@@ -143,10 +143,20 @@ Route<T> tvRoute<T>(Widget page, {String? name}) {
       color: Zc.background,
       child: Stack(children: [Positioned.fill(child: page), const _PointerBackButton()]),
     ),
-    transitionsBuilder: (context, animation, secondary, child) => FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-      child: child,
-    ),
+    transitionsBuilder: (context, animation, secondary, child) => Stack(fit: StackFit.passthrough, children: [
+      Positioned.fill(
+        child: IgnorePointer(
+          child: FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.45, curve: Curves.easeOut)),
+            child: const ColoredBox(color: Zc.background),
+          ),
+        ),
+      ),
+      FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: const Interval(0.4, 1, curve: Curves.easeInOut)),
+        child: child,
+      ),
+    ]),
   );
 }
 
