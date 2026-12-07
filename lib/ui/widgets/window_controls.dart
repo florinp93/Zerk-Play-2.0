@@ -55,8 +55,9 @@ class _WindowControlsState extends State<WindowControls> {
           child: ListenableBuilder(
             listenable: _listenable,
             builder: (context, _) {
-              final enabled = NativeWindow.fullScreen.value && InputMode.pointer.value && !playbackActiveNotifier.value;
+              final enabled = InputMode.pointer.value && !playbackActiveNotifier.value;
               if (!enabled) return const SizedBox.shrink();
+              final fullScreen = NativeWindow.fullScreen.value;
               final l10n = context.l10n;
               return MouseRegion(
                 hitTestBehavior: HitTestBehavior.translucent,
@@ -76,13 +77,20 @@ class _WindowControlsState extends State<WindowControls> {
                         child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            _CornerButton(
-                              icon: Icons.fullscreen_exit_rounded,
-                              label: l10n.exitFullScreen,
-                              onTap: () => unawaited(NativeWindow.setFullScreen(false)),
-                            ),
-                            const SizedBox(width: 14),
-                            _CornerButton(icon: Icons.close_rounded, label: l10n.closeApp, onTap: () => unawaited(exitApp())),
+                            if (fullScreen) ...[
+                              _CornerButton(
+                                icon: Icons.fullscreen_exit_rounded,
+                                label: l10n.exitFullScreen,
+                                onTap: () => unawaited(NativeWindow.setFullScreen(false)),
+                              ),
+                              const SizedBox(width: 14),
+                              _CornerButton(icon: Icons.close_rounded, label: l10n.closeApp, onTap: () => unawaited(exitApp())),
+                            ] else
+                              _CornerButton(
+                                icon: Icons.fullscreen_rounded,
+                                label: l10n.fullScreen,
+                                onTap: () => unawaited(NativeWindow.setFullScreen(true)),
+                              ),
                           ]),
                         ),
                       ),
