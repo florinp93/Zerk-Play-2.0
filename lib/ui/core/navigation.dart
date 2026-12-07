@@ -137,29 +137,16 @@ class BackKeys extends StatelessWidget {
 Route<T> tvRoute<T>(Widget page, {String? name}) {
   return PageRouteBuilder<T>(
     settings: RouteSettings(name: name),
-    transitionDuration: const Duration(milliseconds: 320),
-    reverseTransitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: const Duration(milliseconds: 300),
+    reverseTransitionDuration: const Duration(milliseconds: 260),
     pageBuilder: (_, _, _) => Material(
       color: Zc.background,
       child: Stack(children: [Positioned.fill(child: page), const _PointerBackButton()]),
     ),
-    transitionsBuilder: (context, animation, secondary, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Zm.curve, reverseCurve: Curves.easeIn);
-      return AnimatedBuilder(
-        animation: curved,
-        child: child,
-        builder: (context, child) {
-          final leaving = animation.status == AnimationStatus.reverse;
-          return Stack(fit: StackFit.passthrough, children: [
-            Opacity(opacity: leaving ? curved.value : 1, child: child),
-            if (!leaving && curved.value < 1)
-              Positioned.fill(
-                child: IgnorePointer(child: ColoredBox(color: Zc.background.withValues(alpha: 1 - curved.value))),
-              ),
-          ]);
-        },
-      );
-    },
+    transitionsBuilder: (context, animation, secondary, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+      child: child,
+    ),
   );
 }
 
