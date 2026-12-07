@@ -110,6 +110,7 @@ final class PlayerSettings {
     this.targetPeak = 0,
     this.webhookUrl = '',
     this.mpvConfOnly = false,
+    this.useMpvConf = true,
   });
 
   final String preferredAudioLanguage;
@@ -211,6 +212,10 @@ final class PlayerSettings {
 
   final bool mpvConfOnly;
 
+  final bool useMpvConf;
+
+  bool get confOnly => useMpvConf && mpvConfOnly;
+
   String get mpvSpdif => [
         if (passthrough.contains(PassthroughCodec.ac3)) 'ac3',
         if (passthrough.contains(PassthroughCodec.eac3)) 'eac3',
@@ -283,6 +288,7 @@ final class PlayerSettings {
     int? targetPeak,
     String? webhookUrl,
     bool? mpvConfOnly,
+    bool? useMpvConf,
   }) {
     return PlayerSettings(
       preferredAudioLanguage: preferredAudioLanguage ?? this.preferredAudioLanguage,
@@ -348,6 +354,7 @@ final class PlayerSettings {
       targetPeak: targetPeak ?? this.targetPeak,
       webhookUrl: webhookUrl ?? this.webhookUrl,
       mpvConfOnly: mpvConfOnly ?? this.mpvConfOnly,
+      useMpvConf: useMpvConf ?? this.useMpvConf,
     );
   }
 
@@ -415,6 +422,7 @@ final class PlayerSettings {
         'targetPeak': targetPeak,
         'webhook': webhookUrl,
         'mpvConfOnly': mpvConfOnly,
+        'useMpvConf': useMpvConf,
       };
 
   factory PlayerSettings.fromJson(Map<String, dynamic> j) {
@@ -498,6 +506,7 @@ final class PlayerSettings {
       targetPeak: pick('targetPeak', d.targetPeak),
       webhookUrl: pick('webhook', d.webhookUrl),
       mpvConfOnly: pick('mpvConfOnly', d.mpvConfOnly),
+      useMpvConf: pick('useMpvConf', d.useMpvConf),
     );
   }
 

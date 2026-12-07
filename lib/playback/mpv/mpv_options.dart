@@ -11,16 +11,14 @@ Map<String, String> buildMpvOptions({
   String? osdFontsDir,
   String? userConfigDir,
 }) {
-  final downmix = settings.stereoDownmix;
-  final spdif = downmix ? '' : settings.mpvSpdif;
-  final bitstream = spdif.isNotEmpty;
-  final own = !settings.mpvConfOnly || userConfigDir == null;
+  final confDir = settings.useMpvConf ? userConfigDir : null;
+  final own = !settings.mpvConfOnly || confDir == null;
   final linux = Host.isLinux;
   return {
     if (wid != null) 'wid': '$wid',
     'log-file': ?logFile,
     'osd-fonts-dir': ?osdFontsDir,
-    if (userConfigDir != null) ...{'config': 'yes', 'config-dir': userConfigDir} else 'config': 'no',
+    if (confDir != null) ...{'config': 'yes', 'config-dir': confDir} else 'config': 'no',
     'load-scripts': 'no',
     'osc': 'no',
     'ytdl': 'no',
@@ -28,7 +26,7 @@ Map<String, String> buildMpvOptions({
     'load-select': 'no',
     'load-positioning': 'no',
     'load-commands': 'no',
-    'load-auto-profiles': userConfigDir != null ? 'yes' : 'no',
+    'load-auto-profiles': confDir != null ? 'yes' : 'no',
     'load-stats-overlay': 'yes',
     'input-default-bindings': 'no',
     'input-builtin-bindings': 'no',
@@ -60,11 +58,7 @@ Map<String, String> buildMpvOptions({
     'user-agent': 'ZerkPlay/2.0 (${linux ? 'Linux' : 'Windows'}; libmpv)',
     'tls-verify': acceptInvalidCertificates ? 'no' : 'yes',
 
-    'audio-spdif': spdif,
-    if (bitstream) ...{'audio-stream-silence': 'yes', 'audio-buffer': '0.5'},
-    if (!linux) 'audio-exclusive': settings.audioExclusive ? 'yes' : 'no',
-    'audio-channels': downmix ? 'stereo' : 'auto',
-    if (downmix) 'af': '@${DialogueDownmix.mpvLabel}:${DialogueDownmix.mpvFilter}',
+    if (own) ...audioOptions(settings, linux: linux),
     'audio-pitch-correction': 'yes',
     'volume': settings.volume.round().toString(),
     'volume-max': '150',
@@ -77,13 +71,26 @@ Map<String, String> buildMpvOptions({
   };
 }
 
+Map<String, String> audioOptions(PlayerSettings settings, {required bool linux}) {
+  final downmix = settings.stereoDownmix;
+  final spdif = downmix ? '' : settings.mpvSpdif;
+  return {
+    'audio-spdif': spdif,
+    if (spdif.isNotEmpty) ...{'audio-stream-silence': 'yes', 'audio-buffer': '0.5'},
+    if (!linux) 'audio-exclusive': settings.audioExclusive ? 'yes' : 'no',
+    'audio-channels': downmix ? 'stereo' : 'auto',
+    if (downmix) 'af': '@${DialogueDownmix.mpvLabel}:${DialogueDownmix.mpvFilter}',
+  };
+}
+
 Map<String, String> pictureOptions(PlayerSettings settings, {required bool linux}) {
   final bitstream = !settings.stereoDownmix && settings.mpvSpdif.isNotEmpty;
   final cpuDeinterlace = usesCpuDeinterlacer(settings);
+  final gpuDeinterlace = usesD3d11Deinterlacer(settings, linux: linux);
   final hwdec = platformHwdec(settings.hwdec, linux: linux);
   return {
     if (!linux) 'vo': settings.videoOutput,
-    'hwdec': cpuDeinterlace ? copyBackHwdec(hwdec) : hwdec,
+    'hwdec': cpuDeinterlace ? copyBackHwdec(hwdec) : (gpuDeinterlace ? 'd3d11va' : hwdec),
     'video-sync': !settings.smoothMotion ? 'audio' : (bitstream ? 'display-vdrop' : 'display-resample'),
     'interpolation': settings.smoothMotion ? 'yes' : 'no',
     'tscale': settings.interpolationFilter,
@@ -98,8 +105,8 @@ Map<String, String> pictureOptions(PlayerSettings settings, {required bool linux
     if (settings.downscaler != 'auto') 'dscale': settings.downscaler,
     'scale-antiring': settings.antiRinging ? '0.6' : '0',
     'sigmoid-upscaling': settings.sigmoidUpscaling ? 'yes' : 'no',
-    'deinterlace': cpuDeinterlace ? 'no' : settings.deinterlace,
-    if (cpuDeinterlace) 'vf': deinterlaceFilter(settings.deinterlacer, settings.deinterlace),
+    'deinterlace': cpuDeinterlace || gpuDeinterlace ? 'no' : settings.deinterlace,
+    if (cpuDeinterlace || gpuDeinterlace) 'vf': deinterlaceFilter(settings.deinterlacer, settings.deinterlace),
     'deband': settings.deband ? 'yes' : 'no',
     'tone-mapping': settings.toneMapping,
     if (settings.hdrComputePeak != 'auto') 'hdr-compute-peak': settings.hdrComputePeak,
@@ -119,6 +126,15 @@ bool hdrPeakDetection(PlayerSettings s) =>
 bool usesCpuDeinterlacer(PlayerSettings s) =>
     s.deinterlace != 'no' && (s.deinterlacer == 'bwdif' || s.deinterlacer == 'yadif');
 
+bool usesD3d11Deinterlacer(PlayerSettings s, {required bool linux}) =>
+    !linux && s.deinterlace != 'no' && s.deinterlacer == 'd3d11vpp';
+
+String? osdDeinterlacer(PlayerSettings s, {required bool linux, bool confOnly = false}) {
+  if (confOnly) return null;
+  if (usesCpuDeinterlacer(s)) return s.deinterlacer;
+  return usesD3d11Deinterlacer(s, linux: linux) ? 'd3d11vpp' : null;
+}
+
 String platformHwdec(String hwdec, {required bool linux}) => switch (hwdec) {
       _ when linux && hwdec.startsWith('d3d11') => 'auto-safe',
       'nvdec' when !linux => 'nvdec-copy',
@@ -133,5 +149,6 @@ String copyBackHwdec(String hwdec) => switch (hwdec) {
       _ => '$hwdec-copy',
     };
 
-String deinterlaceFilter(String filter, String mode) =>
-    '@zdeint:lavfi-$filter=mode=send_field:deint=${mode == 'yes' ? 'all' : 'interlaced'}';
+String deinterlaceFilter(String filter, String mode) => filter == 'd3d11vpp'
+    ? '@zdeint:d3d11vpp=deint=yes:interlaced-only=${mode == 'yes' ? 'no' : 'yes'}'
+    : '@zdeint:lavfi-$filter=mode=send_field:deint=${mode == 'yes' ? 'all' : 'interlaced'}';

@@ -321,7 +321,9 @@ local function set_deinterlace(mode)
   if not f then return mp.set_property("deinterlace", mode) end
   S.deint_mode = mode
   mp.commandv("vf", "remove", "@zdeint")
-  if mode ~= "no" then
+  if mode ~= "no" and f == "d3d11vpp" then
+    mp.commandv("vf", "add", "@zdeint:d3d11vpp=deint=yes:interlaced-only=" .. (mode == "yes" and "no" or "yes"))
+  elseif mode ~= "no" then
     mp.commandv("vf", "add", "@zdeint:lavfi-" .. f .. "=mode=send_field:deint=" .. (mode == "yes" and "all" or "interlaced"))
   end
 end
@@ -329,6 +331,7 @@ end
 local function deinterlace_info()
   local mode = deinterlace_mode()
   if mode == "no" then return tr("off") end
+  if S.deint_filter == "d3d11vpp" then return "D3D11 video processor  ·  GPU  ·  " .. deinterlace_label(mode) end
   if S.deint_filter then return string.upper(S.deint_filter) .. "  ·  CPU  ·  " .. deinterlace_label(mode) end
   if not prop("deinterlace-active", false) then return tr("deinterlace_idle") end
   local hw = prop("hwdec-current", "")
@@ -1860,7 +1863,7 @@ end)
 
 mp.register_script_message("deinterlacer", function(raw)
   local c = json(raw) or {}
-  S.deint_filter = (c.filter == "bwdif" or c.filter == "yadif") and c.filter or nil
+  S.deint_filter = (c.filter == "bwdif" or c.filter == "yadif" or c.filter == "d3d11vpp") and c.filter or nil
   S.deint_mode = c.mode or "auto"
 end)
 

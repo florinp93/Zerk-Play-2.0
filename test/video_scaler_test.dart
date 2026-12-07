@@ -182,4 +182,38 @@ void main() {
     expect(o['tscale'], 'mitchell');
     expect(o['interpolation-threshold'], '-1.0');
   });
+
+  test('turning mpv.conf off ignores the file and keeps the app settings', () {
+    const s = PlayerSettings(useMpvConf: false, mpvConfOnly: true, deinterlace: 'yes', stereoDownmix: true);
+    final o = buildMpvOptions(settings: s, userConfigDir: 'C:/conf');
+    expect((o['config'], o['config-dir'], o['load-auto-profiles']), ('no', null, 'no'));
+    expect((o['deinterlace'], o['audio-channels']), ('yes', 'stereo'));
+    expect(PlayerSettings.fromJson({}).useMpvConf, isTrue);
+    expect(PlayerSettings.fromJson(s.toJson()).useMpvConf, isFalse);
+  });
+
+  test('mpv.conf only mode leaves the audio options to the file', () {
+    const s = PlayerSettings(mpvConfOnly: true, stereoDownmix: true, audioExclusive: true);
+    final o = buildMpvOptions(settings: s, userConfigDir: 'C:/conf');
+    for (final k in ['audio-spdif', 'audio-exclusive', 'audio-channels', 'af', 'audio-stream-silence']) {
+      expect(o.containsKey(k), isFalse, reason: k);
+    }
+    expect(o['volume'], isNotNull);
+    expect(buildMpvOptions(settings: s)['audio-channels'], 'stereo');
+  });
+
+  test('the D3D11 deinterlacer keeps direct D3D11 decoding on Windows', () {
+    const s = PlayerSettings(deinterlacer: 'd3d11vpp', deinterlace: 'auto', hwdec: 'nvdec');
+    final o = pictureOptions(s, linux: false);
+    expect((o['hwdec'], o['deinterlace'], o['vf']),
+        ('d3d11va', 'no', '@zdeint:d3d11vpp=deint=yes:interlaced-only=yes'));
+    expect(pictureOptions(s.copyWith(deinterlace: 'yes'), linux: false)['vf'],
+        '@zdeint:d3d11vpp=deint=yes:interlaced-only=no');
+    expect(osdDeinterlacer(s, linux: false), 'd3d11vpp');
+    expect(osdDeinterlacer(s, linux: false, confOnly: true), isNull);
+    final linux = pictureOptions(s, linux: true);
+    expect((linux['vf'], linux['deinterlace']), (null, 'auto'));
+    expect(osdDeinterlacer(s, linux: true), isNull);
+    expect(pictureOptions(s.copyWith(deinterlace: 'no'), linux: false)['hwdec'], 'nvdec-copy');
+  });
 }

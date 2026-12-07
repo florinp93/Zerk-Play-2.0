@@ -60,6 +60,7 @@ final class MpvBackend implements PlayerBackend {
   bool _videoShown = false;
 
   bool _framed = false;
+  bool _confOnly = false;
 
   @override
   ValueListenable<PlayerState> get state => _state;
@@ -82,7 +83,8 @@ final class MpvBackend implements PlayerBackend {
     SteadyFrames.pause();
     final wid = Host.isLinux ? null : await VideoHost.create();
     final logFile = _settings.detailedLog ? AppLog.sidePath('mpv') : null;
-    final userConfigDir = await _userConfigDir();
+    final userConfigDir = _settings.useMpvConf ? await _userConfigDir() : null;
+    _confOnly = userConfigDir != null && _settings.mpvConfOnly;
     final options = buildMpvOptions(
       userConfigDir: userConfigDir,
       wid: wid,
@@ -96,9 +98,10 @@ final class MpvBackend implements PlayerBackend {
     _mpv = MpvPlayer.create(options: options, logLevel: _settings.detailedLog ? 'info' : 'warn');
     if (userConfigDir != null) {
       debugPrint('[mpv] loaded the user mpv.conf from $userConfigDir');
-      for (final k in const ['keep-open', 'idle', 'osc', 'osd-level', 'osd-bar', 'osd-on-seek']) {
+      for (final k in _appOwned) {
         _mpv.setProperty(k, options[k]!);
       }
+      _mpv.setProperty('log-file', options['log-file'] ?? '');
     }
     if (Host.isLinux) await VideoHost.attach(_mpv.address);
     _sub = _mpv.events.listen(_onEvent);
@@ -117,13 +120,16 @@ final class MpvBackend implements PlayerBackend {
       debugPrint('[mpv] the OSD script did not report ready within 3 s: the player UI will be missing');
     });
     osd('strings', _osdStrings(l10n));
-    osd('downmix', {
+    osd('downmix', _confOnly ? null : {
       'on': _settings.stereoDownmix,
       'label': DialogueDownmix.mpvLabel,
       'af': DialogueDownmix.mpvFilter,
       'spdif': _settings.mpvSpdif,
     });
-    osd('deinterlacer', {'filter': _settings.deinterlacer, 'mode': _settings.deinterlace});
+    osd('deinterlacer', {
+      'filter': osdDeinterlacer(_settings, linux: Host.isLinux, confOnly: _confOnly),
+      'mode': _settings.deinterlace,
+    });
   }
 
   static Map<String, String> _osdStrings(L10n l) => {
@@ -601,6 +607,11 @@ final class MpvBackend implements PlayerBackend {
     _mpv.setProperty('user-data/zerk/fullscreen', fs ? 'yes' : 'no');
     await VideoHost.focus();
   }
+
+  static const _appOwned = [
+    'keep-open', 'idle', 'osc', 'osd-level', 'osd-bar', 'osd-on-seek', 'msg-level',
+    'input-vo-keyboard', 'input-cursor', 'cursor-autohide', 'sub-auto', 'audio-file-auto',
+  ];
 
   static Future<String?> _userConfigDir() async {
     try {
