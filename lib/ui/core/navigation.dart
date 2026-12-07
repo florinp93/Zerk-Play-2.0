@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
+import '../shell/shell.dart';
 import '../theme/tokens.dart';
 import '../widgets/exit_app.dart';
 import 'input_mode.dart';
@@ -165,24 +167,24 @@ Route<T> tvRoute<T>(Widget page, {String? name}) {
   );
 }
 
-class _PointerBackButton extends StatefulWidget {
+class _PointerBackButton extends StatelessWidget {
   const _PointerBackButton();
 
-  @override
-  State<_PointerBackButton> createState() => _PointerBackButtonState();
-}
-
-class _PointerBackButtonState extends State<_PointerBackButton> {
-  bool _hover = false;
-
-  void _back() {
+  void _back(BuildContext context) {
     final focus = FocusManager.instance.primaryFocus?.context;
     final ctx = focus != null && focus.mounted ? focus : context;
     Actions.maybeInvoke(ctx, const BackIntent());
   }
 
+  void _home(BuildContext context) {
+    UiSounds.play(UiSound.back);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    Shell.goHome();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Positioned(
       left: 28,
       top: 28,
@@ -193,24 +195,57 @@ class _PointerBackButtonState extends State<_PointerBackButton> {
           child: AnimatedOpacity(
             opacity: pointer ? 1 : 0,
             duration: Zm.fast,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              onEnter: (_) => setState(() => _hover = true),
-              onExit: (_) => setState(() => _hover = false),
-              child: GestureDetector(
-                onTap: _back,
-                child: AnimatedContainer(
-                  duration: Zm.fast,
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _hover ? Colors.white : Zc.background.withValues(alpha: 0.7),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 2),
-                  ),
-                  child: Icon(Icons.arrow_back_rounded, size: 32, color: _hover ? Zc.background : Colors.white),
-                ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              _CircleButton(icon: Icons.arrow_back_rounded, label: l10n.back, onTap: () => _back(context)),
+              if (Shell.active) ...[
+                const SizedBox(width: 14),
+                _CircleButton(icon: Icons.home_rounded, label: l10n.home, onTap: () => _home(context)),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleButton extends StatefulWidget {
+  const _CircleButton({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_CircleButton> createState() => _CircleButtonState();
+}
+
+class _CircleButtonState extends State<_CircleButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: Tooltip(
+        message: widget.label,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: Zm.fast,
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _hover ? Colors.white : Zc.background.withValues(alpha: 0.7),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 2),
               ),
+              child: Icon(widget.icon, size: 32, color: _hover ? Zc.background : Colors.white),
             ),
           ),
         ),

@@ -96,6 +96,11 @@ class Shell extends StatefulWidget {
 
   static void Function(ShellTab tab)? _go;
 
+  static bool get active => _go != null;
+
+  @visibleForTesting
+  static set debugGo(void Function(ShellTab tab)? go) => _go = go;
+
   static void goHome() => go(ShellTab.home);
 
   static void go(ShellTab tab) => _go?.call(tab);
