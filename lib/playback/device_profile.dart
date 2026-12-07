@@ -48,7 +48,7 @@ Map<String, Object?> buildDesktopDeviceProfile({int maxBitrate = 0}) {
 const _textSubtitleFormats = ['srt', 'subrip', 'ass', 'ssa', 'vtt', 'webvtt', 'sub', 'smi', 'ttml'];
 const _allSubtitleFormats = [
   ..._textSubtitleFormats,
-  'pgs', 'pgssub', 'dvdsub', 'vobsub', 'dvbsub', 'mov_text',
+  'pgs', 'pgssub', 'dvdsub', 'vobsub', 'dvbsub', 'mov_text', 'dvb_teletext', 'teletext',
 ];
 
 Map<String, Object?> buildAndroidDeviceProfile(Map<String, Object?>? caps,

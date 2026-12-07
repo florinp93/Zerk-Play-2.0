@@ -21,6 +21,7 @@ import 'subtitle_style.dart';
 import 'sync/together_sync.dart';
 import 'sync/watch_together.dart';
 import 'track_labels.dart';
+import 'track_memory.dart';
 import 'track_policy.dart';
 import 'transcode_quality.dart';
 import 'trickplay.dart';
@@ -113,6 +114,7 @@ final class PlaybackSession {
   final PlayerBackend _player;
   final _done = Completer<PlaybackEndReason>();
   final _sticky = StickyLanguages();
+  String? _stickyKey;
   StreamSubscription<PlayerEvent>? _eventsSub;
   Timer? _progressTimer;
   int _ticks = 0;
@@ -247,6 +249,7 @@ final class PlaybackSession {
           'chosen ${source.id} ${source.container} ${source.bitrate ?? '?'} b/s, direct play ${source.supportsDirectPlay}, '
           'direct stream ${source.supportsDirectStream}, transcode url ${source.transcodingUrl != null}, '
           'remote ${source.isRemote}, start $start, transcode $transcode${quality > 0 ? ' at ${mbpsLabel(quality)}' : ''}');
+      await _recallTracks(item);
       final policy = TrackPolicy.choose(source, _settings, sticky: _sticky);
       final audioIndex = request.audioIndex ?? policy.audioIndex;
       final subtitleIndex = switch (request.subtitleIndex) {
@@ -391,6 +394,7 @@ final class PlaybackSession {
     if (cur == null || index == cur.audioIndex) return;
     final stream = cur.source.streamByIndex(index);
     _sticky.audio = stream?.language;
+    _rememberTracks();
 
     final track = cur.stream.tracksMatchSource ? _trackFor(cur, 'audio', index) : null;
     if (track != null) {
@@ -417,6 +421,14 @@ final class PlaybackSession {
       _sticky.subtitle = stream?.language;
       _sticky.subtitleForced = stream?.isForced ?? false;
     }
+    _rememberTracks();
+    final burned = cur.stream.method == PlayMethod.transcode &&
+        cur.source.streamByIndex(cur.subtitleIndex ?? -1)?.deliveryMethod == SubtitleDeliveryMethod.encode;
+    if (burned && target != cur.subtitleIndex) {
+      debugPrint('[session] subtitle ${cur.subtitleIndex} is burned in by the server: asking again for $target');
+      await _renegotiate(audioIndex: cur.audioIndex, subtitleIndex: target);
+      return;
+    }
     final ok = await _applySubtitle(cur, target);
     if (!ok) {
       await _renegotiate(audioIndex: cur.audioIndex, subtitleIndex: target);
@@ -425,6 +437,24 @@ final class PlaybackSession {
     cur.subtitleIndex = target;
     _sendTracks();
     unawaited(_report(_api.reportProgress, eventName: 'SubtitleTrackChange'));
+  }
+
+  Future<void> _recallTracks(EmbyItem item) async {
+    final key = item.seriesId ?? item.id;
+    if (key == _stickyKey) return;
+    _stickyKey = key;
+    final saved = await TrackMemory.load(key);
+    if (saved == null) return;
+    _sticky
+      ..audio = saved.audio
+      ..subtitle = saved.subtitle
+      ..subtitleForced = saved.subtitleForced
+      ..subtitlesOff = saved.subtitlesOff;
+  }
+
+  void _rememberTracks() {
+    final key = _stickyKey;
+    if (key != null) unawaited(TrackMemory.save(key, _sticky));
   }
 
   Future<bool> _applySubtitle(_Current cur, int? index, {bool initial = false}) async {
