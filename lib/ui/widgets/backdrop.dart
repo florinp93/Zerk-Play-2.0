@@ -245,7 +245,7 @@ class _DriftState extends State<_Drift> {
       builder: (context, progress, child) {
         final t = Curves.easeInOut.transform(progress);
         return Transform.scale(
-          scale: 1.04 + 0.08 * t,
+          scale: 1 + 0.08 * t,
           alignment: Alignment(0.6 - 1.2 * t, -0.3),
           child: child,
         );
