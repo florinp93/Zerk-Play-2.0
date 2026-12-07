@@ -23,10 +23,10 @@ import '../widgets/scroll_arrows.dart';
 import 'hero.dart';
 import 'routes.dart';
 
-const double pageLeft = 120;
+const double pageLeft = contentLeft;
 
 class TitleBlock extends StatelessWidget {
-  const TitleBlock({super.key, required this.item, this.logo, this.source, this.extraMeta = const [], this.logoHeight = 150});
+  const TitleBlock({super.key, required this.item, this.logo, this.source, this.extraMeta = const [], this.logoHeight = 130});
 
   final EmbyItem item;
   final Uri? logo;
@@ -40,11 +40,14 @@ class TitleBlock extends StatelessWidget {
     final v = source == null ? null : VersionInfo(source!);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       if (logo != null)
-        SizedBox(
-          height: logoHeight,
-          width: 600,
-          child: NetImage(url: logo, width: 600, fit: BoxFit.contain, alignment: Alignment.bottomLeft,
-              fallback: Text(title, style: Zt.display)),
+        Hero(
+          tag: LogoHeroTag(logo!),
+          child: SizedBox(
+            height: logoHeight,
+            width: 520,
+            child: NetImage(url: logo, width: 520, fit: BoxFit.contain, alignment: Alignment.bottomLeft,
+                fallback: Text(title, style: Zt.display)),
+          ),
         )
       else
         Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Zt.display),

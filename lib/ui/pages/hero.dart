@@ -13,6 +13,19 @@ import '../widgets/common.dart';
 import '../widgets/net_image.dart';
 
 @immutable
+class LogoHeroTag {
+  const LogoHeroTag(this.url);
+
+  final Uri url;
+
+  @override
+  bool operator ==(Object other) => other is LogoHeroTag && other.url == url;
+
+  @override
+  int get hashCode => url.hashCode;
+}
+
+@immutable
 class HeroInfo {
   const HeroInfo({
     required this.key,
@@ -132,15 +145,18 @@ class HeroPanel extends StatelessWidget {
                   SizedBox(height: quarter ? 10 : 16),
                 ],
                 if (i.logo != null)
-                  SizedBox(
-                    height: logoHeight,
-                    width: logoWidth,
-                    child: NetImage(
-                      url: i.logo,
+                  Hero(
+                    tag: LogoHeroTag(i.logo!),
+                    child: SizedBox(
+                      height: logoHeight,
                       width: logoWidth,
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomLeft,
-                      fallback: title,
+                      child: NetImage(
+                        url: i.logo,
+                        width: logoWidth,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomLeft,
+                        fallback: title,
+                      ),
                     ),
                   )
                 else
