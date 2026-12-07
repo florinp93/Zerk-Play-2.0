@@ -145,13 +145,9 @@ Route<T> tvRoute<T>(Widget page, {String? name}) {
     ),
     transitionsBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(parent: animation, curve: Zm.curve, reverseCurve: Curves.easeIn);
-      final slide = SlideTransition(
-        position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
-        child: child,
-      );
       return AnimatedBuilder(
         animation: curved,
-        child: slide,
+        child: child,
         builder: (context, child) {
           final leaving = animation.status == AnimationStatus.reverse;
           return Stack(fit: StackFit.passthrough, children: [
