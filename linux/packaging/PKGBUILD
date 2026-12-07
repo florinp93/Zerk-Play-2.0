@@ -10,7 +10,7 @@ depends=('mpv' 'gtk3' 'libepoxy' 'noto-fonts')
 provides=('zerk-play')
 conflicts=('zerk-play')
 source=("ZerkPlay-Public-Linux-x64-${_tag}.tar.gz::${url}/releases/download/${_tag}/ZerkPlay-Public-Linux-x64.tar.gz")
-sha256sums=('d41c66ccbe442cfa22c94149ddf22e874676ab2573c9c6ac3527e1975fc329a8')
+sha256sums=('a846cd1fe6b8c2422dd88909e54ec2acd83b9f1a6802c3efbd5f34acbfc3cc21')
 
 package() {
   install -d "$pkgdir/opt/zerk-play" "$pkgdir/usr/bin"
