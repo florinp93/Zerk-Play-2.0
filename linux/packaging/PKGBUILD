@@ -1,6 +1,6 @@
 pkgname=zerk-play-bin
-_tag=v2-beta.21
-pkgver=2.beta.21
+_tag=v2-beta.22
+pkgver=2.beta.22
 pkgrel=1
 pkgdesc='Emby and Jellyfin client with Seerr requests'
 arch=('x86_64')
