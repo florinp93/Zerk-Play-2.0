@@ -71,6 +71,17 @@ abstract final class NativeWindow {
     fullScreen.value = fullscreen;
   }
 
+  static Future<List<String>> gpus() async {
+    if (!Host.isWindows) return const [];
+    try {
+      final gpus = (await _channel.invokeListMethod<Object?>('gpus') ?? const []).whereType<String>().toList();
+      debugPrint('[window] graphics cards: ${gpus.join(' | ')}');
+      return gpus;
+    } on PlatformException {
+      return const [];
+    }
+  }
+
   static Future<List<MonitorInfo>> monitors() async {
     if (!Host.isWindows) return const [];
     try {

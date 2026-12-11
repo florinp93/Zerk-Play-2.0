@@ -71,6 +71,8 @@ enum ReduceEffects { auto, on, off }
 enum ContinueWatchingAction { details, play }
 
 enum CollectionsView {
+  cinematic,
+
   covers,
 
   wide,
@@ -83,6 +85,10 @@ enum LauncherEpisodeArt {
 }
 
 enum TechInfoPlacement { bottom, underButtons }
+
+enum RatingSource { community, imdb, tmdb, tomatoes, popcorn, metacritic }
+
+const defaultRatingSources = [RatingSource.community, RatingSource.tomatoes, RatingSource.popcorn];
 
 enum ClockStyle { auto, h12, h24 }
 
@@ -126,7 +132,7 @@ final class AppSettings {
     this.rowScrolling = RowScrolling.anchored,
     this.coverTitles = true,
     this.coverYears = true,
-    this.collectionsView = CollectionsView.covers,
+    this.collectionsView = CollectionsView.cinematic,
     this.reduceEffects = ReduceEffects.auto,
     this.collectionsSource = CollectionsSource.both,
     this.continueWatchingAction = ContinueWatchingAction.details,
@@ -139,6 +145,7 @@ final class AppSettings {
     this.hiddenLibraries = const {},
     this.libraryPicks = const {},
     this.newestFirstSeries = const [],
+    this.ratingSources = defaultRatingSources,
   });
 
   final String seerrUrl;
@@ -212,6 +219,15 @@ final class AppSettings {
   final Map<String, String> libraryPicks;
 
   final List<String> newestFirstSeries;
+
+  final List<RatingSource> ratingSources;
+
+  bool showsRating(RatingSource source) => ratingSources.contains(source);
+
+  AppSettings withRating(RatingSource source, bool on) => copyWith(ratingSources: [
+        for (final s in RatingSource.values)
+          if (s == source ? on : ratingSources.contains(s)) s,
+      ]);
 
   bool newestFirst(String seriesId) => newestFirstSeries.contains(seriesId);
 
@@ -305,6 +321,7 @@ final class AppSettings {
     Map<String, List<String>>? hiddenLibraries,
     Map<String, String>? libraryPicks,
     List<String>? newestFirstSeries,
+    List<RatingSource>? ratingSources,
   }) =>
       AppSettings(
         seerrUrl: seerrUrl ?? this.seerrUrl,
@@ -354,6 +371,7 @@ final class AppSettings {
         hiddenLibraries: hiddenLibraries ?? this.hiddenLibraries,
         libraryPicks: libraryPicks ?? this.libraryPicks,
         newestFirstSeries: newestFirstSeries ?? this.newestFirstSeries,
+        ratingSources: ratingSources ?? this.ratingSources,
       );
 
   static Future<bool> exist() async => (await SharedPreferences.getInstance()).containsKey(_key);
@@ -412,7 +430,9 @@ final class AppSettings {
         rowScrolling: RowScrolling.values.asNameMap()[j['rowScrolling']] ?? RowScrolling.anchored,
         coverTitles: j['coverTitles'] as bool? ?? true,
         coverYears: j['coverYears'] as bool? ?? true,
-        collectionsView: CollectionsView.values.asNameMap()[j['collectionsView']] ?? CollectionsView.covers,
+        collectionsView: j['collectionsViewV'] != 2
+            ? CollectionsView.cinematic
+            : CollectionsView.values.asNameMap()[j['collectionsView']] ?? CollectionsView.cinematic,
         reduceEffects: ReduceEffects.values.asNameMap()[j['reduceEffects']] ?? ReduceEffects.auto,
         collectionsSource: CollectionsSource.values.asNameMap()[j['collectionsSource']] ?? CollectionsSource.both,
         continueWatchingAction:
@@ -438,6 +458,9 @@ final class AppSettings {
             if (value is String) '$key': value,
         },
         newestFirstSeries: [for (final id in (j['newestFirstSeries'] as List?) ?? const []) if (id is String) id],
+        ratingSources: j['ratingSources'] is List
+            ? [for (final n in j['ratingSources'] as List) ?RatingSource.values.asNameMap()[n]]
+            : defaultRatingSources,
       );
     } catch (_) {
       return AppSettings(cardTrailers: !Host.isAndroid);
@@ -493,12 +516,14 @@ final class AppSettings {
         },
         'cardTrailers': cardTrailers,
         'cardTrailersV': 2,
+        'collectionsViewV': 2,
         'textSize': textSize.name,
         'interfaceScale': interfaceScale,
         'homeRows': {for (final MapEntry(:key, :value) in homeRows.entries) key: value.toJson()},
         'hiddenLibraries': hiddenLibraries,
         'libraryPicks': libraryPicks,
         'newestFirstSeries': newestFirstSeries,
+        'ratingSources': [for (final s in ratingSources) s.name],
       }),
     );
   }

@@ -313,6 +313,8 @@ class LandscapeCard extends StatelessWidget {
     final catalog = AppServicesScope.read(context).catalog;
     final height = width * 9 / 16;
     final missing = item.isVirtual;
+    final bakedTitle = item.localizedBackdropPath == null && item.thumbImageTag != null;
+    final logo = (item.isSeries || item.isMovie) && !bakedTitle ? catalog.logo(item, width: (width * 1.2).round()) : null;
     return TvFocusable(
       autofocus: autofocus,
       focusNode: focusNode,
@@ -337,6 +339,25 @@ class LandscapeCard extends StatelessWidget {
                     fallback: TitleArt(title: item.seriesName ?? item.name, subtitle: item.episodeCode, icon: Icons.play_circle_outline),
                   ),
                 ),
+                if (logo != null) ...[
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomLeft,
+                        end: Alignment(0.2, -0.2),
+                        colors: [Color(0xB3000000), Color(0x00000000)],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    bottom: item.progress != null ? 18 : 14,
+                    width: width * 0.5,
+                    height: height * 0.3,
+                    child: NetImage(url: logo, fit: BoxFit.contain, alignment: Alignment.bottomLeft, fadeDuration: Zm.fast,
+                        fallback: const SizedBox.shrink()),
+                  ),
+                ],
                 _StatusBadge(item: item),
                 if (missing)
                   Center(child: Pill(item.premiereDate != null && item.premiereDate!.isAfter(DateTime.now()) ? context.l10n.upcoming : context.l10n.missing)),

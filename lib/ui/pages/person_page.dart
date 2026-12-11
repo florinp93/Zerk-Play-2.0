@@ -4,6 +4,7 @@ import '../../app/app_services.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
+import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
 import '../core/cover_text.dart';
 import '../widgets/cards.dart';
@@ -32,6 +33,36 @@ class _PersonPageState extends State<PersonPage> {
     return (results[0].items, results[1].items);
   }();
 
+  late final Future<_Bio?> _bio = _loadBio(AppServicesScope.read(context));
+
+  Future<_Bio?> _loadBio(AppServices s) async {
+    try {
+      final person = await s.catalog.item(widget.person.id);
+      var bio = _Bio(text: person.overview, born: _calendarDay(person.premiereDate), died: _calendarDay(person.endDate));
+      final tmdb = s.tmdb, id = person.tmdbId;
+      if (tmdb != null && id != null && (bio.text == null || bio.text!.isEmpty || bio.born == null)) {
+        var j = await tmdb.get('/person/$id', language: s.settings.tmdbLanguage);
+        if (j != null && (j['biography'] as String? ?? '').isEmpty && !s.settings.tmdbLanguage.startsWith('en')) {
+          final en = await tmdb.get('/person/$id', language: 'en-US');
+          if (en != null) j = {...j, 'biography': en['biography']};
+        }
+        if (j != null) {
+          final text = (j['biography'] as String?)?.trim();
+          bio = _Bio(
+            text: bio.text == null || bio.text!.isEmpty ? text : bio.text,
+            born: bio.born ?? DateTime.tryParse(j['birthday'] as String? ?? ''),
+            died: bio.died ?? DateTime.tryParse(j['deathday'] as String? ?? ''),
+            place: j['place_of_birth'] as String?,
+          );
+        }
+      }
+      return bio.isEmpty ? null : bio;
+    } catch (e) {
+      debugPrint('[person] ${widget.person.id}: $e');
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = AppServicesScope.of(context).catalog;
@@ -54,11 +85,36 @@ class _PersonPageState extends State<PersonPage> {
               ),
             ),
             const SizedBox(width: 40),
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.name, style: Zt.display),
-              const SizedBox(height: 8),
-              Text(context.l10n.inYourLibrary, style: Zt.meta),
-            ]),
+            Expanded(
+              child: FutureBuilder(
+                future: _bio,
+                builder: (context, snap) {
+                  final bio = snap.data;
+                  final l10n = context.l10n;
+                  final facts = [
+                    if (bio?.born != null) l10n.personBorn(formatDate(l10n, bio!.born!)),
+                    ?bio?.place,
+                    if (bio?.died != null) l10n.personDied(formatDate(l10n, bio!.died!)),
+                  ];
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(p.name, style: Zt.display),
+                    const SizedBox(height: 8),
+                    Text(facts.isEmpty ? l10n.inYourLibrary : facts.join('  ·  '), style: Zt.meta),
+                    if (bio?.text != null && bio!.text!.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 360),
+                        child: OverviewText(title: p.name, text: bio.text!, maxLines: 3),
+                      ),
+                      if (overviewIsLong(bio.text)) ...[
+                        const SizedBox(height: 18),
+                        FocusZone(debugLabel: 'bio', child: SynopsisButton(title: p.name, text: bio.text!)),
+                      ],
+                    ],
+                  ]);
+                },
+              ),
+            ),
           ]),
         ),
         FutureBuilder(
@@ -97,4 +153,21 @@ class _PersonPageState extends State<PersonPage> {
       ],
     );
   }
+}
+
+class _Bio {
+  const _Bio({this.text, this.born, this.died, this.place});
+
+  final String? text;
+  final DateTime? born;
+  final DateTime? died;
+  final String? place;
+
+  bool get isEmpty => (text == null || text!.isEmpty) && born == null && died == null && place == null;
+}
+
+DateTime? _calendarDay(DateTime? d) {
+  if (d == null) return null;
+  final noon = d.toUtc().add(const Duration(hours: 12));
+  return DateTime(noon.year, noon.month, noon.day);
 }

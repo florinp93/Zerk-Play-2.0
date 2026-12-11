@@ -6,11 +6,14 @@ import 'package:http/http.dart' as http;
 import '../core/log/logging_http_client.dart';
 
 final class TitleRatings {
-  const TitleRatings({this.critics, this.audience, this.certified = false});
+  const TitleRatings({this.critics, this.audience, this.certified = false, this.imdb, this.tmdb, this.metacritic});
 
   final int? critics;
   final int? audience;
   final bool certified;
+  final double? imdb;
+  final int? tmdb;
+  final int? metacritic;
 
   bool get fresh => (critics ?? 0) >= 60;
 }
@@ -33,20 +36,29 @@ final class MdbListApi {
   Future<TitleRatings?> ratings(int tmdbId, {required bool tv}) => _cache.putIfAbsent('$tv:$tmdbId', () async {
         try {
           final json = await _title(tmdbId, tv);
-          int? score(String source) {
+          num? value(String source) {
             for (final r in (json['ratings'] as List? ?? const []).whereType<Map>()) {
-              if (r['source'] == source) return (r['value'] as num?)?.round();
+              if (r['source'] == source) {
+                final v = r['value'];
+                return v is num && v > 0 ? v : null;
+              }
             }
             return null;
           }
 
+          int? score(String source) => value(source)?.round();
+
           final critics = score('tomatoes'), audience = score('popcorn');
-          if (critics == null && audience == null) return null;
+          final imdb = value('imdb')?.toDouble(), tmdb = score('tmdb'), metacritic = score('metacritic');
+          if (critics == null && audience == null && imdb == null && tmdb == null && metacritic == null) return null;
           final features = json['whatson_features'];
           return TitleRatings(
             critics: critics,
             audience: audience,
             certified: features is Map && features['rotten_tomatoes_critics_certified'] == true,
+            imdb: imdb,
+            tmdb: tmdb,
+            metacritic: metacritic,
           );
         } catch (e) {
           debugPrint('[mdblist] ${tv ? 'show' : 'movie'} $tmdbId: $e');

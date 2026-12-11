@@ -14,8 +14,8 @@ local function icon_font()
 end
 
 local T = {
-  font = WINDOWS and "Segoe UI" or "Noto Sans",
-  font_semibold = WINDOWS and "Segoe UI Semibold" or "Noto Sans Medium",
+  font = "Inter",
+  font_semibold = "Inter SemiBold",
   icons = icon_font(),
   white = "FFFFFF",
   dim = "C8C8C8",

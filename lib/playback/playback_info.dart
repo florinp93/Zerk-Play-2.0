@@ -11,11 +11,14 @@ abstract final class PlaybackInfo {
     required MediaSourceInfo source,
     required PlayMethod method,
     String? transcodeReasons,
+    bool playerFellBack = false,
     MediaStream? audio,
     MediaStream? subtitle,
   }) {
     final video = source.video;
-    final reasons = method == PlayMethod.transcode ? reasonLabels(l10n, transcodeReasons) : const <String>[];
+    final reasons = method == PlayMethod.transcode
+        ? [if (playerFellBack) l10n.reasonPlayerFallback, ...reasonLabels(l10n, transcodeReasons)]
+        : const <String>[];
     final fps = frameRate(video?.frameRate);
     final range = dynamicRange(source, l10n.infoProfile);
     final audioTrack = audio == null

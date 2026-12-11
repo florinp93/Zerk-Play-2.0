@@ -6,12 +6,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../app/app_services.dart';
 import '../../playback/media3/media3_backend.dart';
 import '../../playback/player_settings.dart';
 import '../../services/janus/janus_service.dart';
 import '../../ui/core/input_mode.dart';
 import '../../ui/focus/focus_zone.dart';
 import '../../ui/pages/home_page.dart';
+import '../../ui/pages/home_spotlight.dart';
+import '../../ui/pages/routes.dart';
 import '../host.dart';
 
 abstract final class PerfBench {
@@ -66,6 +69,7 @@ abstract final class PerfBench {
     InputMode.useDpad();
 
     await _scenario('idle_home', () => _wait(10000));
+    await _leaveSpotlight();
     await _scenario('row_step', () async {
       for (var i = 0; i < 12; i++) {
         _move(TraversalDirection.right);
@@ -100,8 +104,12 @@ abstract final class PerfBench {
       await _wait(1500);
     });
     await _scenario('details_open', () async {
-      final focus = FocusManager.instance.primaryFocus?.context;
-      if (focus != null) Actions.maybeInvoke(focus, const ActivateIntent());
+      final id = janus == null ? null : await _randomMovie(janus);
+      final nav = navigator();
+      if (id != null && nav != null && nav.mounted) {
+        final item = await AppServicesScope.read(nav.context).catalog.item(id);
+        if (nav.mounted) openItem(nav.context, item);
+      }
       await _wait(12000);
     });
     await _scenario('details_back', () async {
@@ -118,6 +126,7 @@ abstract final class PerfBench {
       await _wait(45000);
       await player.close();
       debugPrint('[bench] after playback${_memory()}');
+      await _leaveSpotlight();
       await _scenario('player_return', () async {
         await _wait(1000);
         for (var i = 0; i < 8; i++) {
@@ -134,10 +143,9 @@ abstract final class PerfBench {
     debugPrint('[bench] done');
   }
 
-  static Future<Uri?> _video(JanusService janus) async {
+  static Future<String?> _randomMovie(JanusService janus) async {
     try {
-      final s = janus.session;
-      final json = await janus.client.getJson('/Users/${s.userId}/Items', queryParameters: {
+      final json = await janus.client.getJson('/Users/${janus.session.userId}/Items', queryParameters: {
         'IncludeItemTypes': 'Movie',
         'Recursive': 'true',
         'Is4K': 'true',
@@ -146,8 +154,19 @@ abstract final class PerfBench {
       });
       final items = json['Items'];
       if (items is! List || items.isEmpty) return null;
-      final id = (items.first as Map)['Id'];
-      debugPrint('[bench] playing ${(items.first as Map)['Name']}');
+      debugPrint('[bench] using ${(items.first as Map)['Name']}');
+      return '${(items.first as Map)['Id']}';
+    } catch (e) {
+      debugPrint('[bench] no 4K title: $e');
+      return null;
+    }
+  }
+
+  static Future<Uri?> _video(JanusService janus) async {
+    try {
+      final s = janus.session;
+      final id = await _randomMovie(janus);
+      if (id == null) return null;
       return janus.client.buildUri('/Videos/$id/stream', queryParameters: {
         'Static': 'true',
         'DeviceId': s.deviceId,
@@ -160,6 +179,13 @@ abstract final class PerfBench {
   }
 
   static void _move(TraversalDirection dir) => ZoneNavigator.move(dir);
+
+  static Future<void> _leaveSpotlight() async {
+    final focus = FocusManager.instance.primaryFocus?.context;
+    if (focus == null || focus.findAncestorWidgetOfExactType<HomeSpotlight>() == null) return;
+    _move(TraversalDirection.down);
+    await _wait(1500);
+  }
 
   static Future<void> _wait(int ms) => Future.delayed(Duration(milliseconds: ms));
 

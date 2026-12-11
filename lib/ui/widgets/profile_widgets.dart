@@ -6,11 +6,11 @@ import '../../app/app_services.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/sync/watch_together.dart';
 import '../core/ui_sounds.dart';
-import '../core/effects.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'focus_glow.dart';
 import 'net_image.dart';
 
 class UserAvatar extends StatelessWidget {
@@ -188,24 +188,27 @@ class _TogetherButtonState extends State<TogetherButton> {
                   scale: focused ? 1.06 : 1,
                   duration: Zm.fast,
                   curve: Zm.curve,
-                  child: AnimatedContainer(
+                  child: FocusGlow(
+                    focused: focused,
+                    radius: 32,
+                    color: Colors.white,
+                    strength: 0.3,
                     duration: Zm.fast,
-                    height: 64,
-                    padding: EdgeInsets.only(left: room == null ? 30 : 14, right: 30),
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(32),
-                      boxShadow: focused && !Effects.reduced ? [BoxShadow(color: Colors.white.withValues(alpha: 0.25), blurRadius: 24)] : null,
+                    child: AnimatedContainer(
+                      duration: Zm.fast,
+                      height: 64,
+                      padding: EdgeInsets.only(left: room == null ? 30 : 14, right: 30),
+                      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(32)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (room == null)
+                          Icon(Icons.groups_rounded, color: fg, size: 30)
+                        else
+                          AvatarStack(members: room.members, size: 40, ring: focused ? Colors.white : const Color(0xFF34343F)),
+                        const SizedBox(width: 12),
+                        Text(room == null ? context.l10n.togetherWatchWith : room.code,
+                            style: Zt.label.copyWith(color: fg, fontSize: 22, letterSpacing: room == null ? null : 3)),
+                      ]),
                     ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (room == null)
-                        Icon(Icons.groups_rounded, color: fg, size: 30)
-                      else
-                        AvatarStack(members: room.members, size: 40, ring: focused ? Colors.white : const Color(0xFF34343F)),
-                      const SizedBox(width: 12),
-                      Text(room == null ? context.l10n.togetherWatchWith : room.code,
-                          style: Zt.label.copyWith(color: fg, fontSize: 22, letterSpacing: room == null ? null : 3)),
-                    ]),
                   ),
                 );
               },

@@ -149,6 +149,7 @@ final class PlaybackSession {
   List<EmbyItem> _queue = const [];
   bool _nextCancelled = false;
   bool _loading = false;
+  bool _playerFellBack = false;
   bool _finishing = false;
   bool _lastPaused = false;
 
@@ -209,6 +210,7 @@ final class PlaybackSession {
 
   Future<void> _play(PlaybackRequest request, {bool forceTranscode = false}) async {
     final item = request.item;
+    if (!forceTranscode) _playerFellBack = false;
     final quality = _transcodeBitrate;
     final transcode = forceTranscode || quality > 0;
     final maxBitrate = quality > 0 ? quality : _settings.maxStreamingBitrate;
@@ -689,6 +691,8 @@ final class PlaybackSession {
     debugPrint('[session] player could not open stream: $error');
     if (cur.stream.method != PlayMethod.transcode && !cur.directPlayFailedOver) {
       cur.directPlayFailedOver = true;
+      _playerFellBack = true;
+      debugPrint('[session] falling back to a server transcode because the player could not open the original');
       unawaited(_play(
         PlaybackRequest(cur.item,
             start: _player.state.value.position,
@@ -920,6 +924,7 @@ final class PlaybackSession {
       source: source,
       method: cur.stream.method,
       transcodeReasons: cur.stream.url.queryParameters['TranscodeReasons'],
+      playerFellBack: _playerFellBack,
       audio: audioIndex == null ? source.audioStreams.firstOrNull : source.streamByIndex(audioIndex),
       subtitle: cur.subtitleIndex == null ? null : source.streamByIndex(cur.subtitleIndex!),
     );

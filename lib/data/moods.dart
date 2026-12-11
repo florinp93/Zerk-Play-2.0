@@ -2,25 +2,49 @@ import 'dart:math';
 
 import 'recommendations.dart';
 import 'seerr_api.dart';
+import 'title_tags.dart';
 
 final class Mood {
   const Mood(
     this.id, {
-    required this.backdrop,
+    this.backdrop,
     this.movie,
     this.tv,
     this.hints = const [],
     this.hours,
     this.weekend = false,
+    this.months,
     this.color = 0xFF6C63FF,
+    this.label,
   });
+
+  factory Mood.forYou(TitleTag tag) => Mood(
+        'tag:${tag.key}',
+        movie: {...tag.filter, _votes: '150'},
+        tv: {...tag.filter, _votes: '40'},
+        color: _palette[tag.key.hashCode.abs() % _palette.length],
+        label: tag.name,
+      );
+
+  static const _palette = [0xFF6C63FF, 0xFF2E9E8F, 0xFFD9779B, 0xFFE08E3C, 0xFF3D7BD9, 0xFF8E44AD, 0xFF2F8F5B, 0xFFB5651D];
 
   final String id;
 
-  final String backdrop;
+  final String? backdrop;
 
-  Uri backdropUrl({int width = 780}) =>
-      Uri.parse('https://image.tmdb.org/t/p/${width > 780 ? 'w1280' : 'w780'}$backdrop');
+  final String? label;
+
+  bool get forYou => label != null;
+
+  Uri? backdropUrl({int width = 780}) =>
+      backdrop == null ? null : Uri.parse('https://image.tmdb.org/t/p/${width > 780 ? 'w1280' : 'w780'}$backdrop');
+
+  Set<int> get keywordIds => {
+        for (final q in [?movie, ?tv])
+          for (final k in (q[_kw] ?? '').split(RegExp('[|,]'))) ?int.tryParse(k),
+      };
+
+  final List<int>? months;
 
   final Map<String, String>? movie;
   final Map<String, String>? tv;
@@ -34,6 +58,7 @@ final class Mood {
   final int color;
 
   bool availableAt(DateTime t) {
+    if (months case final m? when !m.contains(t.month)) return false;
     final h = hours;
     if (h == null) return true;
     final (from, to) = h;
@@ -162,15 +187,105 @@ final class Mood {
         tv: {'vote_average.gte': '8', _votes: '1000', 'with_status': '3', 'sort_by': 'vote_average.desc'},
         weekend: true,
         color: 0xFF6C63FF),
+    Mood('timeTravel',
+        movie: {_kw: '4379|10854', _votes: '300'},
+        tv: {_kw: '4379|10854', _votes: '80'},
+        hints: ['science', 'sci-fi', 'sf', 'fantas'],
+        color: 0xFF2A9DB5),
+    Mood('dystopia',
+        movie: {_kw: '4565|4458', _votes: '400'},
+        tv: {_kw: '4565|4458', _votes: '100'},
+        hints: ['science', 'sci-fi', 'sf', 'action', 'acțiune'],
+        color: 0xFF6B7A3A),
+    Mood('machines',
+        movie: {_kw: '389723|12190', _votes: '200'},
+        tv: {_kw: '389723|12190', _votes: '60'},
+        hints: ['science', 'sci-fi', 'sf'],
+        color: 0xFF00A8C6),
+    Mood('undead',
+        movie: {_kw: '12377|3133', _votes: '300'},
+        tv: {_kw: '12377|3133', _votes: '80'},
+        hints: ['horror', 'groază', 'groaza'],
+        hours: (19, 4),
+        color: 0xFF4E6B2F),
+    Mood('hauntings',
+        movie: {_kw: '3358|163053', _votes: '200'},
+        tv: {_kw: '3358', _votes: '40'},
+        hints: ['horror', 'groază', 'groaza', 'myster', 'mister'],
+        hours: (20, 4),
+        color: 0xFF3C2A4D),
+    Mood('spies',
+        movie: {_kw: '470|5265', _votes: '300'},
+        tv: {_kw: '470|5265', _votes: '80'},
+        hints: ['action', 'acțiune', 'actiune', 'thriller'],
+        color: 0xFF2F4858),
+    Mood('gangsters',
+        movie: {_kw: '3149|10391', _votes: '300'},
+        tv: {_kw: '3149|10391', _votes: '80'},
+        hints: ['crime', 'crim', 'drama', 'dramă'],
+        color: 0xFF7A3B2E),
+    Mood('courtroom',
+        movie: {_kw: '33519|10909', _votes: '200'},
+        tv: {_kw: '33519|10909', _votes: '60'},
+        hints: ['drama', 'dramă', 'crime', 'crim'],
+        color: 0xFF8C6D46),
+    Mood('martialArts',
+        movie: {_kw: '779', _votes: '200'},
+        tv: {_kw: '779', _votes: '40'},
+        hints: ['action', 'acțiune', 'actiune'],
+        color: 0xFFC0392B),
+    Mood('war',
+        movie: {'with_genres': '10752', _votes: '800'},
+        tv: {'with_genres': '10768', _votes: '150'},
+        hints: ['war', 'războ', 'razbo', 'histor', 'istor'],
+        color: 0xFF5D5D3A),
+    Mood('westerns',
+        movie: {'with_genres': '37', _votes: '400'},
+        tv: {'with_genres': '37', _votes: '50'},
+        hints: ['western'],
+        color: 0xFFB9770E),
+    Mood('underdogs',
+        movie: {_kw: '6075|240', _votes: '300'},
+        tv: {_kw: '6075', _votes: '60'},
+        hints: ['drama', 'dramă', 'comed', 'family', 'famil'],
+        color: 0xFF2E8B57),
+    Mood('disaster',
+        movie: {_kw: '10617', _votes: '300'},
+        tv: {_kw: '10617', _votes: '50'},
+        hints: ['action', 'acțiune', 'actiune', 'thriller', 'aventur', 'adventure'],
+        color: 0xFFD35400),
+    Mood('highSeas',
+        movie: {_kw: '12988|6956|339', _votes: '300'},
+        tv: {_kw: '12988|6956', _votes: '50'},
+        hints: ['aventur', 'adventure', 'action'],
+        color: 0xFF1F6F8B),
+    Mood('darkComedy',
+        movie: {_kw: '10123|8201', _votes: '400'},
+        tv: {_kw: '10123|8201', _votes: '100'},
+        hints: ['comed', 'crime', 'crim'],
+        color: 0xFF8E44AD),
+    Mood('christmas',
+        movie: {_kw: '207317', _votes: '150'},
+        tv: {_kw: '207317', _votes: '30'},
+        hints: ['comed', 'family', 'famil', 'romance', 'romant'],
+        months: [12],
+        color: 0xFFB22222),
   ];
 
   static final _launch = Random().nextInt(1 << 30);
 
-  static List<Mood> pick({required List<String> favoriteGenres, DateTime? now, int count = 8}) {
+  static List<Mood> pick({
+    required List<String> favoriteGenres,
+    List<TitleTag> taste = const [],
+    DateTime? now,
+    int count = 12,
+    int forYou = 3,
+  }) {
     final t = now ?? DateTime.now();
     final random = Random(_launch);
     final genres = [for (final g in favoriteGenres.take(5)) g.toLowerCase()];
     final weekend = t.weekday >= DateTime.saturday;
+    final tasteIds = {for (final tag in taste) ?tag.id};
     final scored = [
       for (final m in all)
         if (m.availableAt(t))
@@ -181,10 +296,22 @@ final class Mood {
                   for (final (i, g) in genres.indexed)
                     if (m.hints.any(g.contains)) 1.5 - i * 0.2,
                 ].fold(0.0, (a, b) => a + b).clamp(0.0, 2.5) +
+                (m.keywordIds.any(tasteIds.contains) ? 2.0 : 0) +
                 (m.hours != null ? 1.2 : 0) +
+                (m.months != null ? 3.0 : 0) +
                 (m.weekend && weekend ? 1.0 : 0),
           ),
     ]..sort((a, b) => b.score.compareTo(a.score));
-    return [for (final s in scored.take(count)) s.mood];
+    final curated = [for (final s in scored) s.mood];
+    final covered = {for (final m in curated) ...m.keywordIds};
+    final personal = [
+      for (final tag in taste)
+        if (tag.isKeyword && !covered.contains(tag.id)) Mood.forYou(tag),
+    ].take(forYou).toList();
+    final picked = curated.take(count - personal.length).toList();
+    for (final (i, m) in personal.indexed) {
+      picked.insert(min(picked.length, 1 + i * 3), m);
+    }
+    return picked;
   }
 }

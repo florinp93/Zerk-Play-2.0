@@ -5,6 +5,7 @@ import '../../core/emby/models/emby_item.dart';
 import '../../data/release_info.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
+import '../core/age_rating.dart';
 import '../core/artwork.dart';
 import '../core/playback_launcher.dart';
 import '../core/ui_sounds.dart';
@@ -479,7 +480,7 @@ class _FocusedFilm extends StatelessWidget {
             [
               stop.year == 9999 ? context.l10n.tba : '${stop.year}',
               if (item != null) formatRuntime(context.l10n, item.runtime),
-              item?.officialRating,
+              AgeRating.local(item?.officialRating, context.l10n.localeName),
               if (item != null && item.isPlayed) context.l10n.watched,
             ],
             leading: [

@@ -1,5 +1,6 @@
 #include "native_window.h"
 
+#include <dxgi.h>
 #include <flutter/standard_method_codec.h>
 
 #include <algorithm>
@@ -138,6 +139,8 @@ NativeWindow::NativeWindow(HWND window, flutter::BinaryMessenger* messenger) : w
       result->Success(flutter::EncodableValue(FitToWorkArea()));
     } else if (method == "monitors") {
       result->Success(flutter::EncodableValue(ListMonitors()));
+    } else if (method == "gpus") {
+      result->Success(flutter::EncodableValue(ListGpus()));
     } else if (const auto* device = std::get_if<std::string>(call.arguments()); method == "moveToMonitor" && device) {
       result->Success(flutter::EncodableValue(MoveToMonitor(*device)));
     } else {
@@ -171,7 +174,38 @@ void NativeWindow::SetFullScreen(bool fullscreen) {
   }
   fullscreen_ = fullscreen;
   if (!fullscreen) FitToWorkArea();
-  if (GetForegroundWindow() == window_) SetFocus(window_);
+  if (GetForegroundWindow() == window_) FocusContent();
+}
+
+void NativeWindow::FocusContent() {
+  for (HWND child = GetWindow(window_, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT)) {
+    if (IsWindowVisible(child)) {
+      SetFocus(child);
+      return;
+    }
+  }
+  SetFocus(window_);
+}
+
+flutter::EncodableList NativeWindow::ListGpus() const {
+  flutter::EncodableList list;
+  IDXGIFactory1* factory = nullptr;
+  if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) return list;
+  std::vector<std::string> seen;
+  IDXGIAdapter1* adapter = nullptr;
+  for (UINT i = 0; factory->EnumAdapters1(i, &adapter) != DXGI_ERROR_NOT_FOUND; i++) {
+    DXGI_ADAPTER_DESC1 desc;
+    if (SUCCEEDED(adapter->GetDesc1(&desc)) && !(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)) {
+      const std::string name = Utf8FromUtf16(desc.Description);
+      if (!name.empty() && std::find(seen.begin(), seen.end(), name) == seen.end()) {
+        seen.push_back(name);
+        list.push_back(flutter::EncodableValue(name));
+      }
+    }
+    adapter->Release();
+  }
+  factory->Release();
+  return list;
 }
 
 flutter::EncodableList NativeWindow::ListMonitors() const {

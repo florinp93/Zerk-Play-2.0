@@ -10,7 +10,7 @@ import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/media_row.dart';
-import '../widgets/net_image.dart';
+import '../widgets/library_art.dart';
 import '../widgets/setting_rows.dart';
 import 'library_page.dart';
 
@@ -109,8 +109,6 @@ class LibraryTile extends StatelessWidget {
   }
 
   Widget _tile(BuildContext context) {
-    final catalog = AppServicesScope.read(context).catalog;
-    final tag = library.imageTag;
     return TvFocusable(
       autofocus: autofocus,
       onSelect: onSelect,
@@ -120,25 +118,8 @@ class LibraryTile extends StatelessWidget {
           FocusFrame(
             focused: focused,
             scale: 1.05,
-            child: SizedBox(
-              width: box.maxWidth,
-              height: box.maxWidth * 9 / 16,
-              child: NetImage(
-                url: tag == null ? null : catalog.image(library.id, ImageKind.primary, tag: tag, width: 640),
-                width: box.maxWidth,
-                fallback: TitleArt(title: library.name, icon: libraryIcon(library)),
-              ),
-            ),
+            child: LibraryArtView(library: library, width: box.maxWidth, height: box.maxWidth * 9 / 16),
           ),
-          const SizedBox(height: 14),
-          Row(children: [
-            Icon(libraryIcon(library), size: 24, color: focused ? Zc.text : Zc.textMuted),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(library.name,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.label.copyWith(color: focused ? Zc.text : Zc.textMuted)),
-            ),
-          ]),
         ]),
       ),
     );

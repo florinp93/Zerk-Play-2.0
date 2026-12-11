@@ -10,6 +10,7 @@ import '../../data/catalog_api.dart' show CatalogApi, ServerLibrary;
 import '../../data/collection_index.dart';
 import '../../data/libraries.dart';
 import '../../l10n/l10n.dart';
+import '../core/age_rating.dart';
 import '../core/artwork.dart';
 import '../core/cover_text.dart';
 import '../core/navigation.dart';
@@ -397,7 +398,7 @@ class _LibraryPageState extends State<LibraryPage> {
               width: box.maxWidth,
               autofocus: i == 0,
               preferEpisodeStill: false,
-              subtitle: [?item.productionYear?.toString(), ?item.officialRating].join('  ·  '),
+              subtitle: [?item.productionYear?.toString(), ?AgeRating.local(item.officialRating, context.l10n.localeName)].join('  ·  '),
               onSelect: open,
             ),
           ),

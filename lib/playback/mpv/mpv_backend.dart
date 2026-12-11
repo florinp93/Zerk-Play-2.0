@@ -60,6 +60,7 @@ final class MpvBackend implements PlayerBackend {
   bool _videoShown = false;
 
   bool _framed = false;
+  String? _softDeint;
   bool _confOnly = false;
 
   @override
@@ -91,7 +92,7 @@ final class MpvBackend implements PlayerBackend {
       settings: _settings,
       acceptInvalidCertificates: acceptInvalidCertificates,
       logFile: logFile,
-      osdFontsDir: Host.isLinux ? p.join(p.dirname(_osdScriptPath()), 'fonts') : null,
+      osdFontsDir: p.join(p.dirname(_osdScriptPath()), 'fonts'),
     );
     debugPrint('[mpv] options: ${[for (final e in options.entries) if (e.key != 'wid') '${e.key}=${e.value}'].join(' ')}');
     if (logFile != null) debugPrint('[mpv] detailed log: $logFile');
@@ -316,6 +317,20 @@ final class MpvBackend implements PlayerBackend {
     await _events.close();
   }
 
+  void _matchDeinterlacer() {
+    if (_confOnly || !usesD3d11Deinterlacer(_settings, linux: Host.isLinux)) return;
+    final hwdec = _mpv.getString('hwdec-current') ?? '';
+    if (hwdec.isEmpty) return;
+    final software = hwdec == 'no';
+    final want = software ? 'bwdif' : 'd3d11vpp';
+    if (want == (_softDeint ?? 'd3d11vpp')) return;
+    debugPrint('[mpv] ${software ? 'software decoding, deinterlacing with bwdif' : 'hardware decoding, back to d3d11vpp'}');
+    _mpv.command(['vf', 'remove', '@zdeint']);
+    _mpv.command(['vf', 'add', deinterlaceFilter(want, _settings.deinterlace)]);
+    _softDeint = software ? want : null;
+    osd('deinterlacer', {'filter': want, 'mode': _settings.deinterlace});
+  }
+
   void _onEvent(MpvEvent e) {
     switch (e) {
       case MpvFileLoaded():
@@ -323,8 +338,9 @@ final class MpvBackend implements PlayerBackend {
         debugPrint('[mpv] file loaded: hwdec=${s.hwdec} video=${s.videoParams} fps=${s.containerFps}');
         _events.add(const PlayerLoaded());
       case MpvPlaybackRestart():
-        if (!_framed) debugPrint('[mpv] first frame (hwdec ${_mpv.state.value.hwdec})');
+        if (!_framed) debugPrint('[mpv] first frame (hwdec ${_mpv.getString('hwdec-current')})');
         _framed = true;
+        _matchDeinterlacer();
         if (_curtain.phase == 'playing') unawaited(_showVideo(true));
       case MpvEndFile(:final reason, :final error) when reason == MpvEndFileReason.error:
         debugPrint('[mpv] end of file: ERROR $error');

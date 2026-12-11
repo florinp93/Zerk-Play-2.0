@@ -133,21 +133,104 @@ abstract final class ZoneNavigator {
       UiSounds.play(UiSound.bump);
       return false;
     }
-    enter(target, from: from);
+    final vertical = dir == TraversalDirection.up || dir == TraversalDirection.down;
+    final ahead = _rowScroll(target);
+    final instant = ahead == null || ahead.pixels <= ahead.minScrollExtent + 0.5;
+    enter(target, from: from, dir: dir);
+    if (vertical && instant) _rewind(zone);
     UiSounds.play(UiSound.move, direction: dir);
     return true;
   }
 
-  static void enter(ZoneScopeNode zone, {Rect? from}) {
+  static const _rewindDuration = Duration(milliseconds: 420);
+
+  static ScrollPosition? _rowScroll(ZoneScopeNode zone) {
+    final first = zone.items.firstOrNull?.context;
+    final zoneContext = zone.context;
+    if (first == null || zoneContext == null) return null;
+    final scrollable = Scrollable.maybeOf(first);
+    if (scrollable == null || axisDirectionToAxis(scrollable.axisDirection) != Axis.horizontal) return null;
+    var inside = false;
+    scrollable.context.visitAncestorElements((e) {
+      inside = e == zoneContext;
+      return !inside;
+    });
+    return inside && scrollable.position.hasContentDimensions ? scrollable.position : null;
+  }
+
+  static bool _isRow(ZoneScopeNode zone, List<FocusNode> items) {
+    if (_rowScroll(zone) != null) return true;
+    if (items.length < 2) return items.isNotEmpty;
+    final y = items.first.rect.center.dy;
+    return items.every((n) => (n.rect.center.dy - y).abs() < 8);
+  }
+
+  static FocusNode? _firstOf(List<FocusNode> items) => items.isEmpty
+      ? null
+      : items.reduce((a, b) => b.rect.left < a.rect.left - 1 || (b.rect.left - a.rect.left).abs() <= 1 && b.rect.top < a.rect.top ? b : a);
+
+  static void _rewind(ZoneScopeNode zone) {
+    final position = _rowScroll(zone);
+    if (position == null || position.pixels <= position.minScrollExtent + 0.5) return;
+    if (Effects.reduced) {
+      position.jumpTo(position.minScrollExtent);
+    } else {
+      position.animateTo(position.minScrollExtent, duration: _rewindDuration, curve: Curves.easeOutCubic);
+    }
+  }
+
+  static void _enterRowStart(ZoneScopeNode zone) {
+    final position = _rowScroll(zone);
+    if (position == null || position.pixels <= position.minScrollExtent + 0.5) {
+      _firstOf(zone.items.toList())?.requestFocus();
+      zone.onEnter?.call();
+      return;
+    }
+    final before = FocusManager.instance.primaryFocus;
+    final done = Effects.reduced
+        ? Future<void>.sync(() => position.jumpTo(position.minScrollExtent))
+        : position.animateTo(position.minScrollExtent, duration: _rewindDuration, curve: Curves.easeOutCubic);
+    done.whenComplete(() {
+      if (FocusManager.instance.primaryFocus != before || zone.context == null) return;
+      _firstOf(zone.items.toList())?.requestFocus();
+      zone.onEnter?.call();
+    });
+  }
+
+  static void enter(ZoneScopeNode zone, {Rect? from, TraversalDirection? dir}) {
     final preferred = zone.preferredEntry?.call();
-    final remembered = preferred != null && preferred.canRequestFocus ? preferred : zone.remembered;
+    final hasPreferred = preferred != null && preferred.canRequestFocus;
+    if (!hasPreferred) {
+      final all = zone.items.toList();
+      if (_isRow(zone, all)) {
+        if (dir == TraversalDirection.up || dir == TraversalDirection.down) {
+          _enterRowStart(zone);
+          return;
+        }
+        if (_rowScroll(zone) != null && from != null) {
+          all.sort((a, b) => (a.rect.center - from.center).distance.compareTo((b.rect.center - from.center).distance));
+          all.first.requestFocus();
+          zone.onEnter?.call();
+          return;
+        }
+      }
+    }
+    final remembered = hasPreferred ? preferred : zone.remembered;
     if (remembered != null) {
       remembered.requestFocus();
     } else {
       final items = zone.items.toList();
       if (items.isEmpty) return;
       final anchor = from?.center ?? items.first.rect.center;
-      items.sort((a, b) => (a.rect.center - anchor).distance.compareTo((b.rect.center - anchor).distance));
+      final vertical = from != null && (dir == TraversalDirection.up || dir == TraversalDirection.down);
+      double score(FocusNode n) {
+        final r = n.rect;
+        if (!vertical) return (r.center - anchor).distance;
+        final overlap = math.min(r.right, from.right) - math.max(r.left, from.left);
+        final edge = (r.left - from.left).abs();
+        return overlap > 0 ? -overlap * 4 + edge : (r.center.dx - anchor.dx).abs() * 4 + edge;
+      }
+      items.sort((a, b) => score(a).compareTo(score(b)));
       items.first.requestFocus();
     }
     zone.onEnter?.call();
@@ -342,6 +425,29 @@ class _SmoothWheelPosition extends ScrollPositionWithSingleContext {
     animateTo(target, duration: _wheelDuration, curve: Curves.easeOutCubic);
     _wheelActivity = activity;
   }
+
+  void glideTo(double to, Duration duration) {
+    final current = activity;
+    final velocity = current is DrivenScrollActivity ? current.velocity : 0.0;
+    final distance = to - pixels;
+    final seconds = duration.inMicroseconds / Duration.microsecondsPerSecond;
+    final slope = distance.abs() < 1 || velocity * distance <= 0 ? 0.0 : (velocity * seconds / distance).clamp(0.0, 3.0);
+    _wheelActivity = null;
+    animateTo(to, duration: duration, curve: slope < 0.2 ? Curves.easeOutCubic : _Glide(slope));
+  }
+}
+
+class _Glide extends Curve {
+  const _Glide(this.slope);
+
+  final double slope;
+
+  @override
+  double transformInternal(double t) {
+    final t2 = t * t;
+    final t3 = t2 * t;
+    return -2 * t3 + 3 * t2 + slope * (t3 - 2 * t2 + t);
+  }
 }
 
 final _lastReveal = Expando<DateTime>('reveal');
@@ -406,9 +512,11 @@ void revealFocused(BuildContext context, {Duration duration = const Duration(mil
         final last = _lastReveal[position];
         final chained = last != null && now.difference(last) < duration;
         _lastReveal[position] = now;
-        position.animateTo(to,
-            duration: chained ? const Duration(milliseconds: 180) : duration,
-            curve: chained ? Curves.easeOut : Curves.easeOutCubic);
+        if (position is _SmoothWheelPosition) {
+          position.glideTo(to, chained ? const Duration(milliseconds: 200) : duration);
+        } else {
+          position.animateTo(to, duration: duration, curve: Curves.easeOutCubic);
+        }
       }
     }
     target = scrollable.context.findRenderObject();

@@ -9,6 +9,7 @@ import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
 import '../core/cover_text.dart';
 import '../widgets/cards.dart';
+import '../widgets/collection_cinematic.dart';
 import '../widgets/common.dart';
 import '../widgets/media_row.dart';
 import 'routes.dart';
@@ -35,7 +36,9 @@ class _CollectionsPageState extends State<CollectionsPage> {
   Widget build(BuildContext context) {
     final services = AppServicesScope.of(context);
     final settings = services.settings;
-    final covers = settings.collectionsView == CollectionsView.covers;
+    final view = settings.collectionsView;
+    final covers = view == CollectionsView.covers;
+    final next = CollectionsView.values[(view.index + 1) % CollectionsView.values.length];
     if (_loadedFor != settings.collectionsSource) {
       _loadedFor = settings.collectionsSource;
       _load = services.catalog.allCollections();
@@ -49,10 +52,17 @@ class _CollectionsPageState extends State<CollectionsPage> {
           FocusZone(
             debugLabel: 'collections-toolbar',
             child: TvButton(
-              label: covers ? context.l10n.viewWide : context.l10n.viewCovers,
-              icon: covers ? Icons.view_agenda_outlined : Icons.grid_view_rounded,
-              onSelect: () => services.updateSettings(
-                  settings.copyWith(collectionsView: covers ? CollectionsView.wide : CollectionsView.covers)),
+              label: switch (next) {
+                CollectionsView.cinematic => context.l10n.viewCinematic,
+                CollectionsView.covers => context.l10n.viewCovers,
+                CollectionsView.wide => context.l10n.viewWide,
+              },
+              icon: switch (next) {
+                CollectionsView.cinematic => Icons.theaters_rounded,
+                CollectionsView.covers => Icons.grid_view_rounded,
+                CollectionsView.wide => Icons.view_agenda_outlined,
+              },
+              onSelect: () => services.updateSettings(settings.copyWith(collectionsView: next)),
             ),
           ),
         ]),
@@ -78,6 +88,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
               );
             }
             if (covers) return _posterGrid(items, settings.posterSize.columns);
+            if (view == CollectionsView.cinematic) return _cinematicGrid(items);
             return FocusZone(
               debugLabel: 'collections-grid',
               child: GridView.builder(
@@ -108,6 +119,32 @@ class _CollectionsPageState extends State<CollectionsPage> {
       ),
     ]);
   }
+
+  Widget _cinematicGrid(List<EmbyItem> items) => FocusZone(
+        debugLabel: 'collections-grid',
+        child: GridView.builder(
+          key: const ValueKey('cinematic'),
+          controller: _grid,
+          clipBehavior: Clip.none,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(700),
+          padding: const EdgeInsets.fromLTRB(contentLeft, 10, 120, 140),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 40,
+            crossAxisSpacing: 40,
+            childAspectRatio: 1 / CinematicCollectionCard.aspect,
+          ),
+          itemCount: items.length,
+          itemBuilder: (context, i) => LayoutBuilder(
+            builder: (context, box) => CinematicCollectionCard(
+              item: items[i],
+              width: box.maxWidth,
+              autofocus: i == 0,
+              onSelect: () => openItem(context, items[i]),
+            ),
+          ),
+        ),
+      );
 
   Widget _posterGrid(List<EmbyItem> items, int columns) => LayoutBuilder(builder: (context, box) {
         final cardW = posterGridCardWidth(box.maxWidth, columns);

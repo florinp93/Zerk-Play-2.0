@@ -57,7 +57,7 @@ abstract final class DevScript {
           _awake();
           _type(line.substring(line.indexOf(' ') + 1));
           await _wait(600);
-        case 'item' || 'request' || 'channel' || 'library' || 'remote' || 'homerows':
+        case 'item' || 'person' || 'request' || 'channel' || 'library' || 'remote' || 'homerows':
           await _open(parts, navigator());
           await _wait(1500);
         case 'key':
@@ -81,7 +81,11 @@ abstract final class DevScript {
           final nav = navigator();
           if (nav == null) break;
           final shape = PlayerSettings.screen.value;
-          final settings = PlayerSettings(scopeScreen: shape.scope, anamorphic: shape.anamorphic);
+          final settings = PlayerSettings(
+            scopeScreen: shape.scope,
+            anamorphic: shape.anamorphic,
+            deinterlacer: parts.length > 2 ? parts[2] : 'auto',
+          );
           final player = _test = MpvBackend(navigator: nav, settings: settings, l10n: lookupL10n(const Locale('en')));
           await player.open();
           player.events.listen((e) {
@@ -89,7 +93,9 @@ abstract final class DevScript {
           });
           player.osd('config', {'scope': shape.scope, 'anamorphic': shape.anamorphic, 'autoCrop': true});
           player.osd('state', {'phase': 'loading', 'title': 'Test clip', 'subtitle': ''});
-          player.load(Uri.parse('https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4'));
+          player.load(arg.isEmpty
+              ? Uri.parse('https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4')
+              : Uri.file(arg));
           await _wait(2500);
           player.osd('state', {'phase': 'playing', 'title': 'Test clip', 'subtitle': ''});
           player.osd('crop', {'crop': 0, 'interval': 2});
@@ -157,6 +163,10 @@ abstract final class DevScript {
         case 'item':
           final item = await services.catalog.item(arg);
           if (nav.mounted) openItem(nav.context, item);
+        case 'person':
+          final people = (await services.catalog.item(arg)).people;
+          final index = parts.length > 2 ? int.parse(parts[2]) : 0;
+          if (index < people.length && nav.mounted) openPerson(nav.context, people[index]);
         case 'request':
           final type = arg == 'tv' ? SeerrMediaType.tv : SeerrMediaType.movie;
           final media = await services.seerr?.details(int.parse(parts[2]), type);

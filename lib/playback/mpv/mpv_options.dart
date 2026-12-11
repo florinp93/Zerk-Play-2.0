@@ -44,9 +44,11 @@ Map<String, String> buildMpvOptions({
 
     'vo': linux ? 'libmpv' : 'gpu-next',
     if (!linux) 'gpu-api': 'd3d11',
+    if (!linux && own && settings.gpuAdapter.isNotEmpty) 'd3d11-adapter': settings.gpuAdapter,
     if (!linux) 'target-colorspace-hint': settings.hdrPassthrough ? 'yes' : 'no',
     if (!linux && !settings.hdrPassthrough && !(own && hdrTargets.contains(settings.targetTrc))) 'd3d11-output-csp': 'srgb',
     'hwdec': 'auto-safe',
+    'hwdec-codecs': 'all',
     if (own) ...pictureOptions(settings, linux: linux),
 
     'cache': 'yes',

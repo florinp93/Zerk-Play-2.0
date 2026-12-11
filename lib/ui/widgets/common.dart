@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/effects.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
+import 'focus_glow.dart';
 
 class FocusFrame extends StatelessWidget {
   const FocusFrame({
@@ -10,7 +11,7 @@ class FocusFrame extends StatelessWidget {
     required this.focused,
     required this.child,
     this.radius = Zs.radius,
-    this.scale = 1.08,
+    this.scale = 1.06,
     this.ringColor = Colors.white,
     this.glowColor = Zc.accent,
   });
@@ -24,25 +25,19 @@ class FocusFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final framed = DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: focused ? Border.all(color: ringColor, width: 3, strokeAlign: BorderSide.strokeAlignOutside) : null,
+      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(radius), child: child),
+    );
     return AnimatedScale(
       scale: focused ? scale : 1,
       duration: Zm.normal,
-      curve: focused ? Curves.easeOutBack : Zm.curve,
-      child: AnimatedContainer(
-        duration: Zm.normal,
-        curve: Zm.curve,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          boxShadow: focused && !Effects.reduced
-              ? [BoxShadow(color: glowColor.withValues(alpha: 0.45), blurRadius: 36, spreadRadius: 2)]
-              : null,
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          border: focused ? Border.all(color: ringColor, width: 3) : null,
-        ),
-        child: ClipRRect(borderRadius: BorderRadius.circular(radius), child: child),
-      ),
+      curve: Zm.curve,
+      child: FocusGlow(focused: focused, radius: radius, color: glowColor, child: framed),
     );
   }
 }
@@ -177,23 +172,29 @@ class TvButton extends StatelessWidget {
           scale: focused ? 1.06 : 1,
           duration: Zm.fast,
           curve: Zm.curve,
-          child: AnimatedContainer(
+          child: FocusGlow(
+            focused: focused,
+            radius: 32,
+            color: Colors.white,
+            strength: 0.3,
             duration: Zm.fast,
-            height: 64,
-            padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 30),
-            width: compact ? 64 : null,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(32),
-              boxShadow: focused && !Effects.reduced ? [BoxShadow(color: Colors.white.withValues(alpha: 0.25), blurRadius: 24)] : null,
+            child: AnimatedContainer(
+              duration: Zm.fast,
+              height: 64,
+              padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 30),
+              width: compact ? 64 : null,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(32),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (icon != null) Icon(icon, color: ic, size: 30),
+                if (!compact) ...[
+                  if (icon != null) const SizedBox(width: 10),
+                  Text(label, style: Zt.label.copyWith(color: fg, fontSize: 22)),
+                ],
+              ]),
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (icon != null) Icon(icon, color: ic, size: 30),
-              if (!compact) ...[
-                if (icon != null) const SizedBox(width: 10),
-                Text(label, style: Zt.label.copyWith(color: fg, fontSize: 22)),
-              ],
-            ]),
           ),
         );
       },
@@ -227,24 +228,30 @@ class ExpandingPill extends StatelessWidget {
       scale: focused ? 1.06 : 1,
       duration: Zm.fast,
       curve: Zm.curve,
-      child: AnimatedContainer(
+      child: FocusGlow(
+        focused: focused,
+        radius: 32,
+        color: Colors.white,
+        strength: 0.3,
         duration: Zm.fast,
-        height: 64,
-        constraints: const BoxConstraints(minWidth: 64),
-        padding: EdgeInsets.only(left: pad, right: focused ? 30 : pad),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: focused && !Effects.reduced ? [BoxShadow(color: Colors.white.withValues(alpha: 0.25), blurRadius: 24)] : null,
-        ),
-        child: AnimatedSize(
+        child: AnimatedContainer(
           duration: Zm.fast,
-          curve: Zm.curve,
-          alignment: Alignment.centerLeft,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            leading,
-            if (focused) ...[const SizedBox(width: 12), label],
-          ]),
+          height: 64,
+          constraints: const BoxConstraints(minWidth: 64),
+          padding: EdgeInsets.only(left: pad, right: focused ? 30 : pad),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(32),
+          ),
+          child: AnimatedSize(
+            duration: Zm.fast,
+            curve: Zm.curve,
+            alignment: Alignment.centerLeft,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              leading,
+              if (focused) ...[const SizedBox(width: 12), label],
+            ]),
+          ),
         ),
       ),
     );

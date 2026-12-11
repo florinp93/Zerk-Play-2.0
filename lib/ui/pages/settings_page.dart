@@ -93,12 +93,16 @@ class _SettingsPageState extends State<SettingsPage> {
   _Section _section = _Section.playback;
   PlayerSettings? _player;
   DisplayHdrStatus? _display;
+  List<String> _gpus = const [];
 
   @override
   void initState() {
     super.initState();
     PlayerSettings.load().then((p) => mounted ? setState(() => _player = p) : null);
-    if (Host.isWindows) NativeWindow.hdrStatus().then((d) => mounted ? setState(() => _display = d) : null);
+    if (Host.isWindows) {
+      NativeWindow.hdrStatus().then((d) => mounted ? setState(() => _display = d) : null);
+      NativeWindow.gpus().then((g) => mounted ? setState(() => _gpus = g) : null);
+    }
   }
 
   Future<void> _savePlayer(PlayerSettings next) async {
@@ -206,6 +210,10 @@ class _SettingsPageState extends State<SettingsPage> {
         Expanded(
           child: AnimatedSwitcher(
             duration: Zm.normal,
+            transitionBuilder: (child, animation) => ExcludeFocus(
+              excluding: child.key != ValueKey(_section),
+              child: FadeTransition(opacity: animation, child: child),
+            ),
             child: KeyedSubtree(
               key: ValueKey(_section),
               child: FocusZone(
@@ -476,12 +484,20 @@ class _SettingsPageState extends State<SettingsPage> {
                 'auto-safe': l10n.hwdecAuto,
                 if (Host.isWindows) 'd3d11va': l10n.hwdecD3d11,
                 if (Host.isLinux) 'vaapi': 'VA-API',
-                'nvdec': l10n.hwdecNvdec,
+                'nvdec': Host.isWindows ? l10n.hwdecNvdecCopy : l10n.hwdecNvdec,
                 if (Host.isWindows) 'd3d11va-copy': l10n.hwdecCopy,
                 'no': l10n.hwdecOff,
               },
               onChanged: (v) => _savePlayer(p.copyWith(hwdec: v)),
             ),
+            if (_gpus.length > 1 || (p.gpuAdapter.isNotEmpty && !_gpus.contains(p.gpuAdapter)))
+              SettingChoiceRow<String>(
+                title: l10n.gpuAdapter,
+                subtitle: l10n.gpuAdapterHint,
+                value: p.gpuAdapter, enabled: !p.confOnly,
+                options: {'': l10n.gpuAdapterDefault, for (final g in {..._gpus, if (p.gpuAdapter.isNotEmpty) p.gpuAdapter}) g: g},
+                onChanged: (v) => _savePlayer(p.copyWith(gpuAdapter: v)),
+              ),
             const SizedBox(height: 16),
             SettingActionRow(
               title: l10n.advancedVideo,
@@ -736,7 +752,11 @@ class _SettingsPageState extends State<SettingsPage> {
           SettingChoiceRow<CollectionsView>(
             title: l10n.collectionsViewSetting,
             value: app.collectionsView,
-            options: {CollectionsView.covers: l10n.viewCovers, CollectionsView.wide: l10n.viewWide},
+            options: {
+              CollectionsView.cinematic: l10n.viewCinematic,
+              CollectionsView.covers: l10n.viewCovers,
+              CollectionsView.wide: l10n.viewWide,
+            },
             onChanged: (v) => services.updateSettings(app.copyWith(collectionsView: v)),
           ),
           SettingToggleRow(
@@ -906,6 +926,20 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           SettingHeader(l10n.ratingsHeader),
           _intro(l10n.ratingsIntro),
+          for (final (source, title, hint) in [
+            (RatingSource.community, l10n.ratingCommunity, l10n.ratingCommunityHint),
+            (RatingSource.tmdb, 'TMDB', l10n.ratingNeedsMdblist),
+            (RatingSource.imdb, 'IMDb', l10n.ratingNeedsMdblist),
+            (RatingSource.tomatoes, l10n.ratingTomatoes, l10n.ratingNeedsMdblist),
+            (RatingSource.popcorn, l10n.ratingPopcorn, l10n.ratingNeedsMdblist),
+            (RatingSource.metacritic, 'Metacritic', l10n.ratingNeedsMdblist),
+          ])
+            SettingToggleRow(
+              title: title,
+              subtitle: hint,
+              value: app.showsRating(source),
+              onChanged: (v) => services.updateSettings(app.withRating(source, v)),
+            ),
           SettingTextRow(
             title: l10n.mdblistApiKey,
             value: app.mdblistApiKey,

@@ -32,12 +32,15 @@ import '../widgets/item_menu.dart';
 import '../widgets/media_row.dart';
 import '../widgets/rows_scroll_view.dart';
 import '../widgets/mixed_cards.dart';
+import '../widgets/collection_cinematic.dart';
+import '../widgets/library_art.dart';
 import '../widgets/mood_shelf.dart';
 import '../widgets/trailer.dart';
 import 'channel_page.dart';
 import 'event_page.dart';
 import 'hero.dart';
 import 'home_rows_page.dart';
+import 'home_spotlight.dart';
 import 'libraries_page.dart';
 import 'library_page.dart' show openLibrary;
 import 'promo_page.dart';
@@ -84,7 +87,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _hero = Debounced<HeroInfo?>(null);
-  final _scroll = RevealController(mode: RevealMode.anchored, anchor: 64);
+  String? _focusedLibrary;
+  final _scroll = RevealController(mode: RevealMode.anchored, anchor: 96);
   List<_Row>? _rows;
   final _data = <_Row, Future<MixedItems>>{};
 
@@ -95,6 +99,9 @@ class _HomePageState extends State<HomePage> {
 
   final _resolved = <_Row, MixedItems>{};
   bool _heroSet = false;
+
+  Future<void>? _spotlightReady;
+  List<SpotlightEntry> _spotlight = const [];
 
   bool _loaded = false;
   bool _showLoader = false;
@@ -133,6 +140,14 @@ class _HomePageState extends State<HomePage> {
       final services = AppServicesScope.read(context);
       _layoutKey = _layoutKeyOf(services);
       _rows = _buildRows(services);
+      _spotlightReady = services.isSignedIn && services.settings.heroSize != HeroSize.off
+          ? SpotlightEntry.load(services)
+              .timeout(const Duration(seconds: 8), onTimeout: () => const [])
+              .then((e) {
+                _spotlight = e;
+                if (mounted && e.isNotEmpty) setState(() {});
+              }, onError: (Object _) {})
+          : Future.value();
       _allowFirstRows();
       _scroll.addListener(_onScroll);
       _awaitFirstRows();
@@ -241,7 +256,7 @@ class _HomePageState extends State<HomePage> {
     Timer(const Duration(milliseconds: 400), () {
       if (mounted && !_loaded && AppServicesScope.read(context).isSignedIn) setState(() => _showLoader = true);
     });
-    Future.wait(first.map((r) => _load(r).catchError((Object _) => const <Object>[])))
+    Future.wait([...first.map((r) => _load(r).catchError((Object _) => const <Object>[])), ?_spotlightReady])
         .timeout(const Duration(seconds: 45), onTimeout: () => const [])
         .whenComplete(() {
       AppLog.mark('home rows loaded');
@@ -583,6 +598,7 @@ class _HomePageState extends State<HomePage> {
         if (!counted) _loading++;
         try {
           var items = await row.load();
+          await _spotlightReady;
           if (row.recommends) items = [for (final i in items) if (i.keptInRecommendations) i];
           _resolved[row] = items;
           return items;
@@ -592,18 +608,22 @@ class _HomePageState extends State<HomePage> {
         }
       });
 
+  HeroInfo _libraryHero(ServerLibrary library) {
+    final key = 'library:${library.id}';
+    LibraryArt.of(AppServicesScope.read(context), library).then((art) {
+      if (!mounted || art.backdrop == null || _focusedLibrary != library.id) return;
+      _hero.set(HeroInfo(key: key, title: library.name, backdrop: art.backdrop));
+    });
+    return HeroInfo(key: key, title: library.name);
+  }
+
   void _focusData(Object data, {bool immediate = false}) {
+    _focusedLibrary = data is ServerLibrary ? data.id : null;
     final l10n = context.l10n;
     _hero.set(
         switch (data) {
           final EmbyItem item => HeroInfo.fromItem(l10n, AppServicesScope.read(context), item),
-          final ServerLibrary library => HeroInfo(
-              key: 'library:${library.id}',
-              title: library.name,
-              backdrop: library.imageTag == null
-                  ? null
-                  : AppServicesScope.read(context).catalog.image(library.id, ImageKind.primary, tag: library.imageTag, width: 1280),
-            ),
+          final ServerLibrary library => _libraryHero(library),
           final TvChannel channel => _channelHero(l10n, channel),
           final EventContent e => HeroInfo(
               key: 'event:${e.event.id}',
@@ -667,31 +687,16 @@ class _HomePageState extends State<HomePage> {
         child: CardTrailers(
           child: RowsScrollView(
             controller: _scroll,
-            top: heroOff ? 64 : 24,
+            top: heroOff ? 64 : 40,
             children: [
+              if (_spotlight.isNotEmpty && !heroOff)
+                HomeSpotlight(entries: _spotlight, hero: _hero, onShow: (info) => _hero.set(info, immediate: true)),
               for (final (i, row) in rows.indexed) ...[
                 _buildRow(row, first: i == 0),
                 if (i == math.min(1, rows.length - 1))
                   _promoCard ? PromoHomeCard(onDone: _promoDone) : const SizedBox.shrink(),
               ],
             ],
-          ),
-        ),
-      ),
-      Positioned(
-        left: 0,
-        right: 0,
-        top: heroHeight,
-        height: height * 0.035,
-        child: const IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xF00B0B12), Color(0x000B0B12)],
-              ),
-            ),
           ),
         ),
       ),
@@ -722,6 +727,7 @@ class _HomePageState extends State<HomePage> {
     if (row.kind == _Kind.moods) {
       return MoodShelf(
         favoriteGenres: _profile(AppServicesScope.read(context)).then((t) => [for (final g in t.genres) g.genre]),
+        taste: _tags(AppServicesScope.read(context)),
         onFocusHero: (info) => _hero.set(info),
       );
     }
@@ -730,7 +736,7 @@ class _HomePageState extends State<HomePage> {
       initialData: _resolved[row],
       builder: (context, snap) {
         final (cardW, areaH) = switch (row.kind) {
-          _Kind.collections => (560.0, 560 * 0.42 + 44),
+          _Kind.collections => (640.0, 640 * CinematicCollectionCard.aspect + 44),
           _Kind.continueWatching => (Zs.landscapeWidth, cardAreaHeight(CardStyle.landscape)),
           _Kind.event => (cardWidth(CardStyle.poster), cardAreaHeight(CardStyle.poster) + 40),
           _ => (cardWidth(row.style), cardAreaHeight(row.style)),
@@ -745,7 +751,7 @@ class _HomePageState extends State<HomePage> {
         if (snap.hasError) debugPrint('[home] ${row.title(context.l10n)}: ${snap.error}');
         if (items.isEmpty) return const SizedBox.shrink();
 
-        if (!_heroSet) {
+        if (!_heroSet && _spotlight.isEmpty) {
           _heroSet = true;
           final firstItem = items.first;
           scheduleMicrotask(() {
@@ -758,7 +764,7 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.only(bottom: Zs.rowGap),
             child: EventPanel(
               content: content,
-              autofocus: first,
+              autofocus: first && _spotlight.isEmpty,
               onOpen: () => Navigator.of(context).push(eventRoute(content.event)),
               onOpenItem: (item) => switch (item) {
                 final EmbyItem i => openItem(context, i),
@@ -786,7 +792,7 @@ class _HomePageState extends State<HomePage> {
             idOf: (i) => mediaId(items[i]),
             itemBuilder: (context, i) => Padding(
               padding: const EdgeInsets.only(top: 14),
-              child: _card(row, items[i], rank: i + 1, autofocus: first && i == 0),
+              child: _card(row, items[i], rank: i + 1, autofocus: first && i == 0 && _spotlight.isEmpty),
             ),
           ),
         );
@@ -814,7 +820,13 @@ class _HomePageState extends State<HomePage> {
       );
     }
     if (row.kind == _Kind.collections && data is EmbyItem) {
-      return CollectionCard(item: data, autofocus: autofocus, onFocus: () => _focusData(data), onSelect: () => openItem(context, data));
+      return CinematicCollectionCard(
+        item: data,
+        width: 640,
+        autofocus: autofocus,
+        onFocus: () => _focusData(data),
+        onSelect: () => openItem(context, data),
+      );
     }
     if (row.kind == _Kind.continueWatching && data is EmbyItem) {
       final item = data;

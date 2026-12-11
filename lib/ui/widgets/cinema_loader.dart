@@ -20,7 +20,7 @@ class _CinemaLoaderState extends State<CinemaLoader> with SingleTickerProviderSt
   final _clock = Stopwatch()..start();
 
   late final List<List<Uri>> _rows = [
-    for (var r = 0; r < 7; r++) [for (final m in Mood.all) m.backdropUrl(width: 300)]..shuffle(Random(r * 7 + 3)),
+    for (var r = 0; r < 7; r++) [for (final m in Mood.all) ?m.backdropUrl(width: 300)]..shuffle(Random(r * 7 + 3)),
   ];
 
   @override

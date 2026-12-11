@@ -12,11 +12,12 @@ List<String> ids(List<HomeRowDef> rows) => [for (final r in rows) r.id];
 
 void main() {
   group('Home rows', () {
-    test('My Media and Live TV are off by default, Live TV only with server channels', () {
+    test('My Media is on and Live TV off by default, Live TV only with server channels', () {
       final plain = HomeRows.defaults();
       expect(ids(plain), contains(HomeRows.myMedia));
       expect(ids(plain), isNot(contains(HomeRows.liveChannels)));
-      expect(ids(const HomeRowLayout().visible(plain)), isNot(contains(HomeRows.myMedia)));
+      expect(ids(const HomeRowLayout().visible(plain)).take(4),
+          [HomeRows.continueWatching, HomeRows.latestMovies, HomeRows.latestShows, HomeRows.myMedia]);
       final tv = HomeRows.defaults(liveTv: true);
       expect(ids(tv), contains(HomeRows.liveChannels));
       expect(ids(const HomeRowLayout().visible(tv)), isNot(contains(HomeRows.liveChannels)));

@@ -28,7 +28,7 @@ abstract final class Zc {
 
 abstract final class Zs {
   static const pageInset = 72.0;
-  static const railCollapsed = 104.0;
+  static const railCollapsed = 40.0;
   static const railExpanded = 300.0;
   static const rowGap = 44.0;
   static const cardGap = 22.0;
@@ -48,7 +48,7 @@ abstract final class Zm {
 }
 
 abstract final class Zt {
-  static const _base = TextStyle(color: Zc.text, height: 1.2, letterSpacing: 0.1);
+  static const _base = TextStyle(fontFamily: 'Inter', color: Zc.text, height: 1.2, letterSpacing: 0);
 
   static final display = _base.copyWith(fontSize: 64, fontWeight: FontWeight.w700, height: 1.05, letterSpacing: -0.5);
   static final headline = _base.copyWith(fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -0.2);
@@ -63,6 +63,7 @@ abstract final class Zt {
 ThemeData buildTheme() {
   return ThemeData(
     brightness: Brightness.dark,
+    fontFamily: 'Inter',
     scaffoldBackgroundColor: Zc.background,
     canvasColor: Zc.background,
     colorScheme: const ColorScheme.dark(

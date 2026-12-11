@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/app_services.dart';
+import '../../app/app_settings.dart' show RatingSource;
 import '../../core/emby/models/emby_item.dart';
 import '../../core/emby/models/media_source.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/versions.dart';
+import '../core/age_rating.dart';
 import '../core/artwork.dart';
 import '../core/clock_format.dart';
 import '../core/input_mode.dart';
@@ -58,7 +60,7 @@ class TitleBlock extends StatelessWidget {
       const SizedBox(height: 16),
       MetaLine(
         [...extraMeta],
-        leading: [if (item.communityRating != null) RatingPill(item.communityRating!)],
+        leading: [if (item.communityRating != null && AppServicesScope.of(context).settings.showsRating(RatingSource.community)) RatingPill(item.communityRating!)],
         trailing: [CriticScores.forItem(item)],
       ),
       if (v != null) ...[
@@ -81,7 +83,7 @@ List<String?> standardMeta(L10n l10n, EmbyItem item, {Duration? runtime}) => [
       if (!item.isEpisode) item.productionYear?.toString(),
       if (item.isEpisode && item.premiereDate != null) formatDate(l10n, item.premiereDate!),
       formatRuntime(l10n, runtime ?? item.runtime),
-      item.officialRating,
+      AgeRating.local(item.officialRating, l10n.localeName),
       endsAt(l10n, runtime ?? item.runtime, position: item.resumePosition),
     ];
 

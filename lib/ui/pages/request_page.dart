@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../app/app_settings.dart' show RatingSource;
 import '../../core/emby/models/emby_item.dart';
 import '../../data/recommendations.dart';
 import '../../data/release_info.dart';
@@ -237,7 +238,7 @@ class _RequestPageState extends State<RequestPage> {
                   const SizedBox(height: 14),
                   MetaLine(
                     [m.year?.toString(), if (m.runtimeMinutes != null) formatRuntime(l10n, Duration(minutes: m.runtimeMinutes!)), if (m.genres.isNotEmpty) m.genres.take(3).join(', ')],
-                    leading: [if ((m.voteAverage ?? 0) > 0) RatingPill(m.voteAverage!)],
+                    leading: [if ((m.voteAverage ?? 0) > 0 && AppServicesScope.of(context).settings.showsRating(RatingSource.community)) RatingPill(m.voteAverage!)],
                     trailing: [CriticScores(tmdbId: m.tmdbId, tv: m.isTv)],
                   ),
                   if (note != null) ...[

@@ -8,6 +8,7 @@ import '../../data/title_tags.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/trailer/trailers.dart';
 import '../../playback/versions.dart';
+import '../core/age_rating.dart';
 import '../core/artwork.dart';
 import '../core/input_mode.dart';
 import '../core/playback_launcher.dart';
@@ -269,7 +270,7 @@ class _SeriesPageState extends State<SeriesPage> {
               extraMeta: [
                 _years(l10n, series),
                 l10n.seasonCount(_seasons.where((s) => (s.indexNumber ?? 1) > 0).length),
-                series.officialRating,
+                AgeRating.local(series.officialRating, l10n.localeName),
                 if (series.genres.isNotEmpty) series.genres.take(3).join(', '),
               ],
             ),
@@ -293,7 +294,7 @@ class _SeriesPageState extends State<SeriesPage> {
               child: Wrap(spacing: 18, children: [
                 TvButton(focusNode: _playNode, label: playLabel, icon: Icons.play_arrow_rounded, primary: true, onSelect: _playMain),
                 if (next?.resumePosition != null)
-                  TvButton(label: l10n.fromBeginning, icon: Icons.replay_rounded, onSelect: () => _playEpisode(next!, fromStart: true)),
+                  TvButton(label: l10n.fromBeginning, icon: Icons.replay_rounded, collapsed: true, onSelect: () => _playEpisode(next!, fromStart: true)),
                 if (s.together.available) const TogetherButton(collapsed: true),
                 if (s.profiles.profile != null) MyListButton(item: series, collapsed: true),
                 TrailerButtons(controller: _trailer, title: series.name, focusNode: _trailerNode, collapsed: true),
@@ -301,7 +302,6 @@ class _SeriesPageState extends State<SeriesPage> {
                 TvButton(
                   label: series.isPlayed ? l10n.watched : l10n.markWatched,
                   icon: series.isPlayed ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
-                  collapsed: true,
                   onSelect: _toggleWatched,
                 ),
                 if (selectedSeason != null)

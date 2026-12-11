@@ -6,6 +6,7 @@ import '../../core/emby/models/emby_item.dart';
 import '../../data/release_info.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
+import '../core/age_rating.dart';
 import '../core/artwork.dart';
 import '../theme/tokens.dart';
 import '../widgets/cards.dart';
@@ -39,6 +40,7 @@ class HeroInfo {
     this.media,
     this.progress,
     this.badge,
+    this.eyebrow,
   });
 
   final String key;
@@ -54,6 +56,22 @@ class HeroInfo {
   final SeerrMedia? media;
   final double? progress;
   final String? badge;
+  final String? eyebrow;
+
+  HeroInfo withEyebrow(String text) => HeroInfo(
+        key: 'spotlight:$key',
+        title: title,
+        backdrop: backdrop,
+        logo: logo,
+        meta: meta,
+        rating: rating,
+        overview: overview,
+        request: request,
+        media: media,
+        progress: progress,
+        badge: badge,
+        eyebrow: text,
+      );
 
   static HeroInfo fromItem(L10n l10n, AppServices s, EmbyItem item, {EmbyItem? series}) {
     final c = s.catalog;
@@ -68,7 +86,7 @@ class HeroInfo {
         if (!ep) item.productionYear?.toString(),
         if (item.isSeries && item.childCount != null) l10n.seasonCount(item.childCount!),
         if (!item.isSeries) formatRuntime(l10n, item.runtime),
-        item.officialRating,
+        AgeRating.local(item.officialRating, l10n.localeName),
         if (item.genres.isNotEmpty) item.genres.take(3).join(', '),
       ],
       rating: item.communityRating,
@@ -138,6 +156,11 @@ class HeroPanel extends StatelessWidget {
               key: ValueKey(i.key),
               width: 980,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                if (i.eyebrow != null) ...[
+                  Text(i.eyebrow!.toUpperCase(),
+                      style: Zt.caption.copyWith(color: const Color(0xFFB9B4FF), fontWeight: FontWeight.w700, letterSpacing: 2)),
+                  SizedBox(height: quarter ? 8 : 12),
+                ],
                 if (i.request != null) ...[
                   i.media != null
                       ? RequestStateBuilder(media: i.media!, builder: (_, a, r) => _RequestBanner(a, release: r))
@@ -162,7 +185,7 @@ class HeroPanel extends StatelessWidget {
                 else
                   title,
                 SizedBox(height: gap),
-                MetaLine(i.meta, leading: [if (i.rating != null) RatingPill(i.rating!)]),
+                MetaLine(i.meta, leading: [if (i.rating != null && AppServicesScope.of(context).settings.showsRating(RatingSource.community)) RatingPill(i.rating!)]),
                 if (i.badge != null || i.progress != null) ...[
                   SizedBox(height: quarter ? 10 : 14),
                   Row(children: [

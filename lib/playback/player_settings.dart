@@ -81,6 +81,7 @@ final class PlayerSettings {
     this.keepRefreshRate = false,
     this.keepHdr = false,
     this.hwdec = 'auto-safe',
+    this.gpuAdapter = '',
     this.videoQuality = VideoQuality.balanced,
     this.scaler = VideoScaler.auto,
     this.antiRinging = false,
@@ -161,6 +162,7 @@ final class PlayerSettings {
   final bool keepHdr;
 
   final String hwdec;
+  final String gpuAdapter;
   final VideoQuality videoQuality;
 
   final VideoScaler scaler;
@@ -259,6 +261,7 @@ final class PlayerSettings {
     bool? keepRefreshRate,
     bool? keepHdr,
     String? hwdec,
+    String? gpuAdapter,
     VideoQuality? videoQuality,
     VideoScaler? scaler,
     bool? antiRinging,
@@ -325,6 +328,7 @@ final class PlayerSettings {
       keepRefreshRate: keepRefreshRate ?? this.keepRefreshRate,
       keepHdr: keepHdr ?? this.keepHdr,
       hwdec: hwdec ?? this.hwdec,
+      gpuAdapter: gpuAdapter ?? this.gpuAdapter,
       videoQuality: videoQuality ?? this.videoQuality,
       scaler: scaler ?? this.scaler,
       antiRinging: antiRinging ?? this.antiRinging,
@@ -393,6 +397,7 @@ final class PlayerSettings {
         'keepHz': keepRefreshRate,
         'keepHdr': keepHdr,
         'hwdec': hwdec,
+        'gpuAdapter': gpuAdapter,
         'quality': videoQuality.name,
         'scaler': scaler.name,
         'antiRinging': antiRinging,
@@ -474,6 +479,7 @@ final class PlayerSettings {
       keepRefreshRate: pick('keepHz', d.keepRefreshRate),
       keepHdr: pick('keepHdr', d.keepHdr),
       hwdec: pick('hwdec', d.hwdec),
+      gpuAdapter: pick('gpuAdapter', d.gpuAdapter),
       videoQuality: VideoQuality.values.asNameMap()[j['quality']] ?? d.videoQuality,
       scaler: VideoScaler.values.asNameMap()[j['scaler']] ?? d.scaler,
       antiRinging: pick('antiRinging', d.antiRinging),

@@ -8,6 +8,7 @@ import '../../data/seerr_api.dart';
 import '../../data/tmdb_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
+import '../core/effects.dart';
 import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
@@ -473,7 +474,9 @@ class _Cover extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         border: item == null ? Border.all(color: Zc.request, width: 2) : null,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.6), blurRadius: 8, offset: const Offset(2, 2))],
+        boxShadow: Effects.reduced
+            ? null
+            : [BoxShadow(color: Colors.black.withValues(alpha: 0.6), blurRadius: 8, offset: const Offset(2, 2))],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(item == null ? 6 : 8),

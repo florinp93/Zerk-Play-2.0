@@ -347,11 +347,11 @@ class _DetailsPageState extends State<DetailsPage> {
             ),
           const SizedBox(height: 34),
           Padding(
-            padding: const EdgeInsets.only(left: pageLeft, right: 120),
+            padding: const EdgeInsets.only(left: pageLeft, right: 56),
             child: FocusZone(
               debugLabel: 'actions',
               revealsTop: true,
-              child: Wrap(spacing: 18, runSpacing: 18, children: [
+              child: Wrap(spacing: 14, runSpacing: 18, children: [
                 if (item.isPlayable)
                   TvButton(
                     focusNode: _playNode,
@@ -361,7 +361,12 @@ class _DetailsPageState extends State<DetailsPage> {
                     onSelect: _play,
                   ),
                 if (resume != null)
-                  TvButton(label: l10n.fromBeginning, icon: Icons.replay_rounded, onSelect: () => _play(fromStart: true)),
+                  TvButton(
+                    label: l10n.fromBeginning,
+                    icon: Icons.replay_rounded,
+                    collapsed: true,
+                    onSelect: () => _play(fromStart: true),
+                  ),
                 if (item.mediaSources.length > 1)
                   TvButton(
                     label: _source == null ? l10n.version : VersionInfo(_source!).label,
@@ -377,7 +382,6 @@ class _DetailsPageState extends State<DetailsPage> {
                             ? l10n.forcedTrack(TrackLabels.title(sub, l10n))
                             : TrackLabels.title(sub, l10n),
                     icon: Icons.subtitles_rounded,
-                    collapsed: true,
                     onSelect: _pickSubtitle,
                   ),
                 if (item.isMovie && s.profiles.profile != null) MyListButton(item: item, collapsed: true),
@@ -393,7 +397,6 @@ class _DetailsPageState extends State<DetailsPage> {
                 TvButton(
                   label: item.isPlayed ? l10n.watched : l10n.markWatched,
                   icon: item.isPlayed ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
-                  collapsed: true,
                   onSelect: _toggleWatched,
                 ),
                 TvButton(

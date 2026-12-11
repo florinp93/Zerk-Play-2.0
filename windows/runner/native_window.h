@@ -19,7 +19,9 @@ class NativeWindow {
 
  private:
   void SetFullScreen(bool fullscreen);
+  void FocusContent();
   flutter::EncodableList ListMonitors() const;
+  flutter::EncodableList ListGpus() const;
   bool MoveToMonitor(const std::string& device);
   bool FitToWorkArea();
 

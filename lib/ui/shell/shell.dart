@@ -39,6 +39,7 @@ import '../widgets/exit_app.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/wall_clock.dart';
 import '../widgets/update_dialog.dart';
+import '../widgets/media_row.dart' show contentLeft;
 import '../widgets/zerk_logo.dart';
 
 enum ShellTab {
@@ -305,9 +306,28 @@ class _ShellState extends State<Shell> {
       _tab = tab;
       _visited.add(tab);
     });
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => ZoneNavigator.move(TraversalDirection.right),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!ZoneNavigator.move(TraversalDirection.right)) _enterPage(tab);
+    });
+  }
+
+  void _enterPage(ShellTab tab) {
+    final page = _pageZoneKeys[tab]?.currentContext;
+    if (page == null || !mounted) return;
+    final current = FocusManager.instance.primaryFocus;
+    if (current != null && current.context != null && current.context!.mounted) return;
+    for (final n in FocusManager.instance.rootScope.descendants) {
+      if (n is! ZoneScopeNode || n.items.isEmpty) continue;
+      var inside = false;
+      n.context?.visitAncestorElements((e) {
+        inside = e == page;
+        return !inside;
+      });
+      if (inside) {
+        ZoneNavigator.enter(n);
+        return;
+      }
+    }
   }
 
   bool _onBack() {
@@ -337,73 +357,113 @@ class _ShellState extends State<Shell> {
     final tabs = _tabs(services);
     if (!tabs.contains(_tab)) _tab = ShellTab.home;
 
+    final pages = Stack(children: [
+      for (final t in tabs)
+        if (_visited.contains(t))
+          Offstage(
+            key: _pageZoneKeys[t],
+            offstage: t != _tab,
+            child: TickerMode(
+              enabled: t == _tab,
+              child: ExcludeFocus(excluding: t != _tab, child: _page(t)),
+            ),
+          ),
+      if (services.settings.homeClock && _tab == ShellTab.home)
+        const Positioned(top: 44, right: 72, child: IgnorePointer(child: WallClock(shadow: true))),
+    ]);
     return BackHandler(
       onBack: _onBack,
       child: Material(
         color: Zc.background,
-        child: Stack(
-          children: [
-            for (final t in tabs)
-              if (_visited.contains(t))
-                Offstage(
-                  key: _pageZoneKeys[t],
-                  offstage: t != _tab,
-                  child: TickerMode(
-                    enabled: t == _tab,
-                    child: ExcludeFocus(excluding: t != _tab, child: _page(t)),
-                  ),
-                ),
-            if (services.settings.homeClock && _tab == ShellTab.home)
-              const Positioned(top: 44, right: 72, child: IgnorePointer(child: WallClock(shadow: true))),
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: ValueListenableBuilder(
-                valueListenable: HomePage.firstLoad,
-                builder: (context, loading, rail) {
-                  final hidden = loading && _tab == ShellTab.home;
-                  return IgnorePointer(
-                    ignoring: hidden,
-                    child: ExcludeFocus(
-                      excluding: hidden,
-                      child: AnimatedOpacity(opacity: hidden ? 0 : 1, duration: const Duration(milliseconds: 600), child: rail),
+        child: ValueListenableBuilder(
+          valueListenable: InputMode.pointer,
+          builder: (context, pointer, _) {
+            final open = pointer ? _railHovered : _railFocused;
+            return TweenAnimationBuilder<double>(
+              tween: Tween(end: open ? 1 : 0),
+              duration: Zm.slow,
+              curve: Curves.easeOutQuart,
+              child: pages,
+              builder: (context, t, pages) => Stack(
+                children: [
+                  Transform.translate(offset: Offset(t * _railPush, 0), child: pages),
+                  if (t > 0.01)
+                    Positioned.fill(
+                      child: IgnorePointer(child: ColoredBox(color: Color.fromRGBO(5, 5, 9, t * 0.55))),
                     ),
-                  );
-                },
-                child: MouseRegion(
-                  onEnter: (_) => setState(() => _railHovered = true),
-                  onExit: (_) => setState(() => _railHovered = false),
-                  child: Focus(
-                    canRequestFocus: false,
-                    skipTraversal: true,
-                    onFocusChange: (f) => setState(() => _railFocused = f),
-                    child: FocusZone(
-                      key: _railZoneKey,
-                      debugLabel: 'rail',
-                      preferredEntry: () => _railNodes[_tab],
-                      child: ValueListenableBuilder(
-                        valueListenable: InputMode.pointer,
-                        builder: (context, pointer, _) => _Rail(
-                          tabs: tabs,
-                          locked: {for (final t in tabs) if (_promoShown(services, t) && !services.pairedJustNow) t},
-                          profile: services.profiles.profile,
-                          current: _tab,
-                          expanded: _railFocused && (!pointer || _railHovered),
-                          onSelect: _select,
-                          nodes: _railNodes,
+                  if (pointer && !open)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 28,
+                      child: MouseRegion(opaque: false, onEnter: (_) => setState(() => _railHovered = true)),
+                    ),
+                  if (pointer)
+                    Positioned(
+                      left: 20,
+                      top: 36,
+                      child: IgnorePointer(
+                        ignoring: open,
+                        child: Opacity(
+                          opacity: (1 - t * 2).clamp(0.0, 1.0),
+                          child: _MenuButton(onOpen: () => setState(() => _railHovered = true)),
                         ),
                       ),
                     ),
+                  Positioned(
+                    left: -_railHide * (1 - t),
+                    top: 0,
+                    bottom: 0,
+                    child: _rail(services, tabs, open),
                   ),
-                ),
+                ],
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
+
+  static const _railPush = Zs.railExpanded + 24 - contentLeft;
+  static const _railHide = Zs.railExpanded + 140;
+
+  Widget _rail(AppServices services, List<ShellTab> tabs, bool open) => ValueListenableBuilder(
+        valueListenable: HomePage.firstLoad,
+        builder: (context, loading, rail) {
+          final hidden = loading && _tab == ShellTab.home;
+          return IgnorePointer(
+            ignoring: hidden,
+            child: ExcludeFocus(
+              excluding: hidden,
+              child: AnimatedOpacity(opacity: hidden ? 0 : 1, duration: const Duration(milliseconds: 600), child: rail),
+            ),
+          );
+        },
+        child: MouseRegion(
+          onExit: (_) => setState(() => _railHovered = false),
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onFocusChange: (f) => setState(() => _railFocused = f),
+            child: FocusZone(
+              key: _railZoneKey,
+              debugLabel: 'rail',
+              preferredEntry: () => _railNodes[_tab],
+              child: _Rail(
+                tabs: tabs,
+                locked: {for (final t in tabs) if (_promoShown(services, t) && !services.pairedJustNow) t},
+                profile: services.profiles.profile,
+                current: _tab,
+                expanded: open,
+                onSelect: _select,
+                nodes: _railNodes,
+              ),
+            ),
+          ),
+        ),
+      );
 
   Widget _page(ShellTab t) {
     final services = AppServicesScope.read(context);
@@ -556,7 +616,7 @@ class _RailState extends State<_Rail> {
     return AnimatedContainer(
       duration: Zm.normal,
       curve: Zm.curve,
-      width: expanded ? Zs.railExpanded + 120 : Zs.railCollapsed,
+      width: expanded ? Zs.railExpanded + 120 : 104,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
@@ -753,4 +813,25 @@ class _RailItem extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MenuButton extends StatelessWidget {
+  const _MenuButton({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => onOpen(),
+        child: GestureDetector(
+          onTap: onOpen,
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), shape: BoxShape.circle),
+            child: const Icon(Icons.menu_rounded, color: Colors.white, size: 28),
+          ),
+        ),
+      );
 }
