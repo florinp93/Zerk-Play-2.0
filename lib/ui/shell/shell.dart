@@ -89,12 +89,17 @@ enum ShellTab {
 
 bool _tabPromoShown(AppServices s, ShellTab t) => t.promoSrc != null && (s.featuresLocked || s.pairedJustNow);
 
-List<ShellTab> shellTabs(AppServices s) => [
+const _fixedTabs = {ShellTab.home, ShellTab.settings};
+
+bool tabCanHide(ShellTab t) => !_fixedTabs.contains(t);
+
+List<ShellTab> shellTabs(AppServices s, {bool respectHidden = true}) => [
   for (final t in ShellTab.values)
     if ((t != ShellTab.discover || s.seerr != null) && (t != ShellTab.calendar || s.tmdb != null || s.seerr != null) &&
         (t != ShellTab.liveTv || s.liveTvAvailable || s.embyTvAvailable) &&
         (t != ShellTab.together || s.together.available || _tabPromoShown(s, t)) &&
-        ((t != ShellTab.myList && t != ShellTab.profile) || s.profiles.profile != null || _tabPromoShown(s, t))) t,
+        ((t != ShellTab.myList && t != ShellTab.profile) || s.profiles.profile != null || _tabPromoShown(s, t)) &&
+        (!respectHidden || _fixedTabs.contains(t) || !s.settings.hiddenTabs.contains(t.name))) t,
 ];
 
 class Shell extends StatefulWidget {

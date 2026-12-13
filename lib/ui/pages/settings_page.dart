@@ -27,6 +27,7 @@ import '../../playback/trailer/trailer_player.dart';
 import '../../playback/transcode_quality.dart';
 import '../../services/updater/updater.dart';
 import '../core/navigation.dart';
+import 'menu_items_page.dart';
 import '../core/tv_home.dart';
 import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
@@ -699,6 +700,12 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: l10n.pinSideMenuHint,
             value: app.pinSideMenu,
             onChanged: (v) => services.updateSettings(app.copyWith(pinSideMenu: v)),
+          ),
+          SettingActionRow(
+            title: l10n.sideMenuItems,
+            subtitle: l10n.sideMenuItemsHint,
+            icon: Icons.chevron_right_rounded,
+            onSelect: () => Navigator.of(context).push(tvRoute<void>(const SideMenuItemsPage(), name: 'settings/menu-items')),
           ),
           SettingChoiceRow<LibraryView>(
             title: l10n.libraryViewSetting,

@@ -2023,5 +2023,8 @@
   "spotlightSeconds": "{seconds} s",
   "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
   "pinSideMenu": "Keep side menu open",
-  "pinSideMenuHint": "Keeps the side menu expanded and shows pages beside it."
+  "pinSideMenuHint": "Keeps the side menu expanded and shows pages beside it.",
+  "sideMenuItems": "Side menu items",
+  "sideMenuItemsHint": "Choose which items appear in the side menu.",
+  "sideMenuItemsIntro": "Choose which items appear in the side menu. Home and Settings are always shown."
 }

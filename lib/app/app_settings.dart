@@ -116,6 +116,7 @@ final class AppSettings {
     this.groupCollections = false,
     this.homeClock = false,
     this.pinSideMenu = false,
+    this.hiddenTabs = const {},
     this.clockStyle = ClockStyle.auto,
     this.screensaverMinutes = defaultScreensaverMinutes,
     this.launcherEpisodeArt = LauncherEpisodeArt.series,
@@ -176,6 +177,7 @@ final class AppSettings {
   final bool groupCollections;
   final bool homeClock;
   final bool pinSideMenu;
+  final Set<String> hiddenTabs;
   final ClockStyle clockStyle;
   final int screensaverMinutes;
   final LauncherEpisodeArt launcherEpisodeArt;
@@ -312,6 +314,7 @@ final class AppSettings {
     bool? groupCollections,
     bool? homeClock,
     bool? pinSideMenu,
+    Set<String>? hiddenTabs,
     ClockStyle? clockStyle,
     int? screensaverMinutes,
     LauncherEpisodeArt? launcherEpisodeArt,
@@ -368,6 +371,7 @@ final class AppSettings {
         groupCollections: groupCollections ?? this.groupCollections,
         homeClock: homeClock ?? this.homeClock,
         pinSideMenu: pinSideMenu ?? this.pinSideMenu,
+        hiddenTabs: hiddenTabs ?? this.hiddenTabs,
         clockStyle: clockStyle ?? this.clockStyle,
         screensaverMinutes: screensaverMinutes ?? this.screensaverMinutes,
         launcherEpisodeArt: launcherEpisodeArt ?? this.launcherEpisodeArt,
@@ -435,6 +439,7 @@ final class AppSettings {
         groupCollections: j['groupCollections'] as bool? ?? false,
         homeClock: j['homeClock'] as bool? ?? false,
         pinSideMenu: j['pinSideMenu'] as bool? ?? false,
+        hiddenTabs: {for (final t in (j['hiddenTabs'] as List?) ?? const []) t.toString()},
         clockStyle: ClockStyle.values.asNameMap()[j['clockStyle']] ?? ClockStyle.auto,
         screensaverMinutes: screensaverChoices.contains(j['screensaverMinutes'])
             ? j['screensaverMinutes'] as int
@@ -533,6 +538,7 @@ final class AppSettings {
         'groupCollections': groupCollections,
         'homeClock': homeClock,
         'pinSideMenu': pinSideMenu,
+        'hiddenTabs': hiddenTabs.toList()..sort(),
         'clockStyle': clockStyle.name,
         'screensaverMinutes': screensaverMinutes,
         'launcherEpisodeArt': launcherEpisodeArt.name,

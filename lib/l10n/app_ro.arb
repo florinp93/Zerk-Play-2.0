@@ -1069,5 +1069,8 @@
   "spotlightSeconds": "{seconds} s",
   "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
   "pinSideMenu": "Păstrează meniul lateral deschis",
-  "pinSideMenuHint": "Păstrează meniul lateral extins și afișează paginile lângă el."
+  "pinSideMenuHint": "Păstrează meniul lateral extins și afișează paginile lângă el.",
+  "sideMenuItems": "Elementele meniului lateral",
+  "sideMenuItemsHint": "Alege ce elemente apar în meniul lateral.",
+  "sideMenuItemsIntro": "Alege ce elemente apar în meniul lateral. Acasă și Setări sunt mereu vizibile."
 }

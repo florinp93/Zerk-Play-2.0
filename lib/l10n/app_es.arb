@@ -1069,5 +1069,8 @@
   "spotlightSeconds": "{seconds} s",
   "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
   "pinSideMenu": "Mantener el menú lateral abierto",
-  "pinSideMenuHint": "Mantiene el menú lateral desplegado y muestra las páginas a su lado."
+  "pinSideMenuHint": "Mantiene el menú lateral desplegado y muestra las páginas a su lado.",
+  "sideMenuItems": "Elementos del menú lateral",
+  "sideMenuItemsHint": "Elige qué elementos aparecen en el menú lateral.",
+  "sideMenuItemsIntro": "Elige qué elementos aparecen en el menú lateral. Inicio y Ajustes siempre se muestran."
 }

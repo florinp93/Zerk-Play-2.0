@@ -1069,5 +1069,8 @@
   "spotlightSeconds": "{seconds} s",
   "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
   "pinSideMenu": "Garder le menu latéral ouvert",
-  "pinSideMenuHint": "Garde le menu latéral déployé et affiche les pages à côté."
+  "pinSideMenuHint": "Garde le menu latéral déployé et affiche les pages à côté.",
+  "sideMenuItems": "Éléments du menu latéral",
+  "sideMenuItemsHint": "Choisis les éléments qui apparaissent dans le menu latéral.",
+  "sideMenuItemsIntro": "Choisis les éléments qui apparaissent dans le menu latéral. Accueil et Réglages restent toujours visibles."
 }

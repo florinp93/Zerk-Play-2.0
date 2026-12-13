@@ -1069,5 +1069,8 @@
   "spotlightSeconds": "{seconds} s",
   "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
   "pinSideMenu": "Seitenmenü offen halten",
-  "pinSideMenuHint": "Hält das Seitenmenü ausgeklappt und zeigt die Seiten daneben an."
+  "pinSideMenuHint": "Hält das Seitenmenü ausgeklappt und zeigt die Seiten daneben an.",
+  "sideMenuItems": "Einträge im Seitenmenü",
+  "sideMenuItemsHint": "Wähle, welche Einträge im Seitenmenü erscheinen.",
+  "sideMenuItemsIntro": "Wähle, welche Einträge im Seitenmenü erscheinen. Startseite und Einstellungen sind immer sichtbar."
 }

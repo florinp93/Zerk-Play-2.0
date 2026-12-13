@@ -1069,5 +1069,8 @@
   "spotlightSeconds": "{seconds} s",
   "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
   "pinSideMenu": "Pozostaw menu boczne otwarte",
-  "pinSideMenuHint": "Utrzymuje menu boczne rozwinięte i pokazuje strony obok niego."
+  "pinSideMenuHint": "Utrzymuje menu boczne rozwinięte i pokazuje strony obok niego.",
+  "sideMenuItems": "Pozycje menu bocznego",
+  "sideMenuItemsHint": "Wybierz, które pozycje pojawiają się w menu bocznym.",
+  "sideMenuItemsIntro": "Wybierz, które pozycje pojawiają się w menu bocznym. Start i Ustawienia są zawsze widoczne."
 }
