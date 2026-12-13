@@ -263,18 +263,20 @@ final class MpvBackend implements PlayerBackend {
       _refresh.matchFrameRate(fps, highest: highest)?.hz;
 
   @override
+  Future<double> outputFrameRate(double fps) async {
+    for (var i = 0; i < 30; i++) {
+      final measured = double.tryParse(_mpv.getString('estimated-vf-fps') ?? '');
+      if (measured != null && measured > 0) return DisplayRefreshMatcher.multipleOf(measured, fps * 2) == 1 ? fps * 2 : fps;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return fps;
+  }
+
+  @override
   Future<BeamResult> startBeamSimulator(double fps) async {
     if (!Host.isWindows) return (phases: 0, hz: 0.0, skipped: 'Windows only');
     if ((await NativeWindow.hdrStatus()).enabled) return (phases: 0, hz: 0.0, skipped: 'Windows HDR is on');
-    var rate = fps;
-    for (var i = 0; i < 20; i++) {
-      final measured = double.tryParse(_mpv.getString('estimated-vf-fps') ?? '');
-      if (measured != null && measured > 0) {
-        rate = DisplayRefreshMatcher.multipleOf(measured, fps * 2) == 1 ? fps * 2 : fps;
-        break;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
+    final rate = await outputFrameRate(fps);
     final display = DisplayRefreshMatcher.currentRates();
     if (display == null) return (phases: 0, hz: 0.0, skipped: 'display rate unknown');
     final phases = DisplayRefreshMatcher.multipleOf(display.signal, rate);

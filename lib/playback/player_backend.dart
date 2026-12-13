@@ -113,6 +113,8 @@ abstract interface class PlayerBackend {
 
   Future<double?> matchRefreshRate(double fps, {bool highest = false});
 
+  Future<double> outputFrameRate(double fps);
+
   Future<BeamResult> startBeamSimulator(double fps);
 
   Future<DisplayHdrStatus> displayHdr();

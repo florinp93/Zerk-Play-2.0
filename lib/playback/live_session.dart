@@ -103,6 +103,7 @@ final class LiveSession {
   StreamSubscription<PlayerEvent>? _events;
   AccountStatus? _account;
   int _index = 0;
+  int _loads = 0;
   int _failures = 0;
   bool _loading = false;
   bool _recovering = false;
@@ -141,6 +142,7 @@ final class LiveSession {
 
   Future<void> _play(int index) async {
     _index = index;
+    _loads++;
     _loading = true;
     _trackSignature = null;
     _sendLinks();
@@ -172,6 +174,7 @@ final class LiveSession {
         _failures = 0;
         _state('playing');
         together?.ready(true);
+        if (settings.matchRefreshRate) unawaited(_matchRefresh(_loads));
       case PlayerLoadError(:final message):
         unawaited(_recover(message));
       case PlayerOsdEvent(:final name, :final arg):
@@ -202,6 +205,30 @@ final class LiveSession {
         }
       case PlayerShutdown():
         unawaited(_finish());
+    }
+  }
+
+  Future<void> _matchRefresh(int load) async {
+    double? fps;
+    for (var i = 0; i < 75; i++) {
+      if (load != _loads || _finishing) return;
+      final f = _player.state.value.fps;
+      if (f != null && f > 0) {
+        fps = f;
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    if (fps == null) {
+      debugPrint('[live] refresh rate match: frame rate unknown');
+      return;
+    }
+    final rate = await _player.outputFrameRate(fps);
+    if (load != _loads || _finishing) return;
+    final hz = await _player.matchRefreshRate(rate);
+    debugPrint('[live] refresh rate match for ${rate.toStringAsFixed(3)} fps: ${hz == null ? 'no change' : '$hz Hz'}');
+    if (hz != null && load == _loads && !_finishing) {
+      _player.osd('toast', l10n.displayHz(hz.toStringAsFixed(hz % 1 == 0 ? 0 : 3)));
     }
   }
 
