@@ -32,6 +32,7 @@ import '../playback/trailer/trailer_player.dart';
 import '../services/janus/janus_service.dart';
 import '../services/updater/updater.dart';
 import '../ui/core/clock_format.dart';
+import '../ui/core/card_marks.dart';
 import '../ui/core/cover_text.dart';
 import '../ui/core/effects.dart';
 import '../ui/core/playback_launcher.dart';
@@ -313,6 +314,7 @@ final class AppServices extends ChangeNotifier {
     ClockFormat.style = settings.clockStyle;
     Effects.apply(settings.reduceEffects);
     CoverText.apply(title: settings.coverTitles, year: settings.coverYears);
+    CardMarks.favorites = settings.favoriteBadge;
     RevealController.edgeScrolling = settings.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = settings.frameRateLimit;
     InterfaceRefresh.setTarget(settings.interfaceRefreshRate);
@@ -449,6 +451,7 @@ final class AppServices extends ChangeNotifier {
     ClockFormat.style = next.clockStyle;
     Effects.apply(next.reduceEffects);
     CoverText.apply(title: next.coverTitles, year: next.coverYears);
+    CardMarks.favorites = next.favoriteBadge;
     RevealController.edgeScrolling = next.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = next.frameRateLimit;
     InterfaceRefresh.setTarget(next.interfaceRefreshRate);

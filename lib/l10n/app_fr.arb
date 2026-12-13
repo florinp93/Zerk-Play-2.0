@@ -1054,5 +1054,7 @@
   "moodDarkComedyHint": "Satire et rires un peu coupables.",
   "moodChristmas": "Noël",
   "moodChristmasHint": "Neige, guirlandes et classiques des fêtes.",
-  "moodEyebrow": "Ambiance"
+  "moodEyebrow": "Ambiance",
+  "favoriteBadge": "Afficher le badge favori",
+  "favoriteBadgeHint": "Un petit cœur sur les affiches et bannières des titres que vous avez marqués comme favoris."
 }

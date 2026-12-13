@@ -1054,5 +1054,7 @@
   "moodDarkComedyHint": "Satyra i śmiech z lekkim poczuciem winy.",
   "moodChristmas": "Święta",
   "moodChristmasHint": "Śnieg, lampki i świąteczne ulubione.",
-  "moodEyebrow": "Nastrój"
+  "moodEyebrow": "Nastrój",
+  "favoriteBadge": "Pokaż znaczek ulubionych",
+  "favoriteBadgeHint": "Małe serduszko na plakatach i banerach tytułów oznaczonych jako ulubione."
 }

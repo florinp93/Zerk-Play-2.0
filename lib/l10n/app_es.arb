@@ -1054,5 +1054,7 @@
   "moodDarkComedyHint": "Sátira y risas que dan un poco de culpa.",
   "moodChristmas": "Navidad",
   "moodChristmasHint": "Nieve, luces y favoritas de las fiestas.",
-  "moodEyebrow": "Ambiente"
+  "moodEyebrow": "Ambiente",
+  "favoriteBadge": "Mostrar insignia de favorito",
+  "favoriteBadgeHint": "Un pequeño corazón en los pósters y banners de los títulos que marcaste como favoritos."
 }

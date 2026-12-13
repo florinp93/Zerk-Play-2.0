@@ -105,6 +105,7 @@ final class AppSettings {
     this.metadataLanguage = '',
     this.sounds = true,
     this.hideAnimation = true,
+    this.favoriteBadge = true,
     this.groupCollections = false,
     this.homeClock = false,
     this.clockStyle = ClockStyle.auto,
@@ -159,6 +160,7 @@ final class AppSettings {
   final bool sounds;
 
   final bool hideAnimation;
+  final bool favoriteBadge;
   final bool groupCollections;
   final bool homeClock;
   final ClockStyle clockStyle;
@@ -281,6 +283,7 @@ final class AppSettings {
     String? metadataLanguage,
     bool? sounds,
     bool? hideAnimation,
+    bool? favoriteBadge,
     bool? groupCollections,
     bool? homeClock,
     ClockStyle? clockStyle,
@@ -331,6 +334,7 @@ final class AppSettings {
         metadataLanguage: metadataLanguage ?? this.metadataLanguage,
         sounds: sounds ?? this.sounds,
         hideAnimation: hideAnimation ?? this.hideAnimation,
+        favoriteBadge: favoriteBadge ?? this.favoriteBadge,
         groupCollections: groupCollections ?? this.groupCollections,
         homeClock: homeClock ?? this.homeClock,
         clockStyle: clockStyle ?? this.clockStyle,
@@ -392,6 +396,7 @@ final class AppSettings {
         metadataLanguage: j['metadataLanguage'] as String? ?? '',
         sounds: j['sounds'] as bool? ?? true,
         hideAnimation: j['hideAnimation'] as bool? ?? true,
+        favoriteBadge: j['favoriteBadge'] as bool? ?? true,
         groupCollections: j['groupCollections'] as bool? ?? false,
         homeClock: j['homeClock'] as bool? ?? false,
         clockStyle: ClockStyle.values.asNameMap()[j['clockStyle']] ?? ClockStyle.auto,
@@ -479,6 +484,7 @@ final class AppSettings {
         'metadataLanguage': metadataLanguage,
         'sounds': sounds,
         'hideAnimation': hideAnimation,
+        'favoriteBadge': favoriteBadge,
         'groupCollections': groupCollections,
         'homeClock': homeClock,
         'clockStyle': clockStyle.name,

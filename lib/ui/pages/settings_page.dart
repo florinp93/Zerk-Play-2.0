@@ -714,6 +714,12 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: (v) => services.updateSettings(app.copyWith(coverTitles: v)),
           ),
           SettingToggleRow(
+            title: l10n.favoriteBadge,
+            subtitle: l10n.favoriteBadgeHint,
+            value: app.favoriteBadge,
+            onChanged: (v) => services.updateSettings(app.copyWith(favoriteBadge: v)),
+          ),
+          SettingToggleRow(
             title: l10n.coverYears,
             subtitle: l10n.coverYearsHint,
             value: app.coverYears,

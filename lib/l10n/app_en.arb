@@ -2008,5 +2008,7 @@
   "moodDarkComedyHint": "Satire and laughs you feel a bit bad about.",
   "moodChristmas": "Christmas",
   "moodChristmasHint": "Snow, lights and festive favourites.",
-  "moodEyebrow": "Mood"
+  "moodEyebrow": "Mood",
+  "favoriteBadge": "Show favorite badge",
+  "favoriteBadgeHint": "A small heart on posters and banners of titles you have marked as favorites."
 }

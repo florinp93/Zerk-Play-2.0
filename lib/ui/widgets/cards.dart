@@ -6,6 +6,7 @@ import '../../data/release_info.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
+import '../core/card_marks.dart';
 import '../core/cover_text.dart';
 import '../core/effects.dart';
 import '../focus/tv_focusable.dart';
@@ -66,6 +67,7 @@ class PosterCard extends StatelessWidget {
                       icon: item.isSeries ? Icons.tv_rounded : item.isCollection ? Icons.collections_bookmark_outlined : Icons.movie_outlined),
                 ),
                 _StatusBadge(item: item),
+                if (item.isFavorite && CardMarks.favorites) const _FavoriteBadge(),
                 if (marked != null)
                   Positioned(
                     left: 0,
@@ -232,6 +234,27 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
+class _FavoriteBadge extends StatelessWidget {
+  const _FavoriteBadge();
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+        top: 10,
+        left: 10,
+        child: Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.6),
+            shape: BoxShape.circle,
+            boxShadow: Effects.reduced ? null : const [BoxShadow(color: Colors.black54, blurRadius: 8)],
+          ),
+          child: const Icon(Icons.favorite_rounded, size: 18, color: Zc.favorite),
+        ),
+      );
+}
+
 class _Corner extends StatelessWidget {
   const _Corner({required this.child});
 
@@ -359,6 +382,7 @@ class LandscapeCard extends StatelessWidget {
                   ),
                 ],
                 _StatusBadge(item: item),
+                if (item.isFavorite && CardMarks.favorites) const _FavoriteBadge(),
                 if (missing)
                   Center(child: Pill(item.premiereDate != null && item.premiereDate!.isAfter(DateTime.now()) ? context.l10n.upcoming : context.l10n.missing)),
                 if (focused && !missing && onSelect != null)

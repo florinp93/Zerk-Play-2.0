@@ -9,6 +9,7 @@ import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/trailer/trailers.dart';
 import '../core/artwork.dart';
+import '../core/card_marks.dart';
 import '../core/cover_text.dart';
 import '../focus/tv_focusable.dart';
 import '../core/playback_launcher.dart';
@@ -270,6 +271,7 @@ class SpotlightCard extends StatelessWidget {
     this.meta = const [],
     this.overview,
     this.media,
+    this.favorite = false,
     this.onSelect,
     this.onMenu,
     this.onFocus,
@@ -289,6 +291,7 @@ class SpotlightCard extends StatelessWidget {
       onFocus: onFocus,
       onSelect: onSelect,
       onMenu: itemMenuCallback(context, item),
+      favorite: item.isFavorite,
     );
   }
 
@@ -311,6 +314,7 @@ class SpotlightCard extends StatelessWidget {
   final String? overview;
 
   final SeerrMedia? media;
+  final bool favorite;
   final VoidCallback? onSelect;
   final VoidCallback? onMenu;
   final VoidCallback? onFocus;
@@ -350,6 +354,8 @@ class SpotlightCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (favorite && CardMarks.favorites)
+              const Positioned(top: 16, right: 16, child: Icon(Icons.favorite_rounded, size: 26, color: Zc.favorite)),
             if (req != null)
               Positioned(
                 top: 16,

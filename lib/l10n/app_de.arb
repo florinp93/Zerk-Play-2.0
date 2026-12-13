@@ -1054,5 +1054,7 @@
   "moodDarkComedyHint": "Satire und Lacher mit schlechtem Gewissen.",
   "moodChristmas": "Weihnachten",
   "moodChristmasHint": "Schnee, Lichter und festliche Lieblinge.",
-  "moodEyebrow": "Stimmung"
+  "moodEyebrow": "Stimmung",
+  "favoriteBadge": "Favoriten-Symbol anzeigen",
+  "favoriteBadgeHint": "Ein kleines Herz auf Postern und Bannern von Titeln, die du als Favoriten markiert hast."
 }

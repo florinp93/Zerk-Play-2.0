@@ -1054,5 +1054,7 @@
   "moodDarkComedyHint": "Satiră și râsete de care îți e puțin rușine.",
   "moodChristmas": "Crăciun",
   "moodChristmasHint": "Zăpadă, luminițe și filme de sărbători.",
-  "moodEyebrow": "Atmosferă"
+  "moodEyebrow": "Atmosferă",
+  "favoriteBadge": "Afișează insigna de favorit",
+  "favoriteBadgeHint": "O inimioară pe afișele și bannerele titlurilor marcate ca favorite."
 }
