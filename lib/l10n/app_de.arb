@@ -466,6 +466,8 @@
   "infoVideoDecoder": "Videodecoder",
   "infoAudioDecoder": "Audiodecoder",
   "infoDropped": "Verworfene Bilder",
+  "infoShader": "Shader",
+  "infoShaderNumber": "Shader {number}",
   "badgeHdrOn": "HDR AN",
   "badgeToneMapped": "TONE-MAPPED",
   "muted": "Stumm",

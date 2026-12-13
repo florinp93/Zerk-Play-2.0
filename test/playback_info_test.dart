@@ -103,4 +103,9 @@ void main() {
     expect(rows.firstWhere((r) => r.label == 'Dynamic range').detail, 'SDR');
     expect(rows.firstWhere((r) => r.label == 'Subtitles').detail, 'Off');
   });
+
+  test('shader rows are labelled alone or numbered', () {
+    expect(l10n.infoShader, 'Shader');
+    expect(l10n.infoShaderNumber('{n}'), 'Shader {n}');
+  });
 }

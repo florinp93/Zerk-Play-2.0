@@ -913,6 +913,15 @@
   "infoVideoDecoder": "Video decoder",
   "infoAudioDecoder": "Audio decoder",
   "infoDropped": "Dropped frames",
+  "infoShader": "Shader",
+  "infoShaderNumber": "Shader {number}",
+  "@infoShaderNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "badgeHdrOn": "HDR ON",
   "badgeToneMapped": "TONE-MAPPED",
   "muted": "Muted",

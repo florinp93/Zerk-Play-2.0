@@ -466,6 +466,8 @@
   "infoVideoDecoder": "Decodor video",
   "infoAudioDecoder": "Decodor audio",
   "infoDropped": "Cadre pierdute",
+  "infoShader": "Shader",
+  "infoShaderNumber": "Shader {number}",
   "badgeHdrOn": "HDR PORNIT",
   "badgeToneMapped": "CONVERTIT SDR",
   "muted": "Fără sunet",

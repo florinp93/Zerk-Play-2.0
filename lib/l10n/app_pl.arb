@@ -466,6 +466,8 @@
   "infoVideoDecoder": "Dekoder wideo",
   "infoAudioDecoder": "Dekoder dźwięku",
   "infoDropped": "Pominięte klatki",
+  "infoShader": "Shader",
+  "infoShaderNumber": "Shader {number}",
   "badgeHdrOn": "HDR WŁ.",
   "badgeToneMapped": "TONE MAPPING",
   "muted": "Wyciszono",

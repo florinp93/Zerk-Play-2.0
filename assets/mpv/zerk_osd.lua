@@ -40,7 +40,7 @@ local L = {
   search_subtitles = "Search subtitles", searching = "Searching…", no_subtitles_found = "No subtitles found",
   playback_info = "Playback info", playback_info_detail = "Codecs, bitrate, dropped frames",
   info_stream = "Received stream", info_video_decoder = "Video decoder", info_dropped = "Dropped frames",
-  video_scaler = "Upscaler", chroma_scaler = "Chroma scaler",
+  video_scaler = "Upscaler", chroma_scaler = "Chroma scaler", info_shader = "Shader", info_shader_n = "Shader {n}",
   info_buffer_ahead = "Buffered ahead", info_audio_output = "Audio output", info_bitstream = "Bitstream",
   info_decoded = "Decoded", info_hardware = "Hardware", info_software = "Software",
   hdr_on = "HDR ON", tone_mapped = "TONE-MAPPED", muted = "Muted", press_back = "Press Back to return",
@@ -704,6 +704,19 @@ local function middle_ellipsis(text, max)
   return text:sub(1, a) .. "…" .. text:sub(b)
 end
 
+local INTERNAL_SHADERS = { ["beam_simulator.glsl"] = true, ["zerk_bars.hook"] = true }
+
+local function shader_names()
+  local names = {}
+  local list = prop("glsl-shaders", {})
+  if type(list) ~= "table" then return names end
+  for _, path in ipairs(list) do
+    local name = tostring(path):match("[^/\\]+$") or tostring(path)
+    if not INTERNAL_SHADERS[name:lower()] then names[#names + 1] = name end
+  end
+  return names
+end
+
 local VIDEO_NAMES = { h264 = "H.264", hevc = "HEVC", av1 = "AV1", vp9 = "VP9", mpeg2video = "MPEG-2", vc1 = "VC-1" }
 
 local function info_items()
@@ -733,6 +746,8 @@ local function info_items()
     add(tr("deinterlace"), deinterlace_info())
     add(tr("video_scaler"), prop("scale", ""))
     add(tr("chroma_scaler"), prop("cscale", ""))
+    local shaders = shader_names()
+    for i, name in ipairs(shaders) do add(#shaders == 1 and tr("info_shader") or tr("info_shader_n", i), name) end
     add(tr("info_dropped"), tostring(prop("frame-drop-count", 0) + prop("decoder-frame-drop-count", 0)))
   end
   local out = prop("audio-out-params/format", "")

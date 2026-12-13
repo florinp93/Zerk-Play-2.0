@@ -466,6 +466,8 @@
   "infoVideoDecoder": "Decodificador de vídeo",
   "infoAudioDecoder": "Decodificador de audio",
   "infoDropped": "Fotogramas perdidos",
+  "infoShader": "Sombreador",
+  "infoShaderNumber": "Sombreador {number}",
   "badgeHdrOn": "HDR ACTIVADO",
   "badgeToneMapped": "TONE MAPPING",
   "muted": "Silenciado",

@@ -182,6 +182,8 @@ final class MpvBackend implements PlayerBackend {
         'info_dropped': l.infoDropped,
         'video_scaler': l.videoScaler,
         'chroma_scaler': l.chromaScaler,
+        'info_shader': l.infoShader,
+        'info_shader_n': l.infoShaderNumber('{n}'),
         'info_buffer_ahead': l.infoBufferAhead,
         'info_audio_output': l.infoAudioOutput,
         'info_bitstream': l.infoBitstream,
