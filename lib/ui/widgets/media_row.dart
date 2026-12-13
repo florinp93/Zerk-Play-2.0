@@ -11,6 +11,9 @@ const double contentLeft = Zs.railCollapsed + 56;
 double posterGridCardWidth(double width, int columns) =>
     ((width - contentLeft - 120 - Zs.cardGap * (columns - 1)) / columns).clamp(100.0, 600.0);
 
+int posterGridColumns(double width, double cardWidth) =>
+    ((width - contentLeft - 120 + Zs.cardGap) / (cardWidth + Zs.cardGap)).floor().clamp(1, 24);
+
 double captionSpace(BuildContext context, double base) =>
     base + 48 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0.0, 2.0);
 

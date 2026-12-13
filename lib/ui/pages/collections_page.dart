@@ -87,7 +87,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
                     style: Zt.body),
               );
             }
-            if (covers) return _posterGrid(items, settings.posterSize.columns);
+            if (covers) return _posterGrid(items, settings.posterSize);
             if (view == CollectionsView.cinematic) return _cinematicGrid(items);
             return FocusZone(
               debugLabel: 'collections-grid',
@@ -146,7 +146,8 @@ class _CollectionsPageState extends State<CollectionsPage> {
         ),
       );
 
-  Widget _posterGrid(List<EmbyItem> items, int columns) => LayoutBuilder(builder: (context, box) {
+  Widget _posterGrid(List<EmbyItem> items, PosterSize size) => LayoutBuilder(builder: (context, box) {
+        final columns = posterGridColumns(box.maxWidth, size.cardWidth);
         final cardW = posterGridCardWidth(box.maxWidth, columns);
         return FocusZone(
           debugLabel: 'collections-grid',

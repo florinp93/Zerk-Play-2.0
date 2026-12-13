@@ -107,7 +107,7 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final albums = _albums;
-    final columns = AppServicesScope.of(context).settings.posterSize.columns + 1;
+    final size = AppServicesScope.of(context).settings.posterSize;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(left: pageLeft, top: 70, right: 120, bottom: 26),
@@ -129,6 +129,7 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
                 child: Text(_book ? l10n.noBooks : l10n.noAlbums, style: Zt.body),
               )
             : LayoutBuilder(builder: (context, box) {
+                final columns = posterGridColumns(box.maxWidth - pageLeft + contentLeft, size.cardWidth * 0.9);
                 final cardW = posterGridCardWidth(box.maxWidth - pageLeft + contentLeft, columns);
                 return FocusZone(
                   debugLabel: 'albums-grid',

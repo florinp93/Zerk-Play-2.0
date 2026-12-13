@@ -234,6 +234,8 @@
   "subtitleNotPickedUp": "Descărcată, dar serverul nu a adăugat-o încă. Încearcă din nou peste puțin timp.",
   "subtitleExactMatch": "Potrivire exactă",
   "subtitleDownloadCount": "{count} descărcări",
+  "sizeTiny": "Foarte mică",
+  "sizeDefault": "Implicit",
   "sizeSmall": "Mică",
   "sizeNormal": "Normală",
   "sizeLarge": "Mare",

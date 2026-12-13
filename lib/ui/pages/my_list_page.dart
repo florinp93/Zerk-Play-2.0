@@ -69,7 +69,7 @@ class _MyListPageState extends State<MyListPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final items = _items;
-    final columns = AppServicesScope.of(context).settings.posterSize.columns;
+    final size = AppServicesScope.of(context).settings.posterSize;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 120, bottom: 26),
@@ -87,6 +87,7 @@ class _MyListPageState extends State<MyListPage> {
                     constraints: const BoxConstraints(maxWidth: 900), child: Text(l10n.myListEmpty, style: Zt.body)),
               )
             : LayoutBuilder(builder: (context, box) {
+                final columns = posterGridColumns(box.maxWidth, size.cardWidth);
                 final cardW = posterGridCardWidth(box.maxWidth, columns);
                 return FocusZone(
                   debugLabel: 'my-list-grid',

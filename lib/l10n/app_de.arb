@@ -234,6 +234,8 @@
   "subtitleNotPickedUp": "Heruntergeladen, aber der Server hat ihn noch nicht hinzugefügt. Versuche es gleich noch einmal.",
   "subtitleExactMatch": "Exakte Übereinstimmung",
   "subtitleDownloadCount": "{count} Downloads",
+  "sizeTiny": "Winzig",
+  "sizeDefault": "Standard",
   "sizeSmall": "Klein",
   "sizeNormal": "Normal",
   "sizeLarge": "Groß",

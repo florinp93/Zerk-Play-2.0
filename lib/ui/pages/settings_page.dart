@@ -704,7 +704,12 @@ class _SettingsPageState extends State<SettingsPage> {
             title: l10n.posterSize,
             subtitle: l10n.posterSizeHint,
             value: app.posterSize,
-            options: {PosterSize.small: l10n.sizeSmall, PosterSize.medium: l10n.sizeNormal, PosterSize.large: l10n.sizeLarge},
+            options: {
+              PosterSize.tiny: l10n.sizeTiny,
+              PosterSize.small: l10n.sizeSmall,
+              PosterSize.medium: l10n.sizeNormal,
+              PosterSize.large: l10n.sizeLarge,
+            },
             onChanged: (v) => services.updateSettings(app.copyWith(posterSize: v)),
           ),
           SettingToggleRow(

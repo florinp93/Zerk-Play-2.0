@@ -337,6 +337,8 @@
       }
     }
   },
+  "sizeTiny": "Tiny",
+  "sizeDefault": "Default",
   "sizeSmall": "Small",
   "sizeNormal": "Normal",
   "sizeLarge": "Large",

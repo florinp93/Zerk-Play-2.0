@@ -35,13 +35,14 @@ enum TrailerMode {
 }
 
 enum PosterSize {
-  small(9),
-  medium(7),
-  large(5);
+  tiny(120),
+  small(160),
+  medium(200),
+  large(300);
 
-  const PosterSize(this.columns);
+  const PosterSize(this.cardWidth);
 
-  final int columns;
+  final double cardWidth;
 }
 
 enum HeroSize { full, half, quarter, off }
@@ -154,6 +155,7 @@ final class AppSettings {
     this.homeRows = const {},
     this.hiddenLibraries = const {},
     this.libraryPicks = const {},
+    this.posterSizes = const {},
     this.newestFirstSeries = const [],
     this.ratingSources = defaultRatingSources,
   });
@@ -231,6 +233,7 @@ final class AppSettings {
   final Map<String, List<String>> hiddenLibraries;
 
   final Map<String, String> libraryPicks;
+  final Map<String, String> posterSizes;
 
   final List<String> newestFirstSeries;
 
@@ -264,6 +267,14 @@ final class AppSettings {
 
   AppSettings withLibraryPick(String userId, String page, String? libraryId) => copyWith(
       libraryPicks: {...libraryPicks, '$userId/$page': libraryId ?? ''}..removeWhere((_, v) => v.isEmpty));
+
+  PosterSize posterSizeOf(String userId, String page) =>
+      PosterSize.values.asNameMap()[posterSizes['$userId/$page']] ?? posterSize;
+
+  PosterSize? posterSizeOverrideOf(String userId, String page) => PosterSize.values.asNameMap()[posterSizes['$userId/$page']];
+
+  AppSettings withPosterSizeOverride(String userId, String page, PosterSize? size) =>
+      copyWith(posterSizes: {...posterSizes, '$userId/$page': size?.name ?? ''}..removeWhere((_, v) => v.isEmpty));
 
   List<(String, String)> homeCollectionsOf(String userId) => homeCollections[userId] ?? const [];
 
@@ -338,6 +349,7 @@ final class AppSettings {
     Map<String, HomeRowLayout>? homeRows,
     Map<String, List<String>>? hiddenLibraries,
     Map<String, String>? libraryPicks,
+    Map<String, String>? posterSizes,
     List<String>? newestFirstSeries,
     List<RatingSource>? ratingSources,
   }) =>
@@ -392,6 +404,7 @@ final class AppSettings {
         homeRows: homeRows ?? this.homeRows,
         hiddenLibraries: hiddenLibraries ?? this.hiddenLibraries,
         libraryPicks: libraryPicks ?? this.libraryPicks,
+        posterSizes: posterSizes ?? this.posterSizes,
         newestFirstSeries: newestFirstSeries ?? this.newestFirstSeries,
         ratingSources: ratingSources ?? this.ratingSources,
       );
@@ -485,6 +498,10 @@ final class AppSettings {
           for (final MapEntry(:key, :value) in ((j['libraryPicks'] as Map?) ?? const {}).entries)
             if (value is String) '$key': value,
         },
+        posterSizes: {
+          for (final MapEntry(:key, :value) in ((j['posterSizes'] as Map?) ?? const {}).entries)
+            if (value is String) '$key': value,
+        },
         newestFirstSeries: [for (final id in (j['newestFirstSeries'] as List?) ?? const []) if (id is String) id],
         ratingSources: j['ratingSources'] is List
             ? [for (final n in j['ratingSources'] as List) ?RatingSource.values.asNameMap()[n]]
@@ -554,6 +571,7 @@ final class AppSettings {
         'homeRows': {for (final MapEntry(:key, :value) in homeRows.entries) key: value.toJson()},
         'hiddenLibraries': hiddenLibraries,
         'libraryPicks': libraryPicks,
+        'posterSizes': posterSizes,
         'newestFirstSeries': newestFirstSeries,
         'ratingSources': [for (final s in ratingSources) s.name],
       }),

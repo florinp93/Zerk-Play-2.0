@@ -108,7 +108,22 @@ class _LibraryPageState extends State<LibraryPage> {
 
   String get _pickKey => widget.kind.name;
 
-  String? get _parentId => widget.parentId ?? _picked;
+  List<String> get _libraryIds {
+    final direct = widget.parentId ?? _picked;
+    if (direct != null) return [direct];
+    return [for (final l in _choices(_services)) l.id];
+  }
+
+  String? get _parentId => _libraryIds.length == 1 ? _libraryIds.first : null;
+
+  bool get _multi => _libraryIds.length > 1;
+
+  bool get _unscoped => _libraryIds.isEmpty;
+
+  String get _sizeKey => widget.parentId != null ? 'library:${widget.parentId}' : widget.kind.name;
+
+  PosterSize _sizeOf(AppServices s) =>
+      s.isSignedIn ? s.settings.posterSizeOf(s.janus.session.userId, _sizeKey) : s.settings.posterSize;
 
   List<ServerLibrary> _choices(AppServices s) =>
       _pickable ? Libraries.ofKind(s.knownLibraries, s.hiddenLibraries, shows: widget.kind == LibraryKind.shows) : const [];
@@ -130,17 +145,30 @@ class _LibraryPageState extends State<LibraryPage> {
   void initState() {
     super.initState();
     if (_pickable && _services.isSignedIn) _picked = _services.settings.libraryPickOf(_services.janus.session.userId, _pickKey);
-    _reload();
-    _loadGenres();
     _services.libraryChanged.addListener(_onLibraryChanged);
-    if (_pickable && _services.isSignedIn) _services.libraries().then((_) => _checkPick());
+    if (_pickable && _services.isSignedIn && _services.knownLibraries.isEmpty) {
+      _services.libraries().then((_) {
+        if (!mounted) return;
+        _checkPick();
+        _reload();
+        _loadGenres();
+      });
+    } else {
+      _reload();
+      _loadGenres();
+      if (_pickable && _services.isSignedIn) _services.libraries().then((_) => _checkPick());
+    }
   }
 
-  void _loadGenres() {
+  Future<void> _loadGenres() async {
     if (widget.kind == LibraryKind.folder) return;
-    _services.catalog.genres(parentId: _parentId, types: _types).then((g) {
-      if (mounted) setState(() => _genres = g);
-    }).catchError((_) {});
+    final ids = _libraryIds;
+    try {
+      final lists = await Future.wait([
+        for (final id in ids.isEmpty ? <String?>[null] : ids) _services.catalog.genres(parentId: id, types: _types),
+      ]);
+      if (mounted) setState(() => _genres = lists.length == 1 ? lists.first : ({for (final l in lists) ...l}.toList()..sort()));
+    } catch (_) {}
   }
 
   void _onLibraryChanged() {
@@ -209,7 +237,7 @@ class _LibraryPageState extends State<LibraryPage> {
     _loading = true;
     final generation = _generation;
     final settings = _services.settings;
-    if (_grouped(settings)) return _loadGrouped(generation);
+    if (_multi || _grouped(settings)) return _loadAll(generation, grouped: _grouped(settings));
     try {
       final catalog = _services.catalog;
       final genres = _genre == null ? null : [_genre!];
@@ -226,7 +254,7 @@ class _LibraryPageState extends State<LibraryPage> {
           genres: genres,
           filters: _filters,
         ),
-        first && _parentId == null ? catalog.hiddenTotal(types: _types, filters: _filters, genres: genres) : Future.value(_hiddenTotal),
+        first && _unscoped ? catalog.hiddenTotal(types: _types, filters: _filters, genres: genres) : Future.value(_hiddenTotal),
       ).wait;
       if (!mounted || generation != _generation) return;
       setState(() {
@@ -255,23 +283,39 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  Future<void> _loadGrouped(int generation) async {
+  static String _nameKey(String name) =>
+      name.toLowerCase().replaceFirst(RegExp(r'^(the|a|an)\s+'), '');
+
+  Future<void> _loadAll(int generation, {required bool grouped}) async {
     try {
-      final page = await AppServicesScope.read(context).catalog.query(
-            parentId: _parentId,
+      final catalog = _services.catalog;
+      final genres = _genre == null ? null : [_genre!];
+      final pages = await Future.wait([
+        for (final id in _libraryIds)
+          catalog.query(
+            parentId: id,
             types: _types,
             sortBy: 'SortName',
             limit: 5000,
-            collapseBoxSets: true,
+            collapseBoxSets: grouped,
+            genres: genres,
+            filters: _filters,
             fields: '${CatalogApi.cardFields},DateCreated',
-          );
+          ),
+      ]);
       if (!mounted || generation != _generation) return;
-      final items = await _withTmdbCollections(page.items);
+      final seen = <String>{};
+      final merged = [
+        for (final page in pages)
+          for (final item in page.items)
+            if (seen.add(item.id)) item,
+      ];
+      final items = grouped ? await _withTmdbCollections(merged) : merged;
       if (!mounted || generation != _generation) return;
       int newest(DateTime? a, DateTime? b) => (b ?? DateTime(1900)).compareTo(a ?? DateTime(1900));
       switch (_sort) {
         case _Sort.name:
-          break;
+          if (pages.length > 1) items.sort((a, b) => _nameKey(a.name).compareTo(_nameKey(b.name)));
         case _Sort.added:
           items.sort((a, b) => newest(a.dateCreated, b.dateCreated));
         case _Sort.released:
@@ -352,6 +396,30 @@ class _LibraryPageState extends State<LibraryPage> {
     if (chosen != null && chosen != current) await services.updateSettings(services.settings.copyWith(libraryView: chosen));
   }
 
+  bool _sizeOverridden(AppServices s) =>
+      s.isSignedIn && s.settings.posterSizeOverrideOf(s.janus.session.userId, _sizeKey) != null;
+
+  Future<void> _pickSize(AppServices services) async {
+    final l10n = context.l10n;
+    final global = services.settings.posterSize;
+    final current = services.isSignedIn ? services.settings.posterSizeOverrideOf(services.janus.session.userId, _sizeKey) : null;
+    final chosen = await showSidePanel<String>(context, title: l10n.posterSize, options: [
+      PanelOption(value: '', title: '${l10n.sizeDefault} (${_sizeLabel(l10n, global)})', selected: current == null),
+      for (final v in PosterSize.values) PanelOption(value: v.name, title: _sizeLabel(l10n, v), selected: v == current),
+    ]);
+    if (chosen == null || !mounted || !services.isSignedIn) return;
+    final next = PosterSize.values.asNameMap()[chosen];
+    if (next == current) return;
+    await services.updateSettings(services.settings.withPosterSizeOverride(services.janus.session.userId, _sizeKey, next));
+  }
+
+  static String _sizeLabel(L10n l10n, PosterSize v) => switch (v) {
+        PosterSize.tiny => l10n.sizeTiny,
+        PosterSize.small => l10n.sizeSmall,
+        PosterSize.medium => l10n.sizeNormal,
+        PosterSize.large => l10n.sizeLarge,
+      };
+
   static const _unplayable = {'Audio', 'MusicAlbum', 'MusicArtist', 'Photo', 'PhotoAlbum', 'Book', 'AudioBook', 'Playlist'};
 
   static bool _browsable(EmbyItem item) => !_unplayable.contains(item.type);
@@ -420,11 +488,7 @@ class _LibraryPageState extends State<LibraryPage> {
           LibraryKind.folder => l10n.libraries,
         };
     final view = services.settings.libraryView;
-    final columns = switch (view) {
-      LibraryView.posters => services.settings.posterSize.columns,
-      LibraryView.cards => (services.settings.posterSize.columns / 2).ceil(),
-      LibraryView.list => 1,
-    };
+    final size = _sizeOf(services);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 120, bottom: 26),
@@ -486,6 +550,16 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
               ],
               const SizedBox(width: 14),
+              if (view != LibraryView.list) ...[
+                TvButton(
+                  label: _sizeLabel(l10n, size),
+                  icon: Icons.photo_size_select_large_rounded,
+                  collapsed: true,
+                  primary: _sizeOverridden(services),
+                  onSelect: () => _pickSize(services),
+                ),
+                const SizedBox(width: 14),
+              ],
               TvButton(
                 label: _viewLabel(l10n, view),
                 icon: _viewIcon(view),
@@ -503,6 +577,11 @@ class _LibraryPageState extends State<LibraryPage> {
                 child: Text(l10n.nothingWithFilters, style: Zt.body),
               )
             : LayoutBuilder(builder: (context, box) {
+                final columns = switch (view) {
+                  LibraryView.posters => posterGridColumns(box.maxWidth, size.cardWidth),
+                  LibraryView.cards => posterGridColumns(box.maxWidth, size.cardWidth * 1.75),
+                  LibraryView.list => 1,
+                };
                 final cardW = view == LibraryView.list ? box.maxWidth - contentLeft - 120 : posterGridCardWidth(box.maxWidth, columns);
                 return FocusZone(
                   debugLabel: 'library-grid',

@@ -234,6 +234,8 @@
   "subtitleNotPickedUp": "Pobrano, ale serwer jeszcze ich nie dodał. Spróbuj ponownie za chwilę.",
   "subtitleExactMatch": "Dokładne dopasowanie",
   "subtitleDownloadCount": "Pobrania: {count}",
+  "sizeTiny": "Malutki",
+  "sizeDefault": "Domyślny",
   "sizeSmall": "Mały",
   "sizeNormal": "Normalny",
   "sizeLarge": "Duży",
