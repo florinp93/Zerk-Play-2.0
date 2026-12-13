@@ -1067,5 +1067,7 @@
   "spotlightIntervalHint": "Wie lange jeder Titel im Spotlight der Startseite bleibt, bevor der nächste kommt.",
   "spotlightStill": "Nicht wechseln",
   "spotlightSeconds": "{seconds} s",
-  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "pinSideMenu": "Seitenmenü offen halten",
+  "pinSideMenuHint": "Hält das Seitenmenü ausgeklappt und zeigt die Seiten daneben an."
 }

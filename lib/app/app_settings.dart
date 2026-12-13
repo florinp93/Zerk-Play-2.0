@@ -115,6 +115,7 @@ final class AppSettings {
     this.favoriteBadge = true,
     this.groupCollections = false,
     this.homeClock = false,
+    this.pinSideMenu = false,
     this.clockStyle = ClockStyle.auto,
     this.screensaverMinutes = defaultScreensaverMinutes,
     this.launcherEpisodeArt = LauncherEpisodeArt.series,
@@ -174,6 +175,7 @@ final class AppSettings {
   final bool favoriteBadge;
   final bool groupCollections;
   final bool homeClock;
+  final bool pinSideMenu;
   final ClockStyle clockStyle;
   final int screensaverMinutes;
   final LauncherEpisodeArt launcherEpisodeArt;
@@ -309,6 +311,7 @@ final class AppSettings {
     bool? favoriteBadge,
     bool? groupCollections,
     bool? homeClock,
+    bool? pinSideMenu,
     ClockStyle? clockStyle,
     int? screensaverMinutes,
     LauncherEpisodeArt? launcherEpisodeArt,
@@ -364,6 +367,7 @@ final class AppSettings {
         favoriteBadge: favoriteBadge ?? this.favoriteBadge,
         groupCollections: groupCollections ?? this.groupCollections,
         homeClock: homeClock ?? this.homeClock,
+        pinSideMenu: pinSideMenu ?? this.pinSideMenu,
         clockStyle: clockStyle ?? this.clockStyle,
         screensaverMinutes: screensaverMinutes ?? this.screensaverMinutes,
         launcherEpisodeArt: launcherEpisodeArt ?? this.launcherEpisodeArt,
@@ -430,6 +434,7 @@ final class AppSettings {
         favoriteBadge: j['favoriteBadge'] as bool? ?? true,
         groupCollections: j['groupCollections'] as bool? ?? false,
         homeClock: j['homeClock'] as bool? ?? false,
+        pinSideMenu: j['pinSideMenu'] as bool? ?? false,
         clockStyle: ClockStyle.values.asNameMap()[j['clockStyle']] ?? ClockStyle.auto,
         screensaverMinutes: screensaverChoices.contains(j['screensaverMinutes'])
             ? j['screensaverMinutes'] as int
@@ -527,6 +532,7 @@ final class AppSettings {
         'favoriteBadge': favoriteBadge,
         'groupCollections': groupCollections,
         'homeClock': homeClock,
+        'pinSideMenu': pinSideMenu,
         'clockStyle': clockStyle.name,
         'screensaverMinutes': screensaverMinutes,
         'launcherEpisodeArt': launcherEpisodeArt.name,

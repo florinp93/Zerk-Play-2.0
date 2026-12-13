@@ -87,6 +87,16 @@ enum ShellTab {
       };
 }
 
+bool _tabPromoShown(AppServices s, ShellTab t) => t.promoSrc != null && (s.featuresLocked || s.pairedJustNow);
+
+List<ShellTab> shellTabs(AppServices s) => [
+  for (final t in ShellTab.values)
+    if ((t != ShellTab.discover || s.seerr != null) && (t != ShellTab.calendar || s.tmdb != null || s.seerr != null) &&
+        (t != ShellTab.liveTv || s.liveTvAvailable || s.embyTvAvailable) &&
+        (t != ShellTab.together || s.together.available || _tabPromoShown(s, t)) &&
+        ((t != ShellTab.myList && t != ShellTab.profile) || s.profiles.profile != null || _tabPromoShown(s, t))) t,
+];
+
 class Shell extends StatefulWidget {
   const Shell({super.key, this.initialTab = ShellTab.home});
 
@@ -286,15 +296,9 @@ class _ShellState extends State<Shell> {
     super.dispose();
   }
 
-  List<ShellTab> _tabs(AppServices s) => [
-    for (final t in ShellTab.values)
-      if ((t != ShellTab.discover || s.seerr != null) && (t != ShellTab.calendar || s.tmdb != null || s.seerr != null) &&
-          (t != ShellTab.liveTv || s.liveTvAvailable || s.embyTvAvailable) &&
-          (t != ShellTab.together || s.together.available || _promoShown(s, t)) &&
-          ((t != ShellTab.myList && t != ShellTab.profile) || s.profiles.profile != null || _promoShown(s, t))) t,
-  ];
+  List<ShellTab> _tabs(AppServices s) => shellTabs(s);
 
-  static bool _promoShown(AppServices s, ShellTab t) => t.promoSrc != null && (s.featuresLocked || s.pairedJustNow);
+  static bool _promoShown(AppServices s, ShellTab t) => _tabPromoShown(s, t);
 
   void _select(ShellTab tab) {
     final firstVisit = !_visited.contains(tab);
@@ -378,7 +382,8 @@ class _ShellState extends State<Shell> {
         child: ValueListenableBuilder(
           valueListenable: InputMode.pointer,
           builder: (context, pointer, _) {
-            final open = pointer ? _railHovered : _railFocused;
+            final pinned = services.settings.pinSideMenu;
+            final open = pinned || (pointer ? _railHovered : _railFocused);
             return TweenAnimationBuilder<double>(
               tween: Tween(end: open ? 1 : 0),
               duration: Zm.slow,
@@ -386,12 +391,15 @@ class _ShellState extends State<Shell> {
               child: pages,
               builder: (context, t, pages) => Stack(
                 children: [
-                  Transform.translate(offset: Offset(t * _railPush, 0), child: pages),
-                  if (t > 0.01)
+                  if (pinned)
+                    Padding(padding: const EdgeInsets.only(left: _railPush), child: pages)
+                  else
+                    Transform.translate(offset: Offset(t * _railPush, 0), child: pages),
+                  if (t > 0.01 && !pinned)
                     Positioned.fill(
                       child: IgnorePointer(child: ColoredBox(color: Color.fromRGBO(5, 5, 9, t * 0.55))),
                     ),
-                  if (pointer && !open)
+                  if (pointer && !open && !pinned)
                     Positioned(
                       left: 0,
                       top: 0,
@@ -399,7 +407,7 @@ class _ShellState extends State<Shell> {
                       width: 28,
                       child: MouseRegion(opaque: false, onEnter: (_) => setState(() => _railHovered = true)),
                     ),
-                  if (pointer)
+                  if (pointer && !pinned)
                     Positioned(
                       left: 20,
                       top: 36,
@@ -412,10 +420,10 @@ class _ShellState extends State<Shell> {
                       ),
                     ),
                   Positioned(
-                    left: -_railHide * (1 - t),
+                    left: pinned ? 0 : -_railHide * (1 - t),
                     top: 0,
                     bottom: 0,
-                    child: _rail(services, tabs, open),
+                    child: _rail(services, tabs, open, pinned),
                   ),
                 ],
               ),
@@ -429,7 +437,7 @@ class _ShellState extends State<Shell> {
   static const _railPush = Zs.railExpanded + 24 - contentLeft;
   static const _railHide = Zs.railExpanded + 140;
 
-  Widget _rail(AppServices services, List<ShellTab> tabs, bool open) => ValueListenableBuilder(
+  Widget _rail(AppServices services, List<ShellTab> tabs, bool open, bool pinned) => ValueListenableBuilder(
         valueListenable: HomePage.firstLoad,
         builder: (context, loading, rail) {
           final hidden = loading && _tab == ShellTab.home;
@@ -457,6 +465,7 @@ class _ShellState extends State<Shell> {
                 profile: services.profiles.profile,
                 current: _tab,
                 expanded: open,
+                pinned: pinned,
                 onSelect: _select,
                 nodes: _railNodes,
               ),
@@ -523,6 +532,7 @@ class _Rail extends StatefulWidget {
     required this.profile,
     required this.current,
     required this.expanded,
+    this.pinned = false,
     required this.onSelect,
     required this.nodes,
   });
@@ -534,6 +544,7 @@ class _Rail extends StatefulWidget {
   final UserProfile? profile;
   final ShellTab current;
   final bool expanded;
+  final bool pinned;
   final ValueChanged<ShellTab> onSelect;
 
   @override
@@ -616,13 +627,15 @@ class _RailState extends State<_Rail> {
     return AnimatedContainer(
       duration: Zm.normal,
       curve: Zm.curve,
-      width: expanded ? Zs.railExpanded + 120 : 104,
+      width: expanded ? Zs.railExpanded + (widget.pinned ? 24 : 120) : 104,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           stops: const [0, 0.55, 1],
-          colors: expanded
+          colors: widget.pinned
+              ? const [Color(0xF20B0B12), Color(0xF20B0B12), Color(0xF20B0B12)]
+              : expanded
               ? const [Color(0xF20B0B12), Color(0xE00B0B12), Color(0x000B0B12)]
               : const [Color(0xCC0B0B12), Color(0x990B0B12), Color(0x000B0B12)],
         ),

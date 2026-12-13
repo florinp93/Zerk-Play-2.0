@@ -1067,5 +1067,7 @@
   "spotlightIntervalHint": "Cuánto tiempo permanece cada título en el destacado de Inicio antes del siguiente.",
   "spotlightStill": "No rotar",
   "spotlightSeconds": "{seconds} s",
-  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "pinSideMenu": "Mantener el menú lateral abierto",
+  "pinSideMenuHint": "Mantiene el menú lateral desplegado y muestra las páginas a su lado."
 }

@@ -694,6 +694,12 @@ class _SettingsPageState extends State<SettingsPage> {
             options: {TextSize.small: l10n.sizeSmall, TextSize.medium: l10n.sizeMedium, TextSize.large: l10n.sizeLarge},
             onChanged: (v) => services.updateSettings(app.copyWith(textSize: v)),
           ),
+          SettingToggleRow(
+            title: l10n.pinSideMenu,
+            subtitle: l10n.pinSideMenuHint,
+            value: app.pinSideMenu,
+            onChanged: (v) => services.updateSettings(app.copyWith(pinSideMenu: v)),
+          ),
           SettingChoiceRow<LibraryView>(
             title: l10n.libraryViewSetting,
             value: app.libraryView,

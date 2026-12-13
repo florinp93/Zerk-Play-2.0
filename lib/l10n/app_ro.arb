@@ -1067,5 +1067,7 @@
   "spotlightIntervalHint": "Cât timp rămâne fiecare titlu în recomandarea din Acasă înainte de următorul.",
   "spotlightStill": "Nu roti",
   "spotlightSeconds": "{seconds} s",
-  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "pinSideMenu": "Păstrează meniul lateral deschis",
+  "pinSideMenuHint": "Păstrează meniul lateral extins și afișează paginile lângă el."
 }

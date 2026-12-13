@@ -1067,5 +1067,7 @@
   "spotlightIntervalHint": "Combien de temps chaque titre reste en vedette sur l'accueil avant le suivant.",
   "spotlightStill": "Ne pas faire défiler",
   "spotlightSeconds": "{seconds} s",
-  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "pinSideMenu": "Garder le menu latéral ouvert",
+  "pinSideMenuHint": "Garde le menu latéral déployé et affiche les pages à côté."
 }

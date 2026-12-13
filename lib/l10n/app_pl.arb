@@ -1067,5 +1067,7 @@
   "spotlightIntervalHint": "Jak długo każdy tytuł pozostaje w wyróżnieniu na stronie głównej, zanim pojawi się następny.",
   "spotlightStill": "Nie zmieniaj",
   "spotlightSeconds": "{seconds} s",
-  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "pinSideMenu": "Pozostaw menu boczne otwarte",
+  "pinSideMenuHint": "Utrzymuje menu boczne rozwinięte i pokazuje strony obok niego."
 }

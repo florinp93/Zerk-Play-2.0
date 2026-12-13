@@ -2021,5 +2021,7 @@
   "spotlightIntervalHint": "How long each title stays in the Home spotlight before the next one.",
   "spotlightStill": "Don't rotate",
   "spotlightSeconds": "{seconds} s",
-  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "pinSideMenu": "Keep side menu open",
+  "pinSideMenuHint": "Keeps the side menu expanded and shows pages beside it."
 }
