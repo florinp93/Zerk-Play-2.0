@@ -377,6 +377,7 @@ gboolean VideoHost::OnMotion(GtkWidget* widget, GdkEventMotion* event, gpointer 
   self->ShowCursorNow();
   self->SendInput({"mouse", std::to_string(static_cast<int>(event->x * scale)),
                    std::to_string(static_cast<int>(event->y * scale))});
+  if (event->state & GDK_BUTTON1_MASK) self->SendInput({"script-message-to", "zerk_osd", "drag"});
   return TRUE;
 }
 

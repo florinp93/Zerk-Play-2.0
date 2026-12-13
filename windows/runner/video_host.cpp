@@ -161,9 +161,11 @@ bool VideoHost::HandleMouseMessage(UINT message, WPARAM wparam, LPARAM lparam) {
     case WM_MOUSEMOVE:
       ShowCursorNow();
       SendInput({"mouse", x, y});
+      if (wparam & MK_LBUTTON) SendInput({"script-message-to", "zerk_osd", "drag"});
       return true;
     case WM_LBUTTONDOWN:
       SetFocus(hwnd_);
+      SetCapture(hwnd_);
       SendInput({"mouse", x, y, "0", "single"});
       return true;
     case WM_LBUTTONDBLCLK:
@@ -179,6 +181,8 @@ bool VideoHost::HandleMouseMessage(UINT message, WPARAM wparam, LPARAM lparam) {
       SendKey(GET_XBUTTON_WPARAM(wparam) == XBUTTON1 ? "MBTN_BACK" : "MBTN_FORWARD");
       return true;
     case WM_LBUTTONUP:
+      if (GetCapture() == hwnd_) ReleaseCapture();
+      return true;
     case WM_RBUTTONUP:
     case WM_XBUTTONUP:
       return true;

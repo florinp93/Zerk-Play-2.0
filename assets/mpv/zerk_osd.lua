@@ -118,7 +118,7 @@ local S = {
   scrub = nil, scrub_commit_at = 0, scrub_repeat = 0, scrub_last = 0,
   mini_until = 0,
   toast = nil, toast_until = 0, toast_img = nil,
-  vol_until = 0,
+  vol_until = 0, drag = nil,
   flash_icon = nil, flash_until = 0,
   seek_fwd = 10, seek_back = 10, skip_intro = "button", skip_credits = "button", credits_done = false,
   video = nil, aspect = "auto", default_aspect = "auto",
@@ -1732,11 +1732,13 @@ mp.add_forced_key_binding("MOUSE_LEAVE", "zerk-mouse-leave", function()
 end)
 
 mp.add_forced_key_binding("MBTN_LEFT", "zerk-click", function()
+  S.drag = nil
   if S.phase ~= "playing" then return end
   S.pointer = true
   local x, y = mouse_virtual()
   local h = hit_at(x, y)
   if h then
+    if h.key == "volbar" then S.drag = h.key end
     h[5](x, y)
     touch(); render(); update_hover(); refresh()
     return
@@ -1746,6 +1748,19 @@ mp.add_forced_key_binding("MBTN_LEFT", "zerk-click", function()
   toggle_pause()
 end)
 mp.add_forced_key_binding("MBTN_LEFT_DBL", "zerk-dblclick", function() send("fullscreen") end)
+mp.register_script_message("drag", function()
+  if not S.drag or S.phase ~= "playing" or S.panel then return end
+  local x, y = mouse_virtual()
+  for i = #S.hits, 1, -1 do
+    local h = S.hits[i]
+    if h.key == S.drag then
+      h[5](x, y)
+      S.hover = S.drag
+      touch(); render(); schedule()
+      return
+    end
+  end
+end)
 mp.add_forced_key_binding("MBTN_RIGHT", "zerk-rclick", function()
   if S.panel then close_panel() elseif S.visible then S.visible = false else show() end
   refresh()

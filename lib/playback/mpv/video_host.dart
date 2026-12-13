@@ -9,7 +9,7 @@ abstract final class VideoHost {
         : (call) async {
             if (call.method != 'input') return;
             final args = (call.arguments as List).cast<String>();
-            if (args.isNotEmpty && (args.first == 'keypress' || args.first == 'mouse')) handler(args);
+            if (args.isNotEmpty && const {'keypress', 'mouse', 'script-message-to'}.contains(args.first)) handler(args);
           });
   }
 
