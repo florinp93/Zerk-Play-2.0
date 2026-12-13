@@ -134,6 +134,7 @@ final class AppSettings {
     this.coverTitles = true,
     this.coverYears = true,
     this.collectionsView = CollectionsView.cinematic,
+    this.collectionFrame = true,
     this.reduceEffects = ReduceEffects.auto,
     this.collectionsSource = CollectionsSource.both,
     this.continueWatchingAction = ContinueWatchingAction.details,
@@ -201,6 +202,7 @@ final class AppSettings {
   final bool coverTitles;
   final bool coverYears;
   final CollectionsView collectionsView;
+  final bool collectionFrame;
   final ReduceEffects reduceEffects;
   final CollectionsSource collectionsSource;
   final ContinueWatchingAction continueWatchingAction;
@@ -312,6 +314,7 @@ final class AppSettings {
     bool? coverTitles,
     bool? coverYears,
     CollectionsView? collectionsView,
+    bool? collectionFrame,
     ReduceEffects? reduceEffects,
     CollectionsSource? collectionsSource,
     ContinueWatchingAction? continueWatchingAction,
@@ -363,6 +366,7 @@ final class AppSettings {
         coverTitles: coverTitles ?? this.coverTitles,
         coverYears: coverYears ?? this.coverYears,
         collectionsView: collectionsView ?? this.collectionsView,
+        collectionFrame: collectionFrame ?? this.collectionFrame,
         reduceEffects: reduceEffects ?? this.reduceEffects,
         collectionsSource: collectionsSource ?? this.collectionsSource,
         continueWatchingAction: continueWatchingAction ?? this.continueWatchingAction,
@@ -438,6 +442,7 @@ final class AppSettings {
         collectionsView: j['collectionsViewV'] != 2
             ? CollectionsView.cinematic
             : CollectionsView.values.asNameMap()[j['collectionsView']] ?? CollectionsView.cinematic,
+        collectionFrame: j['collectionFrame'] as bool? ?? true,
         reduceEffects: ReduceEffects.values.asNameMap()[j['reduceEffects']] ?? ReduceEffects.auto,
         collectionsSource: CollectionsSource.values.asNameMap()[j['collectionsSource']] ?? CollectionsSource.both,
         continueWatchingAction:
@@ -513,6 +518,7 @@ final class AppSettings {
         'coverTitles': coverTitles,
         'coverYears': coverYears,
         'collectionsView': collectionsView.name,
+        'collectionFrame': collectionFrame,
         'reduceEffects': reduceEffects.name,
         'collectionsSource': collectionsSource.name,
         'continueWatchingAction': continueWatchingAction.name,

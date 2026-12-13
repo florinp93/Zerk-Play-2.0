@@ -2010,5 +2010,7 @@
   "moodChristmasHint": "Snow, lights and festive favourites.",
   "moodEyebrow": "Mood",
   "favoriteBadge": "Show favorite badge",
-  "favoriteBadgeHint": "A small heart on posters and banners of titles you have marked as favorites."
+  "favoriteBadgeHint": "A small heart on posters and banners of titles you have marked as favorites.",
+  "collectionFrame": "Frame on collection covers",
+  "collectionFrameHint": "The coloured frame, stacked sheets and film count strip drawn over collection covers. Turn off to show the cover art from your server untouched."
 }

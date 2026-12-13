@@ -1056,5 +1056,7 @@
   "moodChristmasHint": "Śnieg, lampki i świąteczne ulubione.",
   "moodEyebrow": "Nastrój",
   "favoriteBadge": "Pokaż znaczek ulubionych",
-  "favoriteBadgeHint": "Małe serduszko na plakatach i banerach tytułów oznaczonych jako ulubione."
+  "favoriteBadgeHint": "Małe serduszko na plakatach i banerach tytułów oznaczonych jako ulubione.",
+  "collectionFrame": "Ramka na okładkach kolekcji",
+  "collectionFrameHint": "Kolorowa ramka, ułożone arkusze i pasek z liczbą filmów na okładkach kolekcji. Wyłącz, aby pokazać nietkniętą okładkę z serwera."
 }

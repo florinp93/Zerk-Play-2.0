@@ -41,7 +41,7 @@ class PosterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catalog = AppServicesScope.read(context).catalog;
-    final stacked = item.isCollection;
+    final stacked = item.isCollection && CardMarks.collectionFrame;
     final lift = stacked ? (width * 0.11).clamp(14.0, 26.0) : 0.0;
     final height = width * 1.5 - lift;
     return TvFocusable(
@@ -96,7 +96,7 @@ class PosterCard extends StatelessWidget {
               ]),
             ),
           ),
-          _FocusCaption(focused: focused, title: item.name, subtitle: stacked ? context.l10n.collectionTitle : _subtitle(item)),
+          _FocusCaption(focused: focused, title: item.name, subtitle: item.isCollection ? context.l10n.collectionTitle : _subtitle(item)),
         ]),
       ),
     );

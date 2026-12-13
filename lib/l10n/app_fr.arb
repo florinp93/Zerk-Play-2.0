@@ -1056,5 +1056,7 @@
   "moodChristmasHint": "Neige, guirlandes et classiques des fêtes.",
   "moodEyebrow": "Ambiance",
   "favoriteBadge": "Afficher le badge favori",
-  "favoriteBadgeHint": "Un petit cœur sur les affiches et bannières des titres que vous avez marqués comme favoris."
+  "favoriteBadgeHint": "Un petit cœur sur les affiches et bannières des titres que vous avez marqués comme favoris.",
+  "collectionFrame": "Cadre sur les jaquettes de collections",
+  "collectionFrameHint": "Le cadre coloré, les feuilles empilées et le bandeau du nombre de films dessinés sur les jaquettes de collections. Désactivez pour afficher la jaquette de votre serveur telle quelle."
 }

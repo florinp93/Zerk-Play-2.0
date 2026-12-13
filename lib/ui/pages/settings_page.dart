@@ -766,6 +766,12 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: (v) => services.updateSettings(app.copyWith(collectionsView: v)),
           ),
           SettingToggleRow(
+            title: l10n.collectionFrame,
+            subtitle: l10n.collectionFrameHint,
+            value: app.collectionFrame,
+            onChanged: (v) => services.updateSettings(app.copyWith(collectionFrame: v)),
+          ),
+          SettingToggleRow(
             title: l10n.groupCollections,
             subtitle: l10n.groupCollectionsHint,
             value: app.groupCollections,

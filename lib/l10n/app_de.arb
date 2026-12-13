@@ -1056,5 +1056,7 @@
   "moodChristmasHint": "Schnee, Lichter und festliche Lieblinge.",
   "moodEyebrow": "Stimmung",
   "favoriteBadge": "Favoriten-Symbol anzeigen",
-  "favoriteBadgeHint": "Ein kleines Herz auf Postern und Bannern von Titeln, die du als Favoriten markiert hast."
+  "favoriteBadgeHint": "Ein kleines Herz auf Postern und Bannern von Titeln, die du als Favoriten markiert hast.",
+  "collectionFrame": "Rahmen um Sammlungscover",
+  "collectionFrameHint": "Der farbige Rahmen, die gestapelten Blätter und der Filmanzahl-Streifen auf Sammlungscovern. Ausschalten, um das Cover deines Servers unverändert zu zeigen."
 }

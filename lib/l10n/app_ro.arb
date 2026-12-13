@@ -1056,5 +1056,7 @@
   "moodChristmasHint": "Zăpadă, luminițe și filme de sărbători.",
   "moodEyebrow": "Atmosferă",
   "favoriteBadge": "Afișează insigna de favorit",
-  "favoriteBadgeHint": "O inimioară pe afișele și bannerele titlurilor marcate ca favorite."
+  "favoriteBadgeHint": "O inimioară pe afișele și bannerele titlurilor marcate ca favorite.",
+  "collectionFrame": "Cadru pe copertele colecțiilor",
+  "collectionFrameHint": "Cadrul colorat, foile suprapuse și banda cu numărul de filme desenate peste copertele colecțiilor. Dezactivează pentru a afișa coperta de pe server neschimbată."
 }

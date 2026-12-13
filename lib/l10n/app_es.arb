@@ -1056,5 +1056,7 @@
   "moodChristmasHint": "Nieve, luces y favoritas de las fiestas.",
   "moodEyebrow": "Ambiente",
   "favoriteBadge": "Mostrar insignia de favorito",
-  "favoriteBadgeHint": "Un pequeño corazón en los pósters y banners de los títulos que marcaste como favoritos."
+  "favoriteBadgeHint": "Un pequeño corazón en los pósters y banners de los títulos que marcaste como favoritos.",
+  "collectionFrame": "Marco en las portadas de colecciones",
+  "collectionFrameHint": "El marco de color, las hojas apiladas y la franja con el número de películas sobre las portadas de colecciones. Desactívalo para mostrar la portada de tu servidor sin cambios."
 }
