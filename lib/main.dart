@@ -23,6 +23,7 @@ import 'l10n/l10n.dart';
 import 'ui/core/gamepad.dart';
 import 'ui/core/input_mode.dart';
 import 'ui/core/navigation.dart';
+import 'ui/core/pointer_scrollbars.dart';
 import 'ui/core/screen_shape.dart';
 import 'ui/core/system_keyboard.dart';
 import 'ui/core/tv_scale.dart';
@@ -167,6 +168,7 @@ class _ZerkAppState extends State<ZerkApp> {
       title: 'Zerk Play',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      scrollBehavior: const PointerScrollBehavior(),
       locale: Locale(services.settings.resolvedUiLanguage),
       supportedLocales: L10n.supportedLocales,
       localizationsDelegates: L10n.localizationsDelegates,
