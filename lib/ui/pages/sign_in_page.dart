@@ -13,6 +13,7 @@ import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/remote_setup_panel.dart';
+import '../widgets/setting_rows.dart';
 import '../widgets/zerk_logo.dart';
 import 'onboarding_page.dart';
 
@@ -120,6 +121,7 @@ class _SignInPageState extends State<SignInPage> {
   static String _describe(L10n l10n, Object e) {
     final s = '$e';
     if (s.contains('401')) return l10n.errorWrongCredentials;
+    if (s.contains('HandshakeException') || s.contains('CERTIFICATE_VERIFY_FAILED')) return l10n.errorCertificate;
     if (s.contains('SocketException') || s.contains('Connection')) return l10n.errorUnreachable;
     return s;
   }
@@ -344,6 +346,19 @@ class _SignInPageState extends State<SignInPage> {
                 _Field(controller: _server, label: l10n.serverAddress, hint: l10n.serverAddressHint),
                 _Field(controller: _user, label: l10n.username),
                 _Field(controller: _pass, label: l10n.password, obscure: true, onSubmit: _signInManual),
+                SettingToggleRow(
+                  title: l10n.allowSelfSigned,
+                  subtitle: l10n.allowSelfSignedHint,
+                  value: AppServicesScope.of(context).settings.acceptInvalidCertificates,
+                  onChanged: (v) {
+                    final services = AppServicesScope.read(context);
+                    services.updateSettings(services.settings.copyWith(acceptInvalidCertificates: v));
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 18),
+                  child: Text(l10n.allowSelfSignedWarning, style: Zt.caption.copyWith(fontSize: 20, color: Zc.danger)),
+                ),
                 const SizedBox(height: 20),
                 Row(children: [
                   TvButton(

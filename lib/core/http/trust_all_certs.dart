@@ -1,9 +1,14 @@
 import 'dart:io';
 
-void trustAllCertificates() => HttpOverrides.global = _TrustAllCerts();
+var _acceptInvalidCertificates = false;
 
-final class _TrustAllCerts extends HttpOverrides {
+void setAcceptInvalidCertificates(bool accept) {
+  _acceptInvalidCertificates = accept;
+  HttpOverrides.global = _CertificatePolicy();
+}
+
+final class _CertificatePolicy extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) =>
-      super.createHttpClient(context)..badCertificateCallback = (_, _, _) => true;
+      super.createHttpClient(context)..badCertificateCallback = (_, _, _) => _acceptInvalidCertificates;
 }

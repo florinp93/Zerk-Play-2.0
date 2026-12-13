@@ -308,7 +308,7 @@ final class AppServices extends ChangeNotifier {
     final hadSettings = await AppSettings.exist();
     var settings = await AppSettings.load();
     await HubLink.load();
-    if (settings.acceptInvalidCertificates) trustAllCertificates();
+    setAcceptInvalidCertificates(settings.acceptInvalidCertificates);
     UiSounds.enabled = settings.sounds;
     ClockFormat.style = settings.clockStyle;
     Effects.apply(settings.reduceEffects);
@@ -443,6 +443,7 @@ final class AppServices extends ChangeNotifier {
         next.playlistUrl != _settings.playlistUrl || next.playlistGuideUrl != _settings.playlistGuideUrl;
     final vrrChanged = next.vrrOff != _settings.vrrOff;
     _settings = next;
+    setAcceptInvalidCertificates(next.acceptInvalidCertificates);
     _syncHidden();
     UiSounds.enabled = next.sounds;
     ClockFormat.style = next.clockStyle;
