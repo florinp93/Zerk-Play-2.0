@@ -14,6 +14,7 @@ import '../../core/windows/native_window.dart';
 import '../../core/windows/steady_frames.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/core/gamepad.dart';
+import '../../ui/core/tv_scale.dart';
 import '../../ui/player/player_osd.dart';
 import '../../ui/widgets/net_image.dart';
 import '../dialogue_downmix.dart';
@@ -121,6 +122,10 @@ final class MpvBackend implements PlayerBackend {
       debugPrint('[mpv] the OSD script did not report ready within 3 s: the player UI will be missing');
     });
     osd('strings', _osdStrings(l10n));
+    osd('ui', {
+      'scale': TvScale.interface,
+      'text': _navigator.mounted ? MediaQuery.textScalerOf(_navigator.context).scale(1) : 1.0,
+    });
     osd('downmix', _confOnly ? null : {
       'on': _settings.stereoDownmix,
       'label': DialogueDownmix.mpvLabel,

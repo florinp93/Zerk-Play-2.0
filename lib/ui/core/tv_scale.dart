@@ -19,6 +19,8 @@ class TvScale extends StatelessWidget {
 
   static double _interface = 1;
 
+  static double get interface => _interface;
+
   static final videoUnderlay = ValueNotifier(false);
 
   static double decodeRatio(BuildContext context) {

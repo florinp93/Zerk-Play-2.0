@@ -16,6 +16,7 @@ end
 local T = {
   font = "Inter",
   font_semibold = "Inter SemiBold",
+  fit = 0.84,
   icons = icon_font(),
   white = "FFFFFF",
   dim = "C8C8C8",
@@ -125,9 +126,11 @@ local S = {
   scope = 0, anamorphic = 1, autocrop = false, crop = nil, margin = 0, crop_box = nil, full_ratio = nil,
   hits = {},
   pointer = false, hover = nil, mouse_x = 0,
+  ui_scale = 1, text_k = 1,
 }
 
 local W, H = 1920, 1080
+local band_f, band_oy = 1, 0
 local overlay = mp.create_osd_overlay("ass-events")
 local AUTOHIDE = 5
 
@@ -181,8 +184,35 @@ end
 
 local function text(x, y, an, size, color, body, opts)
   opts = opts or {}
+  local font = opts.font or T.font
+  if font ~= T.icons then size = size * T.fit * S.text_k end
   return string.format("{\\bord0\\shad0\\an%d\\pos(%d,%d)\\fn%s\\fs%d\\1c&H%s&\\1a&H%s&%s}%s",
-    an, R(x), R(y), opts.font or T.font, size, color, opts.alpha or "00", opts.extra or "", body)
+    an, R(x), R(y), font, R(size), color, opts.alpha or "00", opts.extra or "", body)
+end
+
+local measurer = mp.create_osd_overlay("ass-events")
+measurer.hidden = true
+measurer.compute_bounds = true
+local measured, measured_n = {}, 0
+
+local function text_w(body, size, font)
+  font = font or T.font
+  local key = font .. "|" .. size .. "|" .. body
+  local w = measured[key]
+  if w then return w end
+  measurer.res_x, measurer.res_y = W, R(H / band_f)
+  measurer.data = text(0, 0, 7, size, T.white, body, { font = font })
+  local ok, r = pcall(function() return measurer:update() end)
+  if ok and type(r) == "table" and r.x0 and r.x1 and r.x1 > r.x0 then
+    w = r.x1 - r.x0
+  else
+    local _, chars = body:gsub("[^\128-\191]", "")
+    w = chars * size * 0.53 * S.text_k
+  end
+  if measured_n > 400 then measured, measured_n = {}, 0 end
+  measured[key] = w
+  measured_n = measured_n + 1
+  return w
 end
 
 local function icon(x, y, size, color, glyph, alpha)
@@ -434,8 +464,6 @@ local function set_aspect(id)
   mp.set_property("keepaspect", id == "stretch" and "no" or "yes")
   apply_crop()
 end
-
-local band_f, band_oy = 1, 0
 
 local function update_band()
   local ow, oh = mp.get_osd_size()
@@ -1090,7 +1118,8 @@ local function draw_panel(out)
     out[#out + 1] = text(px + 56, 136, 4, 22, T.muted, esc(middle_ellipsis(p.subhead, 46)))
   end
 
-  local row_h, top = 84, (p.subhead and p.subhead ~= "") and 176 or 160
+  local tk = math.max(1, S.text_k)
+  local row_h, top = R(84 * tk), (p.subhead and p.subhead ~= "") and 176 or 160
   local max_rows = math.floor((H - top - 40) / row_h)
   if not p.free_scroll then
     if p.cursor < p.scroll then p.scroll = p.cursor end
@@ -1105,9 +1134,9 @@ local function draw_panel(out)
     if focused then out[#out + 1] = rrect(px + 28, y, pw - 56, row_h - 10, 16, T.white) end
     local fg = focused and "141414" or T.white
     local sub = focused and "505050" or T.muted
-    local label_y = it.detail and (y + 26) or (y + (row_h - 10) / 2)
+    local label_y = it.detail and (y + R(26 * tk)) or (y + (row_h - 10) / 2)
     out[#out + 1] = text(px + 64, label_y, 4, 30, fg, esc(it.label), { font = T.font_semibold })
-    if it.detail then out[#out + 1] = text(px + 64, y + 56, 4, 22, sub, esc(it.detail)) end
+    if it.detail then out[#out + 1] = text(px + 64, y + R(56 * tk), 4, 22, sub, esc(it.detail)) end
     if it.selected then out[#out + 1] = icon(px + pw - 76, y + (row_h - 10) / 2, 26, focused and T.accent or T.accent_soft, ICON.check) end
     if it.submenu then out[#out + 1] = text(px + pw - 64, y + (row_h - 10) / 2, 6, 28, sub, "›") end
     add_hit(px + 28, y, W - 28, y + row_h - 10, function() p.cursor = i; panel_activate(it) end, "row:" .. i)
@@ -1125,7 +1154,7 @@ end
 
 local function badge(out, x, y, label, fg, bg, bg_alpha)
   local size = 22
-  local w = R(#label * size * 0.66 + 32)
+  local w = R(text_w(esc(label), size, T.font_semibold) + #label + 40)
   out[#out + 1] = rrect(x - w, y - 20, w, 40, 20, bg, bg_alpha)
   out[#out + 1] = text(x - w / 2, y, 5, size, fg, esc(label), { font = T.font_semibold, extra = "\\fsp1" })
   return x - w
@@ -1211,8 +1240,7 @@ local function hide_toast_picture()
 end
 
 label_w = function(s, size)
-  local _, chars = s:gsub("[^\128-\191]", "")
-  return chars * size * 0.53
+  return text_w(esc(s), size, T.font_semibold)
 end
 
 local function draw_next_card(out, n, fill, left)
@@ -1394,13 +1422,14 @@ render = function()
   if t < S.vol_until then
     draw_volume(out)
   elseif S.toast and t < S.toast_until then
-    out[#out + 1] = rrect(W / 2 - 360, 60, 720, 64, 32, T.panel, "18")
-    if S.toast_img then
-      toast_picture(W / 2 - 360 + 10, 68, 48)
-      out[#out + 1] = text(W / 2 + 24, 92, 5, 26, T.white, esc(S.toast))
-    else
-      out[#out + 1] = text(W / 2, 92, 5, 26, T.white, esc(S.toast))
-    end
+    local body = esc(S.toast)
+    local lead = S.toast_img and 58 or 0
+    local bw = R(clamp(text_w(body, 26) + lead + 72, 240, W - 160))
+    local bh = R(math.max(64, 26 * T.fit * S.text_k * 1.21 + 28))
+    local bx = R(W / 2 - bw / 2)
+    out[#out + 1] = rrect(bx, 60, bw, bh, bh / 2, T.panel, "18")
+    if S.toast_img then toast_picture(bx + 10, 60 + (bh - 48) / 2, 48) end
+    out[#out + 1] = text(bx + lead + (bw - lead) / 2, 60 + bh / 2, 5, 26, T.white, body)
   end
   if not (S.toast_img and S.toast and t < S.toast_until and t >= S.vol_until) then hide_toast_picture() end
 
@@ -1927,6 +1956,15 @@ end)
 
 mp.register_script_message("video", function(raw)
   S.video = json(raw)
+  render()
+end)
+
+mp.register_script_message("ui", function(raw)
+  local c = json(raw) or {}
+  S.ui_scale = clamp(tonumber(c.scale) or 1, 0.5, 1.5)
+  S.text_k = clamp(tonumber(c.text) or 1, 0.5, 2)
+  H = R(1080 / S.ui_scale)
+  measured, measured_n = {}, 0
   render()
 end)
 
