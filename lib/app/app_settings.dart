@@ -78,6 +78,8 @@ enum CollectionsView {
   wide,
 }
 
+enum CollectionsOrder { recent, alphabetical, random }
+
 enum LauncherEpisodeArt {
   series,
 
@@ -95,6 +97,10 @@ enum ClockStyle { auto, h12, h24 }
 const screensaverChoices = [0, 2, 5, 10, 15, 30];
 
 const defaultScreensaverMinutes = 10;
+
+const spotlightChoices = [5, 8, 12, 20, 0];
+
+const defaultSpotlightSeconds = 8;
 
 final class AppSettings {
   const AppSettings({
@@ -135,6 +141,8 @@ final class AppSettings {
     this.coverYears = true,
     this.collectionsView = CollectionsView.cinematic,
     this.collectionFrame = true,
+    this.collectionsOrder = CollectionsOrder.recent,
+    this.spotlightSeconds = defaultSpotlightSeconds,
     this.reduceEffects = ReduceEffects.auto,
     this.collectionsSource = CollectionsSource.both,
     this.continueWatchingAction = ContinueWatchingAction.details,
@@ -203,6 +211,8 @@ final class AppSettings {
   final bool coverYears;
   final CollectionsView collectionsView;
   final bool collectionFrame;
+  final CollectionsOrder collectionsOrder;
+  final int spotlightSeconds;
   final ReduceEffects reduceEffects;
   final CollectionsSource collectionsSource;
   final ContinueWatchingAction continueWatchingAction;
@@ -315,6 +325,8 @@ final class AppSettings {
     bool? coverYears,
     CollectionsView? collectionsView,
     bool? collectionFrame,
+    CollectionsOrder? collectionsOrder,
+    int? spotlightSeconds,
     ReduceEffects? reduceEffects,
     CollectionsSource? collectionsSource,
     ContinueWatchingAction? continueWatchingAction,
@@ -367,6 +379,8 @@ final class AppSettings {
         coverYears: coverYears ?? this.coverYears,
         collectionsView: collectionsView ?? this.collectionsView,
         collectionFrame: collectionFrame ?? this.collectionFrame,
+        collectionsOrder: collectionsOrder ?? this.collectionsOrder,
+        spotlightSeconds: spotlightSeconds ?? this.spotlightSeconds,
         reduceEffects: reduceEffects ?? this.reduceEffects,
         collectionsSource: collectionsSource ?? this.collectionsSource,
         continueWatchingAction: continueWatchingAction ?? this.continueWatchingAction,
@@ -443,6 +457,10 @@ final class AppSettings {
             ? CollectionsView.cinematic
             : CollectionsView.values.asNameMap()[j['collectionsView']] ?? CollectionsView.cinematic,
         collectionFrame: j['collectionFrame'] as bool? ?? true,
+        collectionsOrder: CollectionsOrder.values.asNameMap()[j['collectionsOrder']] ?? CollectionsOrder.recent,
+        spotlightSeconds: spotlightChoices.contains(j['spotlightSeconds'])
+            ? j['spotlightSeconds'] as int
+            : defaultSpotlightSeconds,
         reduceEffects: ReduceEffects.values.asNameMap()[j['reduceEffects']] ?? ReduceEffects.auto,
         collectionsSource: CollectionsSource.values.asNameMap()[j['collectionsSource']] ?? CollectionsSource.both,
         continueWatchingAction:
@@ -519,6 +537,8 @@ final class AppSettings {
         'coverYears': coverYears,
         'collectionsView': collectionsView.name,
         'collectionFrame': collectionFrame,
+        'collectionsOrder': collectionsOrder.name,
+        'spotlightSeconds': spotlightSeconds,
         'reduceEffects': reduceEffects.name,
         'collectionsSource': collectionsSource.name,
         'continueWatchingAction': continueWatchingAction.name,

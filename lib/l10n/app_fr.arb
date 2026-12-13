@@ -1058,5 +1058,12 @@
   "favoriteBadge": "Afficher le badge favori",
   "favoriteBadgeHint": "Un petit cœur sur les affiches et bannières des titres que vous avez marqués comme favoris.",
   "collectionFrame": "Cadre sur les jaquettes de collections",
-  "collectionFrameHint": "Le cadre coloré, les feuilles empilées et le bandeau du nombre de films dessinés sur les jaquettes de collections. Désactivez pour afficher la jaquette de votre serveur telle quelle."
+  "collectionFrameHint": "Le cadre coloré, les feuilles empilées et le bandeau du nombre de films dessinés sur les jaquettes de collections. Désactivez pour afficher la jaquette de votre serveur telle quelle.",
+  "collectionsOrder": "Ordre de la rangée de collections",
+  "collectionsOrderHint": "Comment la rangée de collections de l'accueil est triée. Aléatoire mélange une fois à chaque chargement de l'accueil.",
+  "spotlightInterval": "Rotation de la vedette",
+  "spotlightIntervalHint": "Combien de temps chaque titre reste en vedette sur l'accueil avant le suivant.",
+  "spotlightStill": "Ne pas faire défiler",
+  "spotlightSeconds": "{seconds} s",
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
 }

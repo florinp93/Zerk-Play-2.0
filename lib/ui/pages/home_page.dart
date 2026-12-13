@@ -164,6 +164,12 @@ class _HomePageState extends State<HomePage> {
   static List<(String, String)> _collections(AppServices s) =>
       s.isSignedIn ? s.settings.homeCollectionsOf(s.janus.session.userId) : const [];
 
+  static Future<List<EmbyItem>> _collectionsRow(CatalogApi c, CollectionsOrder order) async => switch (order) {
+        CollectionsOrder.recent => c.allCollections(recent: true, limit: 20),
+        CollectionsOrder.alphabetical => c.allCollections(limit: 40),
+        CollectionsOrder.random => (await c.allCollections(recent: true, limit: 120)..shuffle()).take(20).toList(),
+      };
+
   static String _collectionsKey(AppServices s) => [for (final (id, _) in _collections(s)) id].join(',');
 
   static String _layoutKeyOf(AppServices s) {
@@ -337,6 +343,7 @@ class _HomePageState extends State<HomePage> {
       final key = switch (d.id) {
         HomeRows.continueWatching => '${d.id}:$nextUp',
         HomeRows.homeCollections => '${d.id}:${_collectionsKey(s)}',
+        HomeRows.collections => '${d.id}:${s.settings.collectionsOrder.name}',
         HomeRows.myMedia => '${d.id}:${[for (final l in s.visibleLibraries) '${l.id}=${l.name}'].join(',')}',
         _ when HomeRows.libraryOf(d.id) != null => '${d.id}:${libraries[HomeRows.libraryOf(d.id)]?.name}',
         _ => d.id,
@@ -435,7 +442,8 @@ class _HomePageState extends State<HomePage> {
         ],
       HomeRows.forYou => [_Row((l) => l.recommendedForYou, () => _forYou(s), style: CardStyle.spotlight, shuffled: true)],
       HomeRows.collections => [
-          _Row((l) => l.collections, () => c.allCollections(recent: true, limit: 20), kind: _Kind.collections, recommends: false),
+          _Row((l) => l.collections, () => _collectionsRow(c, s.settings.collectionsOrder),
+              kind: _Kind.collections, recommends: false),
         ],
       HomeRows.topMovies => [
           _Row((l) => l.topRatedMovies,

@@ -56,8 +56,6 @@ class HomeSpotlight extends StatefulWidget {
   final void Function(HeroInfo info) onShow;
   final ValueListenable<HeroInfo?>? hero;
 
-  static const steps = 8;
-
   @override
   State<HomeSpotlight> createState() => _HomeSpotlightState();
 }
@@ -69,6 +67,8 @@ class _HomeSpotlightState extends State<HomeSpotlight> {
   bool _focused = false;
 
   bool _active = false;
+
+  int get _steps => AppServicesScope.read(context).settings.spotlightSeconds;
 
   SpotlightEntry get _entry => widget.entries[_index % widget.entries.length];
 
@@ -107,12 +107,12 @@ class _HomeSpotlightState extends State<HomeSpotlight> {
   void _run() {
     _timer?.cancel();
     _tick.value = 0;
-    final active = mounted && _showing && widget.entries.length > 1;
+    final active = mounted && _showing && widget.entries.length > 1 && _steps > 0;
     if (active != _active && mounted) setState(() => _active = active);
     if (!active) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      if (_tick.value + 1 >= HomeSpotlight.steps) {
+      if (_tick.value + 1 >= _steps) {
         _go(_index + 1);
       } else {
         _tick.value++;
@@ -201,7 +201,7 @@ class _HomeSpotlightState extends State<HomeSpotlight> {
                   builder: (context, tick, _) => _Dots(
                     count: widget.entries.length,
                     index: _index,
-                    fill: _active ? tick / (HomeSpotlight.steps - 1) : 1,
+                    fill: _active ? tick / (_steps - 1) : 1,
                     onTap: _go,
                   ),
                 ),

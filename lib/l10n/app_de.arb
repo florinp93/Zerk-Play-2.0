@@ -1058,5 +1058,12 @@
   "favoriteBadge": "Favoriten-Symbol anzeigen",
   "favoriteBadgeHint": "Ein kleines Herz auf Postern und Bannern von Titeln, die du als Favoriten markiert hast.",
   "collectionFrame": "Rahmen um Sammlungscover",
-  "collectionFrameHint": "Der farbige Rahmen, die gestapelten Blätter und der Filmanzahl-Streifen auf Sammlungscovern. Ausschalten, um das Cover deines Servers unverändert zu zeigen."
+  "collectionFrameHint": "Der farbige Rahmen, die gestapelten Blätter und der Filmanzahl-Streifen auf Sammlungscovern. Ausschalten, um das Cover deines Servers unverändert zu zeigen.",
+  "collectionsOrder": "Reihenfolge der Sammlungen",
+  "collectionsOrderHint": "Wie die Sammlungen-Reihe auf der Startseite sortiert wird. Zufällig mischt einmal bei jedem Laden der Startseite.",
+  "spotlightInterval": "Spotlight-Wechsel",
+  "spotlightIntervalHint": "Wie lange jeder Titel im Spotlight der Startseite bleibt, bevor der nächste kommt.",
+  "spotlightStill": "Nicht wechseln",
+  "spotlightSeconds": "{seconds} s",
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
 }

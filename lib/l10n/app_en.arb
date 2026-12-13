@@ -2012,5 +2012,12 @@
   "favoriteBadge": "Show favorite badge",
   "favoriteBadgeHint": "A small heart on posters and banners of titles you have marked as favorites.",
   "collectionFrame": "Frame on collection covers",
-  "collectionFrameHint": "The coloured frame, stacked sheets and film count strip drawn over collection covers. Turn off to show the cover art from your server untouched."
+  "collectionFrameHint": "The coloured frame, stacked sheets and film count strip drawn over collection covers. Turn off to show the cover art from your server untouched.",
+  "collectionsOrder": "Collections row order",
+  "collectionsOrderHint": "How the Collections row on Home is sorted. Random shuffles once each time Home loads.",
+  "spotlightInterval": "Spotlight rotation",
+  "spotlightIntervalHint": "How long each title stays in the Home spotlight before the next one.",
+  "spotlightStill": "Don't rotate",
+  "spotlightSeconds": "{seconds} s",
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
 }

@@ -737,6 +737,13 @@ class _SettingsPageState extends State<SettingsPage> {
             },
             onChanged: (v) => services.updateSettings(app.copyWith(heroSize: v)),
           ),
+          SettingChoiceRow<int>(
+            title: l10n.spotlightInterval,
+            subtitle: l10n.spotlightIntervalHint,
+            value: app.spotlightSeconds,
+            options: {for (final n in spotlightChoices) n: n == 0 ? l10n.spotlightStill : l10n.spotlightSeconds(n)},
+            onChanged: (v) => services.updateSettings(app.copyWith(spotlightSeconds: v)),
+          ),
           SettingChoiceRow<RowScrolling>(
             title: l10n.rowScrolling,
             subtitle: l10n.rowScrollingHint,
@@ -764,6 +771,17 @@ class _SettingsPageState extends State<SettingsPage> {
               CollectionsView.wide: l10n.viewWide,
             },
             onChanged: (v) => services.updateSettings(app.copyWith(collectionsView: v)),
+          ),
+          SettingChoiceRow<CollectionsOrder>(
+            title: l10n.collectionsOrder,
+            subtitle: l10n.collectionsOrderHint,
+            value: app.collectionsOrder,
+            options: {
+              CollectionsOrder.recent: l10n.sortRecentlyAdded,
+              CollectionsOrder.alphabetical: l10n.sortAToZ,
+              CollectionsOrder.random: l10n.sortRandom,
+            },
+            onChanged: (v) => services.updateSettings(app.copyWith(collectionsOrder: v)),
           ),
           SettingToggleRow(
             title: l10n.collectionFrame,

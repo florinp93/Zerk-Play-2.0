@@ -1058,5 +1058,12 @@
   "favoriteBadge": "Mostrar insignia de favorito",
   "favoriteBadgeHint": "Un pequeño corazón en los pósters y banners de los títulos que marcaste como favoritos.",
   "collectionFrame": "Marco en las portadas de colecciones",
-  "collectionFrameHint": "El marco de color, las hojas apiladas y la franja con el número de películas sobre las portadas de colecciones. Desactívalo para mostrar la portada de tu servidor sin cambios."
+  "collectionFrameHint": "El marco de color, las hojas apiladas y la franja con el número de películas sobre las portadas de colecciones. Desactívalo para mostrar la portada de tu servidor sin cambios.",
+  "collectionsOrder": "Orden de la fila de colecciones",
+  "collectionsOrderHint": "Cómo se ordena la fila de colecciones en Inicio. Aleatorio la mezcla una vez cada vez que carga Inicio.",
+  "spotlightInterval": "Rotación del destacado",
+  "spotlightIntervalHint": "Cuánto tiempo permanece cada título en el destacado de Inicio antes del siguiente.",
+  "spotlightStill": "No rotar",
+  "spotlightSeconds": "{seconds} s",
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
 }

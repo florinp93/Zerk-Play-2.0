@@ -1058,5 +1058,12 @@
   "favoriteBadge": "Pokaż znaczek ulubionych",
   "favoriteBadgeHint": "Małe serduszko na plakatach i banerach tytułów oznaczonych jako ulubione.",
   "collectionFrame": "Ramka na okładkach kolekcji",
-  "collectionFrameHint": "Kolorowa ramka, ułożone arkusze i pasek z liczbą filmów na okładkach kolekcji. Wyłącz, aby pokazać nietkniętą okładkę z serwera."
+  "collectionFrameHint": "Kolorowa ramka, ułożone arkusze i pasek z liczbą filmów na okładkach kolekcji. Wyłącz, aby pokazać nietkniętą okładkę z serwera.",
+  "collectionsOrder": "Kolejność rzędu kolekcji",
+  "collectionsOrderHint": "Jak sortowany jest rząd kolekcji na stronie głównej. Losowo tasuje raz przy każdym wczytaniu strony głównej.",
+  "spotlightInterval": "Zmiana wyróżnienia",
+  "spotlightIntervalHint": "Jak długo każdy tytuł pozostaje w wyróżnieniu na stronie głównej, zanim pojawi się następny.",
+  "spotlightStill": "Nie zmieniaj",
+  "spotlightSeconds": "{seconds} s",
+  "@spotlightSeconds": {"placeholders": {"seconds": {"type": "int"}}}
 }
