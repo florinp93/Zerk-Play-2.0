@@ -101,7 +101,7 @@ class TrailerController extends ChangeNotifier {
         debugPrint('[trailer] ${refs[i]}: $e');
       }
     }
-    return const [];
+    return refs;
   }
 
   void clear() {

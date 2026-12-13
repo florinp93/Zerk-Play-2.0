@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -126,7 +127,39 @@ final class TrailerRef {
   String toString() => label == null ? '${source.name} $id' : '${source.name} $id ($label)';
 }
 
+final class _Lookup {
+  bool failed = false;
+}
+
+final class _Gate {
+  _Gate(this.limit);
+
+  final int limit;
+  int _running = 0;
+  final _waiting = <Completer<void>>[];
+
+  Future<T> run<T>(Future<T> Function() task) async {
+    if (_running >= limit) {
+      final turn = Completer<void>();
+      _waiting.add(turn);
+      await turn.future;
+    } else {
+      _running++;
+    }
+    try {
+      return await task();
+    } finally {
+      if (_waiting.isEmpty) {
+        _running--;
+      } else {
+        _waiting.removeAt(0).complete();
+      }
+    }
+  }
+}
+
 abstract final class Trailers {
+  static final _gate = _Gate(3);
   static final _cache = <String, Future<List<TrailerRef>>>{};
   static final YoutubeExplode _yt = YoutubeExplode();
 
@@ -158,8 +191,13 @@ abstract final class Trailers {
       try {
         final stored = await _stored(key);
         if (stored != null) return stored;
-        final refs = _dedupe(await _find(s, imdbId, tmdbId, tv, titles, year));
-        await _store(key, refs);
+        final lookup = _Lookup();
+        final refs = _dedupe(await _gate.run(() => _find(s, imdbId, tmdbId, tv, titles, year, lookup)));
+        if (refs.isNotEmpty || !lookup.failed) {
+          await _store(key, refs);
+        } else {
+          _cache.remove(key);
+        }
         return refs;
       } catch (e) {
         debugPrint('[trailer] lookup ${titles.first}: $e');
@@ -169,7 +207,7 @@ abstract final class Trailers {
     });
   }
 
-  static const _storeKey = 'trailers.v2';
+  static const _storeKey = 'trailers.v3';
 
   static Future<List<TrailerRef>?> _stored(String key) async {
     try {
@@ -205,22 +243,24 @@ abstract final class Trailers {
   }
 
   static Future<List<TrailerRef>> _find(
-      AppServices s, String? imdbId, int? tmdbId, bool tv, List<String> titles, int? year) async {
-    final fromImdb = await _imdb(s, imdbId, tmdbId, tv);
+      AppServices s, String? imdbId, int? tmdbId, bool tv, List<String> titles, int? year, _Lookup lookup) async {
+    final fromImdb = await _imdb(s, imdbId, tmdbId, tv, lookup);
     if (fromImdb.isNotEmpty) return fromImdb;
     return [
-      if (tmdbId != null) ...await _tmdbVideos(s, tmdbId, tv),
-      ...await _search(titles, year),
+      if (tmdbId != null) ...await _tmdbVideos(s, tmdbId, tv, lookup),
+      ...await _search(titles, year, lookup),
     ];
   }
 
-  static Future<List<TrailerRef>> _imdb(AppServices s, String? imdbId, int? tmdbId, bool tv) async {
+  static Future<List<TrailerRef>> _imdb(
+      AppServices s, String? imdbId, int? tmdbId, bool tv, _Lookup lookup) async {
     try {
       final id = imdbId ?? await _imdbIdOf(s, tmdbId, tv);
       if (id == null) return const [];
       final videos = await Imdb.trailers(id);
       return [for (final v in videos.take(3)) TrailerRef(TrailerSource.imdb, v.id, label: v.name)];
     } catch (e) {
+      lookup.failed = true;
       debugPrint('[trailer] imdb lookup: $e');
       return const [];
     }
@@ -236,7 +276,7 @@ abstract final class Trailers {
     return s.seerr?.imdbId(tmdbId, tv ? SeerrMediaType.tv : SeerrMediaType.movie);
   }
 
-  static Future<List<TrailerRef>> _tmdbVideos(AppServices s, int tmdbId, bool tv) async {
+  static Future<List<TrailerRef>> _tmdbVideos(AppServices s, int tmdbId, bool tv, _Lookup lookup) async {
     try {
       final tmdb = s.tmdb;
       if (tmdb != null) {
@@ -268,17 +308,19 @@ abstract final class Trailers {
         return [for (final k in keys) TrailerRef(TrailerSource.youtube, k, label: '*seerr')];
       }
     } catch (e) {
+      lookup.failed = true;
       debugPrint('[trailer] tmdb videos of $tmdbId: $e');
     }
     return const [];
   }
 
-  static Future<List<TrailerRef>> _search(List<String> titles, int? year) async {
+  static Future<List<TrailerRef>> _search(List<String> titles, int? year, _Lookup lookup) async {
     final query = '${_bestTitle(titles)}${year == null ? '' : ' $year'} official trailer';
     final List<Video> results;
     try {
       results = (await _yt.search.search(query).timeout(const Duration(seconds: 15))).toList();
     } catch (e) {
+      lookup.failed = true;
       debugPrint('[trailer] search "$query": $e');
       return const [];
     }
