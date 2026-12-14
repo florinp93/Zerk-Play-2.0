@@ -440,7 +440,7 @@ class _ShellState extends State<Shell> {
   }
 
   static const _railPush = Zs.railExpanded + 24 - contentLeft;
-  static const _railPushPinned = Zs.railPinned + 24 - contentLeft;
+  static const _railPushPinned = Zs.railPinned + 56 - contentLeft;
   static const _railHide = Zs.railExpanded + 140;
 
   Widget _rail(AppServices services, List<ShellTab> tabs, bool open, bool pinned) => ValueListenableBuilder(
@@ -655,7 +655,7 @@ class _RailState extends State<_Rail> {
           color: Color(0xFF101019),
           border: Border(right: BorderSide(color: Color(0x14FFFFFF))),
         ),
-        padding: const EdgeInsets.fromLTRB(16, 40, 0, 32),
+        padding: const EdgeInsets.fromLTRB(16, 56, 0, 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
