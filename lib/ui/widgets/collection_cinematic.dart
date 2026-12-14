@@ -6,6 +6,7 @@ import '../../app/app_services.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
+import '../core/card_marks.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
@@ -234,11 +235,11 @@ class _Posters extends StatelessWidget {
             angle: (i - (shown.length - 1) / 2) * 0.035,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(CardMarks.rounded ? 8 : 0),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 1.5),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(CardMarks.rounded ? 7 : 0),
                 child: NetImage(url: catalog.poster(shown[i], width: w), width: w, height: height),
               ),
             ),

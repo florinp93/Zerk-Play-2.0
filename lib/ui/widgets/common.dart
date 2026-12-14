@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/card_marks.dart';
 import '../core/effects.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
@@ -25,19 +26,20 @@ class FocusFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = CardMarks.rounded ? radius : 0.0;
     final framed = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(r),
         border: focused ? Border.all(color: ringColor, width: 3, strokeAlign: BorderSide.strokeAlignOutside) : null,
       ),
-      child: ClipRRect(borderRadius: BorderRadius.circular(radius), child: child),
+      child: ClipRRect(borderRadius: BorderRadius.circular(r), child: child),
     );
     return AnimatedScale(
       scale: focused ? scale : 1,
       duration: Zm.normal,
       curve: Zm.curve,
-      child: FocusGlow(focused: focused, radius: radius, color: glowColor, child: framed),
+      child: FocusGlow(focused: focused, radius: r, color: glowColor, child: framed),
     );
   }
 }

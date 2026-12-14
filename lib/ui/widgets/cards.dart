@@ -89,7 +89,7 @@ class PosterCard extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         border: Border.all(color: Zc.accent, width: 3),
-                        borderRadius: BorderRadius.circular(Zs.radius),
+                        borderRadius: BorderRadius.circular(CardMarks.rounded ? Zs.radius : 0),
                       ),
                     ),
                   ),
@@ -171,7 +171,7 @@ class _Sheets extends StatelessWidget {
           height: lift / 2,
           decoration: BoxDecoration(
             color: color,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(CardMarks.rounded ? 10 : 0)),
             boxShadow: Effects.reduced ? null : const [BoxShadow(color: Colors.black45, blurRadius: 6, offset: Offset(0, 2))],
           ),
         );

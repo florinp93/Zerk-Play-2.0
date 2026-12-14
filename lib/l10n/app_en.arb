@@ -2035,5 +2035,7 @@
   "pinSideMenuHint": "Keeps the side menu expanded and shows pages beside it.",
   "sideMenuItems": "Side menu items",
   "sideMenuItemsHint": "Choose which items appear in the side menu.",
-  "sideMenuItemsIntro": "Choose which items appear in the side menu. Home and Settings are always shown."
+  "sideMenuItemsIntro": "Choose which items appear in the side menu. Home and Settings are always shown.",
+  "roundedCorners": "Rounded corners on artwork",
+  "roundedCornersHint": "Round the corners of posters, cards and collection covers. Turn off for square edges."
 }

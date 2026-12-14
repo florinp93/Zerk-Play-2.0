@@ -7,6 +7,7 @@ import '../../core/emby/models/emby_item.dart';
 import '../../data/catalog_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
+import '../core/card_marks.dart';
 import '../theme/tokens.dart';
 import 'net_image.dart';
 
@@ -259,7 +260,7 @@ class _Covers extends StatelessWidget {
               child: Transform.rotate(
                 angle: (i - (n - 1) / 2) * -0.08,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(CardMarks.rounded ? 8 : 0),
                   child: SizedBox(
                     width: size,
                     height: size,

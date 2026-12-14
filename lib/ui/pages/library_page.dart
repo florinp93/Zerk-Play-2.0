@@ -12,6 +12,7 @@ import '../../data/libraries.dart';
 import '../../l10n/l10n.dart';
 import '../core/age_rating.dart';
 import '../core/artwork.dart';
+import '../core/card_marks.dart';
 import '../core/cover_text.dart';
 import '../core/navigation.dart';
 import '../focus/focus_zone.dart';
@@ -642,7 +643,7 @@ class _ListRow extends StatelessWidget {
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(Zs.radius - 4),
+            borderRadius: BorderRadius.circular(CardMarks.rounded ? Zs.radius - 4 : 0),
             child: SizedBox(
               width: (height - 54) / 1.5,
               height: height - 54,

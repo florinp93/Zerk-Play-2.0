@@ -1074,5 +1074,7 @@
   "pinSideMenuHint": "Păstrează meniul lateral extins și afișează paginile lângă el.",
   "sideMenuItems": "Elementele meniului lateral",
   "sideMenuItemsHint": "Alege ce elemente apar în meniul lateral.",
-  "sideMenuItemsIntro": "Alege ce elemente apar în meniul lateral. Acasă și Setări sunt mereu vizibile."
+  "sideMenuItemsIntro": "Alege ce elemente apar în meniul lateral. Acasă și Setări sunt mereu vizibile.",
+  "roundedCorners": "Colțuri rotunjite pe imagini",
+  "roundedCornersHint": "Rotunjește colțurile posterelor, cardurilor și copertelor de colecții. Dezactivează pentru margini drepte."
 }

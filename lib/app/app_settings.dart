@@ -144,6 +144,7 @@ final class AppSettings {
     this.coverYears = true,
     this.collectionsView = CollectionsView.cinematic,
     this.collectionFrame = true,
+    this.roundedCorners = true,
     this.collectionsOrder = CollectionsOrder.recent,
     this.spotlightSeconds = defaultSpotlightSeconds,
     this.reduceEffects = ReduceEffects.auto,
@@ -217,6 +218,7 @@ final class AppSettings {
   final bool coverYears;
   final CollectionsView collectionsView;
   final bool collectionFrame;
+  final bool roundedCorners;
   final CollectionsOrder collectionsOrder;
   final int spotlightSeconds;
   final ReduceEffects reduceEffects;
@@ -342,6 +344,7 @@ final class AppSettings {
     bool? coverYears,
     CollectionsView? collectionsView,
     bool? collectionFrame,
+    bool? roundedCorners,
     CollectionsOrder? collectionsOrder,
     int? spotlightSeconds,
     ReduceEffects? reduceEffects,
@@ -399,6 +402,7 @@ final class AppSettings {
         coverYears: coverYears ?? this.coverYears,
         collectionsView: collectionsView ?? this.collectionsView,
         collectionFrame: collectionFrame ?? this.collectionFrame,
+        roundedCorners: roundedCorners ?? this.roundedCorners,
         collectionsOrder: collectionsOrder ?? this.collectionsOrder,
         spotlightSeconds: spotlightSeconds ?? this.spotlightSeconds,
         reduceEffects: reduceEffects ?? this.reduceEffects,
@@ -480,6 +484,7 @@ final class AppSettings {
             ? CollectionsView.cinematic
             : CollectionsView.values.asNameMap()[j['collectionsView']] ?? CollectionsView.cinematic,
         collectionFrame: j['collectionFrame'] as bool? ?? true,
+        roundedCorners: j['roundedCorners'] as bool? ?? true,
         collectionsOrder: CollectionsOrder.values.asNameMap()[j['collectionsOrder']] ?? CollectionsOrder.recent,
         spotlightSeconds: spotlightChoices.contains(j['spotlightSeconds'])
             ? j['spotlightSeconds'] as int
@@ -566,6 +571,7 @@ final class AppSettings {
         'coverYears': coverYears,
         'collectionsView': collectionsView.name,
         'collectionFrame': collectionFrame,
+        'roundedCorners': roundedCorners,
         'collectionsOrder': collectionsOrder.name,
         'spotlightSeconds': spotlightSeconds,
         'reduceEffects': reduceEffects.name,

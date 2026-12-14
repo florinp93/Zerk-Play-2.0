@@ -1074,5 +1074,7 @@
   "pinSideMenuHint": "Hält das Seitenmenü ausgeklappt und zeigt die Seiten daneben an.",
   "sideMenuItems": "Einträge im Seitenmenü",
   "sideMenuItemsHint": "Wähle, welche Einträge im Seitenmenü erscheinen.",
-  "sideMenuItemsIntro": "Wähle, welche Einträge im Seitenmenü erscheinen. Startseite und Einstellungen sind immer sichtbar."
+  "sideMenuItemsIntro": "Wähle, welche Einträge im Seitenmenü erscheinen. Startseite und Einstellungen sind immer sichtbar.",
+  "roundedCorners": "Abgerundete Ecken bei Bildern",
+  "roundedCornersHint": "Die Ecken von Postern, Karten und Sammlungscovern abrunden. Aus für eckige Kanten."
 }

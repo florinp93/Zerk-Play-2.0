@@ -316,6 +316,7 @@ final class AppServices extends ChangeNotifier {
     CoverText.apply(title: settings.coverTitles, year: settings.coverYears);
     CardMarks.favorites = settings.favoriteBadge;
     CardMarks.collectionFrame = settings.collectionFrame;
+    CardMarks.rounded = settings.roundedCorners;
     RevealController.edgeScrolling = settings.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = settings.frameRateLimit;
     InterfaceRefresh.setTarget(settings.interfaceRefreshRate);
@@ -454,6 +455,7 @@ final class AppServices extends ChangeNotifier {
     CoverText.apply(title: next.coverTitles, year: next.coverYears);
     CardMarks.favorites = next.favoriteBadge;
     CardMarks.collectionFrame = next.collectionFrame;
+    CardMarks.rounded = next.roundedCorners;
     RevealController.edgeScrolling = next.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = next.frameRateLimit;
     InterfaceRefresh.setTarget(next.interfaceRefreshRate);

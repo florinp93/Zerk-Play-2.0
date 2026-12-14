@@ -1074,5 +1074,7 @@
   "pinSideMenuHint": "Garde le menu latéral déployé et affiche les pages à côté.",
   "sideMenuItems": "Éléments du menu latéral",
   "sideMenuItemsHint": "Choisis les éléments qui apparaissent dans le menu latéral.",
-  "sideMenuItemsIntro": "Choisis les éléments qui apparaissent dans le menu latéral. Accueil et Réglages restent toujours visibles."
+  "sideMenuItemsIntro": "Choisis les éléments qui apparaissent dans le menu latéral. Accueil et Réglages restent toujours visibles.",
+  "roundedCorners": "Coins arrondis sur les visuels",
+  "roundedCornersHint": "Arrondit les coins des affiches, cartes et jaquettes de collections. Désactive pour des bords droits."
 }

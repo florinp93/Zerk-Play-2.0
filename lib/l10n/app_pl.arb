@@ -1074,5 +1074,7 @@
   "pinSideMenuHint": "Utrzymuje menu boczne rozwinięte i pokazuje strony obok niego.",
   "sideMenuItems": "Pozycje menu bocznego",
   "sideMenuItemsHint": "Wybierz, które pozycje pojawiają się w menu bocznym.",
-  "sideMenuItemsIntro": "Wybierz, które pozycje pojawiają się w menu bocznym. Start i Ustawienia są zawsze widoczne."
+  "sideMenuItemsIntro": "Wybierz, które pozycje pojawiają się w menu bocznym. Start i Ustawienia są zawsze widoczne.",
+  "roundedCorners": "Zaokrąglone rogi na grafikach",
+  "roundedCornersHint": "Zaokrąglaj rogi plakatów, kart i okładek kolekcji. Wyłącz, aby mieć proste krawędzie."
 }

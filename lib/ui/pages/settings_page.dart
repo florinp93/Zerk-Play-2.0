@@ -808,6 +808,12 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: (v) => services.updateSettings(app.copyWith(collectionFrame: v)),
           ),
           SettingToggleRow(
+            title: l10n.roundedCorners,
+            subtitle: l10n.roundedCornersHint,
+            value: app.roundedCorners,
+            onChanged: (v) => services.updateSettings(app.copyWith(roundedCorners: v)),
+          ),
+          SettingToggleRow(
             title: l10n.groupCollections,
             subtitle: l10n.groupCollectionsHint,
             value: app.groupCollections,
