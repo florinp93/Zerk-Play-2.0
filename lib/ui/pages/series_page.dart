@@ -131,7 +131,7 @@ class _SeriesPageState extends State<SeriesPage> {
       }).catchError((Object e) {
         debugPrint('[series] more like ${series.id}: $e');
       });
-      _trailer.load(series.id, () => Trailers.forItem(services, series));
+      _trailer.load(series.id, () => Trailers.forItem(services, series, priority: true));
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }

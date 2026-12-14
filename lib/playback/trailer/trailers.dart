@@ -72,8 +72,34 @@ final class TrailerRef {
     return TrailerStream(playback.url, expires: playback.expires);
   }
 
+  static const _visionos = YoutubeApiClient({
+    'context': {
+      'client': {
+        'clientName': 'VISIONOS',
+        'clientVersion': '1.02',
+        'deviceMake': 'Apple',
+        'deviceModel': 'RealityDevice17,1',
+        'userAgent':
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+        'osName': 'visionOS',
+        'osVersion': '26.5.23O471',
+        'hl': 'en',
+        'timeZone': 'UTC',
+        'utcOffsetMinutes': 0,
+      },
+    },
+  }, 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false');
+
   Future<TrailerStream> _resolveYoutube() async {
-    final manifest = await Trailers._yt.videos.streamsClient.getManifest(id).timeout(const Duration(seconds: 15));
+    final streams = Trailers._yt.videos.streamsClient;
+    StreamManifest? manifest;
+    try {
+      manifest = await streams.getManifest(id, ytClients: [_visionos]).timeout(const Duration(seconds: 15));
+      if (manifest.videoOnly.isEmpty && manifest.muxed.isEmpty) manifest = null;
+    } catch (e) {
+      debugPrint('[trailer] $id: visionOS client: $e');
+    }
+    manifest ??= await streams.getManifest(id).timeout(const Duration(seconds: 15));
     int codecRank(VideoStreamInfo v) {
       final c = v.videoCodec.toLowerCase();
       return c.startsWith('avc') ? 0 : c.startsWith('vp9') || c.startsWith('vp09') ? 1 : 2;
@@ -97,6 +123,10 @@ final class TrailerRef {
       ..sort((a, b) {
         final aDefault = a.audioTrack?.audioIsDefault ?? true, bDefault = b.audioTrack?.audioIsDefault ?? true;
         if (aDefault != bDefault) return aDefault ? -1 : 1;
+        if (Host.isAndroid) {
+          final aAac = a.audioCodec.toLowerCase().startsWith('mp4a'), bAac = b.audioCodec.toLowerCase().startsWith('mp4a');
+          if (aAac != bAac) return aAac ? -1 : 1;
+        }
         return b.bitrate.compareTo(a.bitrate);
       });
     if (video.isNotEmpty && audio.isNotEmpty && await _servedInFull(video.first)) {
@@ -159,14 +189,15 @@ final class _Gate {
 }
 
 abstract final class Trailers {
-  static final _gate = _Gate(3);
+  static final _gate = _Gate(4);
   static final _cache = <String, Future<List<TrailerRef>>>{};
   static final YoutubeExplode _yt = YoutubeExplode();
 
-  static Future<List<TrailerRef>> forItem(AppServices s, EmbyItem item) {
+  static Future<List<TrailerRef>> forItem(AppServices s, EmbyItem item, {bool priority = false}) {
     if (!item.isMovie && !item.isSeries) return Future.value(const []);
     return find(
       s,
+      priority: priority,
       imdbId: item.imdbId,
       tmdbId: item.tmdbId,
       tv: item.isSeries,
@@ -185,6 +216,7 @@ abstract final class Trailers {
     required bool tv,
     required List<String> titles,
     int? year,
+    bool priority = false,
   }) {
     final key = '${imdbId ?? tmdbId ?? titles.first}:${tv ? 'tv' : 'movie'}:$year';
     return _cache.putIfAbsent(key, () async {
@@ -192,7 +224,8 @@ abstract final class Trailers {
         final stored = await _stored(key);
         if (stored != null) return stored;
         final lookup = _Lookup();
-        final refs = _dedupe(await _gate.run(() => _find(s, imdbId, tmdbId, tv, titles, year, lookup)));
+        Future<List<TrailerRef>> search() => _find(s, imdbId, tmdbId, tv, titles, year, lookup);
+        final refs = _dedupe(await (priority ? search() : _gate.run(search)));
         if (refs.isNotEmpty || !lookup.failed) {
           await _store(key, refs);
         } else {

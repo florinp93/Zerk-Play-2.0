@@ -93,7 +93,7 @@ class _DetailsPageState extends State<DetailsPage> {
         _selectSource(_preferredSource(item));
       });
       if (focusPlay) WidgetsBinding.instance.addPostFrameCallback((_) => _playNode.requestFocus());
-      _trailer.load(item.id, () => Trailers.forItem(s, item));
+      _trailer.load(item.id, () => Trailers.forItem(s, item, priority: true));
       s.playback.chapters(item, fetch: false).then((v) {
         if (mounted && _item?.id == item.id) setState(() => _chapters = v);
       }).catchError((Object e) {
