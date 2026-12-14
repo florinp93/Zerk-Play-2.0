@@ -22,6 +22,7 @@ abstract final class InterfaceRefresh {
   static String _blocked = '';
   static Timer? _verify;
   static bool _viaConfig = false;
+  static SavedRefresh? _saved;
   static AppLifecycleListener? _lifecycle;
 
   static void setTarget(int hz) {
@@ -156,11 +157,13 @@ abstract final class InterfaceRefresh {
     final device = _device;
     if (device == null) return;
     _device = null;
+    final saved = _saved;
+    _saved = null;
     if (_viaConfig) {
       _viaConfig = false;
-      final rc = DisplayConfig.restoreSaved();
+      final result = DisplayConfig.restore(device, saved);
       DisplayConfig.clearMark();
-      debugPrint('[refresh] interface mode released on $device (rc $rc, ${_rates(device)})');
+      debugPrint('[refresh] interface mode released on $device $result, ${_rates(device)}');
       return;
     }
     final rc = using((arena) => ChangeDisplaySettingsEx(device.toNativeUtf16(allocator: arena), nullptr, NULL, 0, nullptr));
@@ -192,6 +195,7 @@ abstract final class InterfaceRefresh {
         return;
       }
       final before = _rates(device);
+      _saved = DisplayConfig.refreshOf(device);
       DisplayConfig.markChanged(device);
       final config = DisplayConfig.setRefresh(device, hz);
       if (config == 0) {

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:win32/win32.dart';
 
+typedef SavedRefresh = ({int numerator, int denominator, double? desktop});
+
 abstract final class DisplayConfig {
   static const _activePaths = 0x2;
   static const _virtualAware = 0x2 | 0x10 | 0x40;
@@ -38,6 +40,69 @@ abstract final class DisplayConfig {
     } catch (_) {
       return null;
     }
+  }
+
+  static int _window = 0;
+
+  static int appWindow() {
+    if (_window != 0 && IsWindow(_window) != 0) return _window;
+    _window = 0;
+    try {
+      using((arena) {
+        final name = 'FLUTTER_RUNNER_WIN32_WINDOW'.toNativeUtf16(allocator: arena);
+        final pid = arena<Uint32>();
+        final me = GetCurrentProcessId();
+        for (var h = FindWindowEx(0, 0, name, nullptr); h != 0; h = FindWindowEx(0, h, name, nullptr)) {
+          GetWindowThreadProcessId(h, pid);
+          if (pid.value == me) {
+            _window = h;
+            return;
+          }
+        }
+      });
+    } catch (_) {}
+    return _window;
+  }
+
+  static String? deviceOf(int hwnd) {
+    if (hwnd == 0) return null;
+    return using((arena) {
+      final info = arena<MONITORINFOEX>()..ref.monitorInfo.cbSize = sizeOf<MONITORINFOEX>();
+      if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), info.cast()) == 0) return null;
+      return info.ref.szDevice;
+    });
+  }
+
+  static SavedRefresh? refreshOf(String device) {
+    final desktop = rates(device)?.desktop;
+    try {
+      return using((arena) {
+        final config = _read(arena, _activePaths);
+        if (config == null) return null;
+        for (var i = 0; i < config.paths; i++) {
+          final path = config.path[i];
+          if (_sourceName(arena, path) != device) continue;
+          final rate = path.targetInfo.refreshRate;
+          if (rate.Numerator == 0 || rate.Denominator == 0) return null;
+          return (numerator: rate.Numerator, denominator: rate.Denominator, desktop: desktop);
+        }
+        return null;
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String restore(String device, SavedRefresh? saved) {
+    if (saved == null) return 'to its saved mode (rc ${restoreSaved()})';
+    final hz = (saved.numerator / saved.denominator).toStringAsFixed(3);
+    final rc = setRefresh(device, saved.numerator, denominator: saved.denominator);
+    if (rc != 0) return 'to its saved mode (rc ${restoreSaved()}) after switching back to $hz Hz failed ($rc)';
+    final desktop = rates(device)?.desktop, before = saved.desktop;
+    if (desktop != null && before != null && (desktop - before).abs() > 0.05) {
+      return 'to its saved mode (rc ${restoreSaved()}) after $hz Hz gave a ${desktop.toStringAsFixed(3)} Hz desktop';
+    }
+    return 'back to $hz Hz (rc 0)';
   }
 
   static File get _marker => File('${Directory.systemTemp.path}${Platform.pathSeparator}zerk_play_interface_refresh');

@@ -13,12 +13,20 @@ typedef RefreshMatch = ({double hz, double signal});
 final class DisplayRefreshMatcher {
   static String? _device;
   static bool _viaConfig = false;
+  static SavedRefresh? _saved;
 
   RefreshMatch? matchFrameRate(double fps, {int? hwnd, bool highest = false}) {
     if (!Platform.isWindows || fps < 10 || fps > 121) return null;
     return using((arena) {
-      final device = _monitorDevice(arena, hwnd ?? GetForegroundWindow());
-      if (device == null) return null;
+      final device = DisplayConfig.deviceOf(hwnd ?? DisplayConfig.appWindow());
+      if (device == null) {
+        debugPrint('[refresh] the app window or its display was not found, leaving the refresh rate alone');
+        return null;
+      }
+      if (_device != null && _device != device) {
+        debugPrint('[refresh] the app moved from $_device to $device');
+        _restore();
+      }
       final devName = device.toNativeUtf16(allocator: arena);
 
       final current = arena<DEVMODE>()..ref.dmSize = sizeOf<DEVMODE>();
@@ -50,19 +58,21 @@ final class DisplayRefreshMatcher {
       }
       final target = actualHz(best);
       final ntsc = target != best.toDouble();
+      if (_device != device) _saved = DisplayConfig.refreshOf(device);
       DisplayConfig.markChanged(device);
       final rc = DisplayConfig.setRefresh(device, ntsc ? (best + 1) * 1000 : best, denominator: ntsc ? 1001 : 1);
       if (rc == 0) {
         _viaConfig = true;
       } else {
         DisplayConfig.clearMark();
-        debugPrint('[refresh] display config switch to ${target.toStringAsFixed(3)} Hz failed ($rc), using the display mode');
+        debugPrint('[refresh] display config switch of $device to ${target.toStringAsFixed(3)} Hz failed ($rc), '
+            'using the display mode');
         current.ref
           ..dmDisplayFrequency = best
           ..dmFields = DM_DISPLAYFREQUENCY | DM_PELSWIDTH | DM_PELSHEIGHT;
         final cds = ChangeDisplaySettingsEx(devName, current, NULL, CDS_FULLSCREEN, nullptr);
         if (cds != DISP_CHANGE_SUCCESSFUL) {
-          debugPrint('[refresh] ChangeDisplaySettingsEx($best Hz) failed: $cds');
+          debugPrint('[refresh] ChangeDisplaySettingsEx($device, $best Hz) failed: $cds');
           return null;
         }
         _viaConfig = false;
@@ -73,7 +83,8 @@ final class DisplayRefreshMatcher {
       final after = DisplayConfig.rates(device);
       final signal = after == null || after.signal <= 0 ? target : after.signal;
       final real = (signal - target).abs() < 0.05;
-      debugPrint('[refresh] switched to ${target.toStringAsFixed(3)} Hz via ${_viaConfig ? 'display config' : 'display mode'}: '
+      debugPrint('[refresh] switched $device to ${target.toStringAsFixed(3)} Hz '
+          'via ${_viaConfig ? 'display config' : 'display mode'}: '
           '${after == null ? 'signal unknown' : 'desktop ${after.desktop.toStringAsFixed(3)} Hz, signal ${after.signal.toStringAsFixed(3)} Hz'}'
           '${real ? '' : ' (the display did not take the new rate)'}');
       return (hz: target, signal: signal);
@@ -83,7 +94,7 @@ final class DisplayRefreshMatcher {
   static ({double desktop, double signal})? currentRates({int? hwnd}) {
     if (!Platform.isWindows) return null;
     return using((arena) {
-      final device = _monitorDevice(arena, hwnd ?? GetForegroundWindow());
+      final device = DisplayConfig.deviceOf(hwnd ?? DisplayConfig.appWindow());
       if (device == null) return null;
       final mode = arena<DEVMODE>()..ref.dmSize = sizeOf<DEVMODE>();
       if (EnumDisplaySettings(device.toNativeUtf16(allocator: arena), ENUM_CURRENT_SETTINGS, mode) == 0) return null;
@@ -106,11 +117,13 @@ final class DisplayRefreshMatcher {
     if (device == null) return;
     _device = null;
     KeptDisplay.restoreRefresh = null;
+    final saved = _saved;
+    _saved = null;
     if (_viaConfig) {
       _viaConfig = false;
-      final rc = DisplayConfig.restoreSaved();
+      final result = DisplayConfig.restore(device, saved);
       DisplayConfig.clearMark();
-      debugPrint('[refresh] restored $device to its saved mode (rc $rc)');
+      debugPrint('[refresh] restored $device $result');
       return;
     }
     final rc = using((arena) => ChangeDisplaySettingsEx(device.toNativeUtf16(allocator: arena), nullptr, NULL, 0, nullptr));
@@ -137,12 +150,5 @@ final class DisplayRefreshMatcher {
       if ((hz - fps * k).abs() < 0.02 * k) return k;
     }
     return null;
-  }
-
-  static String? _monitorDevice(Arena arena, int hwnd) {
-    final monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-    final info = arena<MONITORINFOEX>()..ref.monitorInfo.cbSize = sizeOf<MONITORINFOEX>();
-    if (GetMonitorInfo(monitor, info.cast()) == 0) return null;
-    return info.ref.szDevice;
   }
 }
