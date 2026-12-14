@@ -434,6 +434,7 @@ final class CatalogApi {
               sortBy: recent ? 'DateLastContentAdded,SortName' : 'SortName',
               descending: recent,
               limit: limit,
+              fields: '$cardFields,DateCreated',
             ).then((page) => page.items)
           : Future.value(none),
     ).wait;
