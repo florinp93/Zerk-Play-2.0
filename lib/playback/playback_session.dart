@@ -62,6 +62,8 @@ final class _Current {
   int? subtitleIndex;
   bool reportedStart = false;
   bool directPlayFailedOver = false;
+  bool audioDecodeTried = false;
+  void Function({required bool decodeAudio})? reload;
 
   MediaSourceInfo get source => stream.source;
 }
@@ -117,6 +119,7 @@ final class PlaybackSession {
   String? _stickyKey;
   StreamSubscription<PlayerEvent>? _eventsSub;
   Timer? _progressTimer;
+  Timer? _loadWatchdog;
   int _ticks = 0;
   Duration _lastPosition = Duration.zero;
 
@@ -214,6 +217,7 @@ final class PlaybackSession {
     final quality = _transcodeBitrate;
     final transcode = forceTranscode || quality > 0;
     final maxBitrate = quality > 0 ? quality : _settings.maxStreamingBitrate;
+    _loadWatchdog?.cancel();
     _loading = true;
     _nextEpisode = null;
     _nextCancelled = false;
@@ -297,13 +301,22 @@ final class PlaybackSession {
           '${v?.videoRange}/${v?.extendedVideoType} '
           'audio=$audioIndex sub=$subtitleIndex start=$start url=${stream.url.path}');
 
-      _player.load(
-        stream.url,
-        start: start,
-        audioOrdinal: _initialAudio(source, stream, audioIndex),
-        subtitleOrdinal: _initialSubtitle(source, stream, subtitleIndex),
-        dolbyVision: stream.copiedDolbyVision,
-      );
+      final audioOrdinal = _initialAudio(source, stream, audioIndex);
+      final subtitleOrdinal = _initialSubtitle(source, stream, subtitleIndex);
+      void startLoad({required bool decodeAudio}) {
+        _player.load(
+          stream.url,
+          start: start,
+          audioOrdinal: audioOrdinal,
+          subtitleOrdinal: subtitleOrdinal,
+          dolbyVision: stream.copiedDolbyVision,
+          decodeAudio: decodeAudio,
+        );
+        _armLoadWatchdog(stream.method == PlayMethod.transcode ? _transcodeLoadTimeout : _directLoadTimeout);
+      }
+
+      _current!.reload = startLoad;
+      startLoad(decodeAudio: false);
       _warmUpSubtitle(item, source, stream, subtitleIndex);
       _prefetchNext(item);
     } catch (e) {
@@ -342,6 +355,7 @@ final class PlaybackSession {
   Future<void> _onFileLoaded() async {
     final cur = _current;
     if (cur == null) return;
+    _loadWatchdog?.cancel();
     _loading = false;
 
     if (cur.stream.tracksMatchSource) {
@@ -685,7 +699,34 @@ final class PlaybackSession {
     }
   }
 
+  static const _directLoadTimeout = Duration(seconds: 20);
+  static const _decodedLoadTimeout = Duration(seconds: 15);
+  static const _transcodeLoadTimeout = Duration(seconds: 60);
+
+  void _armLoadWatchdog(Duration timeout) {
+    _loadWatchdog?.cancel();
+    _loadWatchdog = Timer(timeout, _onLoadStalled);
+  }
+
+  void _onLoadStalled() {
+    final cur = _current;
+    if (cur == null || _finishing || !_loading) return;
+    final s = _player.state.value;
+    debugPrint('[session] "${cur.item.name}" has not started: ${cur.stream.method.wire}, '
+        'buffering ${s.buffering}, position ${s.position}, buffered ${s.buffered}, ${s.tracks.length} tracks');
+    final reload = cur.reload;
+    if (cur.stream.method != PlayMethod.transcode && !cur.audioDecodeTried && _player.canDecodeAudio && reload != null) {
+      cur.audioDecodeTried = true;
+      debugPrint('[session] retrying with the audio decoded by the app instead of passed through');
+      reload(decodeAudio: true);
+      _armLoadWatchdog(_decodedLoadTimeout);
+      return;
+    }
+    _onLoadError('timed out waiting for the player to start');
+  }
+
   void _onLoadError(String? error) {
+    _loadWatchdog?.cancel();
     final cur = _current;
     if (cur == null) return;
     debugPrint('[session] player could not open stream: $error');
@@ -1124,6 +1165,7 @@ final class PlaybackSession {
   Future<void> _finish(PlaybackEndReason reason) async {
     if (_finishing) return;
     _finishing = true;
+    _loadWatchdog?.cancel();
     debugPrint('[session] finishing (${reason.name}) at ${_player.state.value.position}');
     _progressTimer?.cancel();
     _sync?.dispose(stopRoom: reason == PlaybackEndReason.userExit && !_closedByRoom);

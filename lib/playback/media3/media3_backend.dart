@@ -90,7 +90,11 @@ final class Media3Backend implements PlayerBackend {
   }
 
   @override
-  void load(Uri url, {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision}) {
+  bool get canDecodeAudio => true;
+
+  @override
+  void load(Uri url,
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, bool decodeAudio = false}) {
     _state.value = const PlayerState();
     _call('load', {
       'url': url.toString(),
@@ -98,6 +102,7 @@ final class Media3Backend implements PlayerBackend {
       'audio': audioOrdinal,
       'sub': subtitleOrdinal,
       'dolbyVision': dolbyVision,
+      'decodeAudio': decodeAudio,
     });
   }
 
@@ -181,6 +186,8 @@ final class Media3Backend implements PlayerBackend {
         _state.value = _parseState(raw);
       case 'loaded':
         _events.add(const PlayerLoaded());
+      case 'log':
+        debugPrint('[media3] ${raw['message']}');
       case 'error':
         _events.add(PlayerLoadError(raw['message'] as String?));
     }

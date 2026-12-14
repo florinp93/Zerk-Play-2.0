@@ -109,9 +109,11 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
     private var announceLoaded = false
 
     @Volatile private var downmix = false
+    @Volatile private var decodeAudio = false
     @Volatile private var subtitleDelayUs = 0L
     private var reselectingAudio = false
     private val reenableAudio = Runnable { finishAudioReselect() }
+    private val loadDiagnostics = Runnable { logLoadState("not loaded after ${LOAD_DIAGNOSTIC_MS / 1000} s") }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -167,6 +169,7 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
                         call.argument<Int>("audio"),
                         call.argument<Int>("sub"),
                         call.argument<String>("dolbyVision"),
+                        call.argument<Boolean>("decodeAudio") == true,
                     )
                     result.success(null)
                 }
@@ -297,7 +300,7 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
                     .setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
                     .setAudioProcessors(arrayOf(downmixProcessor))
                     .build()
-                return Ac3EncodingAudioSink(sink, passthroughEncodings(passthrough), encodeAc3) { downmix }
+                return Ac3EncodingAudioSink(sink, passthroughEncodings(passthrough), encodeAc3, { downmix }) { decodeAudio }
             }
 
             override fun buildTextRenderers(
@@ -422,6 +425,7 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
     private fun close() {
         main.removeCallbacks(ticker)
         main.removeCallbacks(reenableAudio)
+        main.removeCallbacks(loadDiagnostics)
         reselectingAudio = false
         subtitleDelayUs = 0L
         layer?.removeOnLayoutChangeListener(screenListener)
@@ -446,9 +450,10 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
         externalSubs.clear()
     }
 
-    private fun load(url: Uri, startMs: Long, audio: Int?, sub: Int?, dolbyVision: String?) {
+    private fun load(url: Uri, startMs: Long, audio: Int?, sub: Int?, dolbyVision: String?, decodeOnly: Boolean) {
         val exo = player ?: throw IllegalStateException("Player not open")
         mediaUrl = url
+        decodeAudio = decodeOnly
         val profile = dolbyVision?.substringAfter('.')?.substringBefore('.')?.toIntOrNull()
         copiedDolbyVision = dolbyVision?.takeIf { profile in DeviceCaps.dolbyVisionProfiles }
         externalSubs.clear()
@@ -466,6 +471,30 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
         exo.setMediaItem(buildItem(), startMs)
         exo.prepare()
         exo.playWhenReady = true
+        logEvent("load ${url.path} start $startMs ms, audio decode only $decodeOnly")
+        main.removeCallbacks(loadDiagnostics)
+        main.postDelayed(loadDiagnostics, LOAD_DIAGNOSTIC_MS)
+    }
+
+    private fun logEvent(message: String) {
+        Log.i(TAG, message)
+        emit(mapOf("event" to "log", "message" to message))
+    }
+
+    private fun logLoadState(prefix: String) {
+        val exo = player ?: return
+        val state = when (exo.playbackState) {
+            Player.STATE_IDLE -> "idle"
+            Player.STATE_BUFFERING -> "buffering"
+            Player.STATE_READY -> "ready"
+            else -> "ended"
+        }
+        val groups = exo.currentTracks.groups.joinToString(" ") { g ->
+            val f = if (g.length > 0) g.getTrackFormat(0) else null
+            "${g.type}:${f?.sampleMimeType}${if (g.isSupported) "" else "(unsupported)"}"
+        }
+        logEvent("$prefix: $state, buffered ${exo.bufferedPosition} ms, position ${exo.currentPosition} ms, " +
+            "playWhenReady ${exo.playWhenReady}, tracks [$groups], video decoder $videoDecoder, audio decoder $audioDecoder")
     }
 
     private fun buildItem(): MediaItem {
@@ -643,6 +672,10 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
 
     override fun onTracksChanged(tracks: Tracks) {
         if (tracks.groups.isEmpty()) return
+        if (announceLoaded) {
+            main.removeCallbacks(loadDiagnostics)
+            logLoadState("tracks ready")
+        }
         if (reselectingAudio && tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }) main.post(reenableAudio)
         if (pendingAudio != null || pendingSub != null || pendingExternalId != null) applyPending(tracks)
         if (announceLoaded) {
@@ -698,12 +731,16 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
         updateAspect()
     }
 
-    override fun onPlaybackStateChanged(playbackState: Int) = emitState()
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (announceLoaded) logLoadState("player state changed")
+        emitState()
+    }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) = emitState()
 
     override fun onPlayerError(error: PlaybackException) {
         Log.w(TAG, "playback error", error)
+        main.removeCallbacks(loadDiagnostics)
         emit(mapOf("event" to "error", "message" to "${error.errorCodeName}: ${error.cause?.message ?: error.message}"))
     }
 
@@ -781,6 +818,7 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
     companion object {
         private const val TAG = "ZerkPlayer"
         private const val AUDIO_RESELECT_TIMEOUT_MS = 1_000L
+        private const val LOAD_DIAGNOSTIC_MS = 8_000L
         private val TRAILING_NUMBER = Regex("""(\d+)$""")
         private val SUBTITLE_STREAM_INDEX = Regex("""CurrentSubtitleStreamIndex=(\d+)""")
     }

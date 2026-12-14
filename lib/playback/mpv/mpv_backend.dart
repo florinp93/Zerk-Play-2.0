@@ -218,7 +218,11 @@ final class MpvBackend implements PlayerBackend {
   }
 
   @override
-  void load(Uri url, {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision}) {
+  bool get canDecodeAudio => false;
+
+  @override
+  void load(Uri url,
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, bool decodeAudio = false}) {
     final opts = <String>[
       if (start != null && start > Duration.zero) 'start=${start.inMilliseconds / 1000}',
       'aid=${audioOrdinal ?? 'auto'}',

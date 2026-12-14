@@ -30,6 +30,7 @@ class Ac3EncodingAudioSink(
     private val passthrough: Set<Int>?,
     private val encode: Boolean,
     private val downmix: () -> Boolean,
+    private val decodeOnly: () -> Boolean,
 ) : ForwardingAudioSink(sink) {
 
     private var handle = 0L
@@ -55,7 +56,7 @@ class Ac3EncodingAudioSink(
     override fun getFormatSupport(format: Format): Int {
         val mime = format.sampleMimeType
         if (mime != null && mime != MimeTypes.AUDIO_RAW) {
-            if (downmix()) return AudioSink.SINK_FORMAT_UNSUPPORTED
+            if (downmix() || decodeOnly()) return AudioSink.SINK_FORMAT_UNSUPPORTED
             if (passthrough != null) {
                 val e = MimeTypes.getEncoding(mime, format.codecs)
                 if (e != C.ENCODING_INVALID && e !in passthrough) return AudioSink.SINK_FORMAT_UNSUPPORTED

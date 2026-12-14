@@ -95,7 +95,10 @@ abstract interface class PlayerBackend {
 
   Future<void> open();
 
-  void load(Uri url, {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision});
+  bool get canDecodeAudio;
+
+  void load(Uri url,
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, bool decodeAudio = false});
 
   void selectTrack(String type, String? id);
 
