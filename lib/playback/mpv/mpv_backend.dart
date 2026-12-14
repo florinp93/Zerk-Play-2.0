@@ -222,12 +222,16 @@ final class MpvBackend implements PlayerBackend {
 
   @override
   void load(Uri url,
-      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, bool decodeAudio = false}) {
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision,
+      bool decodeAudio = false,
+      bool live = false}) {
     final opts = <String>[
       if (start != null && start > Duration.zero) 'start=${start.inMilliseconds / 1000}',
       'aid=${audioOrdinal ?? 'auto'}',
       'sid=${subtitleOrdinal ?? 'no'}',
+      if (live) ...liveOptions,
     ];
+    if (live) debugPrint('[mpv] live stream: ${liveOptions.join(' ')}');
     _mpv.command(['loadfile', url.toString(), 'replace', '-1', opts.join(',')]);
   }
 

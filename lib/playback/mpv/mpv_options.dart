@@ -73,6 +73,8 @@ Map<String, String> buildMpvOptions({
   };
 }
 
+const liveOptions = ['cache-pause-initial=yes', 'cache-pause-wait=5'];
+
 Map<String, String> audioOptions(PlayerSettings settings, {required bool linux}) {
   final downmix = settings.stereoDownmix;
   final spdif = downmix ? '' : settings.mpvSpdif;

@@ -311,6 +311,7 @@ final class PlaybackSession {
           subtitleOrdinal: subtitleOrdinal,
           dolbyVision: stream.copiedDolbyVision,
           decodeAudio: decodeAudio,
+          live: item.isChannel || source.liveStreamId != null,
         );
         _armLoadWatchdog(stream.method == PlayMethod.transcode ? _transcodeLoadTimeout : _directLoadTimeout);
       }

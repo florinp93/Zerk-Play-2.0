@@ -98,7 +98,9 @@ abstract interface class PlayerBackend {
   bool get canDecodeAudio;
 
   void load(Uri url,
-      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, bool decodeAudio = false});
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision,
+      bool decodeAudio = false,
+      bool live = false});
 
   void selectTrack(String type, String? id);
 

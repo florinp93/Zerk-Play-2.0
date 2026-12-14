@@ -94,7 +94,9 @@ final class Media3Backend implements PlayerBackend {
 
   @override
   void load(Uri url,
-      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, bool decodeAudio = false}) {
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision,
+      bool decodeAudio = false,
+      bool live = false}) {
     _state.value = const PlayerState();
     _call('load', {
       'url': url.toString(),

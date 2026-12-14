@@ -149,7 +149,7 @@ final class LiveSession {
     _state('loading');
     final url = sources[index].url;
     if (url != null) {
-      _player.load(Uri.parse(url));
+      _player.load(Uri.parse(url), live: true);
       return;
     }
     var account = _account;
@@ -164,7 +164,7 @@ final class LiveSession {
     }
     if (_finishing) return;
     _state('loading');
-    _player.load(server.stream(account.account, sources[index].streamId));
+    _player.load(server.stream(account.account, sources[index].streamId), live: true);
   }
 
   void _onEvent(PlayerEvent e) {
