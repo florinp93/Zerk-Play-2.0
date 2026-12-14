@@ -440,7 +440,7 @@ class _ShellState extends State<Shell> {
   }
 
   static const _railPush = Zs.railExpanded + 24 - contentLeft;
-  static const _railPushPinned = Zs.railPinned + 16 - contentLeft;
+  static const _railPushPinned = Zs.railPinned + 24 - contentLeft;
   static const _railHide = Zs.railExpanded + 140;
 
   Widget _rail(AppServices services, List<ShellTab> tabs, bool open, bool pinned) => ValueListenableBuilder(
@@ -581,6 +581,7 @@ class _RailState extends State<_Rail> {
         selected: t == widget.current,
         expanded: widget.expanded,
         menuWidth: _menuWidth,
+        pinned: widget.pinned,
         child: child,
         locked: widget.locked.contains(t),
         profile: t == ShellTab.profile ? widget.profile : null,
@@ -609,6 +610,7 @@ class _RailState extends State<_Rail> {
           selected: holdsCurrent,
           expanded: widget.expanded,
           menuWidth: _menuWidth,
+          pinned: widget.pinned,
           open: open,
           onSelect: () => widget.onSelect(holdsCurrent ? widget.current : tabs.first),
         ),
@@ -634,18 +636,55 @@ class _RailState extends State<_Rail> {
   Widget build(BuildContext context) {
     final tabs = widget.tabs;
     final expanded = widget.expanded;
+    final pinned = widget.pinned;
+    final items = [
+      for (final entry in _railOrder)
+        if (entry is ShellTab && tabs.contains(entry))
+          _item(entry)
+        else if (entry is _Group)
+          switch (entry.tabs.where(tabs.contains).toList()) {
+            [] => const SizedBox.shrink(),
+            [final only] => _item(only),
+            final some => _group(entry, some),
+          },
+    ];
+    if (pinned) {
+      return Container(
+        width: Zs.railPinned,
+        decoration: const BoxDecoration(
+          color: Color(0xFF101019),
+          border: Border(right: BorderSide(color: Color(0x14FFFFFF))),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 40, 0, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Logo(expanded: expanded),
+            const SizedBox(height: 44),
+            ...items,
+            const Spacer(),
+            Container(
+              height: 1,
+              width: Zs.railPinned - 32,
+              margin: const EdgeInsets.only(bottom: 14),
+              color: const Color(0x14FFFFFF),
+            ),
+            if (tabs.contains(ShellTab.profile)) _item(ShellTab.profile),
+            _item(ShellTab.settings),
+          ],
+        ),
+      );
+    }
     return AnimatedContainer(
       duration: Zm.normal,
       curve: Zm.curve,
-      width: expanded ? (widget.pinned ? Zs.railPinned : Zs.railExpanded + 120) : 104,
+      width: expanded ? Zs.railExpanded + 120 : 104,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           stops: const [0, 0.55, 1],
-          colors: widget.pinned
-              ? const [Color(0xF20B0B12), Color(0xF20B0B12), Color(0xF20B0B12)]
-              : expanded
+          colors: expanded
               ? const [Color(0xF20B0B12), Color(0xE00B0B12), Color(0x000B0B12)]
               : const [Color(0xCC0B0B12), Color(0x990B0B12), Color(0x000B0B12)],
         ),
@@ -656,15 +695,7 @@ class _RailState extends State<_Rail> {
         children: [
           _Logo(expanded: expanded),
           const Spacer(),
-          for (final entry in _railOrder)
-            if (entry is ShellTab && tabs.contains(entry))
-              _item(entry)
-            else if (entry is _Group)
-              switch (entry.tabs.where(tabs.contains).toList()) {
-                [] => const SizedBox.shrink(),
-                [final only] => _item(only),
-                final some => _group(entry, some),
-              },
+          ...items,
           const Spacer(),
           if (tabs.contains(ShellTab.profile)) _item(ShellTab.profile),
           _item(ShellTab.settings),
@@ -721,10 +752,12 @@ class _RailItem extends StatelessWidget {
     this.profile,
     this.locked = false,
     this.menuWidth = Zs.railExpanded,
+    this.pinned = false,
   });
 
   final bool locked;
   final double menuWidth;
+  final bool pinned;
 
   final ShellTab? tab;
   final IconData? icon;
@@ -744,7 +777,7 @@ class _RailItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final group = open != null;
     return Padding(
-      padding: EdgeInsets.only(top: 3, bottom: 3, left: child && expanded ? 26 : 0),
+      padding: EdgeInsets.only(top: pinned ? 2 : 3, bottom: pinned ? 2 : 3, left: child && expanded ? 26 : 0),
       child: TvFocusable(
         focusNode: node,
         reveal: false,
@@ -756,16 +789,16 @@ class _RailItem extends StatelessWidget {
           return AnimatedContainer(
             duration: Zm.fast,
             curve: Zm.curve,
-            height: child ? 50 : 58,
-            width: expanded ? menuWidth - 20 - (child ? 26 : 0) : 64,
+            height: pinned ? (child ? 44 : 52) : (child ? 50 : 58),
+            width: expanded ? menuWidth - (pinned ? 32 : 20) - (child ? 26 : 0) : 64,
             padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
               color: focused
                   ? Colors.white
-                  : (selected && !expanded
-                        ? Colors.white.withValues(alpha: 0.10)
+                  : (selected && (!expanded || pinned) && !(group && open!)
+                        ? Colors.white.withValues(alpha: pinned ? 0.08 : 0.10)
                         : Colors.transparent),
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(pinned ? 14 : 30),
             ),
             clipBehavior: Clip.hardEdge,
             child: OverflowBox(
@@ -811,7 +844,7 @@ class _RailItem extends StatelessWidget {
                           profile?.name ?? label ?? tab!.label(context.l10n),
                           maxLines: 1,
                           overflow: TextOverflow.clip,
-                          style: Zt.label.copyWith(color: fg, fontSize: child ? 20 : 22),
+                          style: Zt.label.copyWith(color: fg, fontSize: pinned ? (child ? 18 : 20) : (child ? 20 : 22)),
                         ),
                       ),
                     ),
@@ -821,7 +854,7 @@ class _RailItem extends StatelessWidget {
                       duration: Zm.normal,
                       child: Icon(Icons.expand_more_rounded, size: 26, color: fg),
                     )
-                  else if (expanded && selected && !focused)
+                  else if (expanded && selected && !focused && !pinned)
                     Container(
                       width: 8,
                       height: 8,

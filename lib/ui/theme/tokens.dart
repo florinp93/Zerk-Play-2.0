@@ -30,7 +30,7 @@ abstract final class Zs {
   static const pageInset = 72.0;
   static const railCollapsed = 40.0;
   static const railExpanded = 300.0;
-  static const railPinned = 280.0;
+  static const railPinned = 272.0;
   static const rowGap = 44.0;
   static const cardGap = 22.0;
   static const radius = 14.0;
