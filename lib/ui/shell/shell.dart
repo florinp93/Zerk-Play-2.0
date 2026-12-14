@@ -397,7 +397,7 @@ class _ShellState extends State<Shell> {
               builder: (context, t, pages) => Stack(
                 children: [
                   if (pinned)
-                    Padding(padding: const EdgeInsets.only(left: _railPush), child: pages)
+                    Padding(padding: const EdgeInsets.only(left: _railPushPinned), child: pages)
                   else
                     Transform.translate(offset: Offset(t * _railPush, 0), child: pages),
                   if (t > 0.01 && !pinned)
@@ -440,6 +440,7 @@ class _ShellState extends State<Shell> {
   }
 
   static const _railPush = Zs.railExpanded + 24 - contentLeft;
+  static const _railPushPinned = Zs.railPinned + 16 - contentLeft;
   static const _railHide = Zs.railExpanded + 140;
 
   Widget _rail(AppServices services, List<ShellTab> tabs, bool open, bool pinned) => ValueListenableBuilder(
@@ -572,11 +573,14 @@ class _RailState extends State<_Rail> {
   bool _open(_Group g) =>
       widget.expanded && (_focusGroup == g || (_focusGroup == null && g.tabs.contains(widget.current)));
 
+  double get _menuWidth => widget.pinned ? Zs.railPinned : Zs.railExpanded;
+
   Widget _item(ShellTab t, {bool child = false}) => _RailItem(
         tab: t,
         node: widget.nodes[t]!,
         selected: t == widget.current,
         expanded: widget.expanded,
+        menuWidth: _menuWidth,
         child: child,
         locked: widget.locked.contains(t),
         profile: t == ShellTab.profile ? widget.profile : null,
@@ -604,6 +608,7 @@ class _RailState extends State<_Rail> {
           node: _groupNodes[g]!,
           selected: holdsCurrent,
           expanded: widget.expanded,
+          menuWidth: _menuWidth,
           open: open,
           onSelect: () => widget.onSelect(holdsCurrent ? widget.current : tabs.first),
         ),
@@ -632,7 +637,7 @@ class _RailState extends State<_Rail> {
     return AnimatedContainer(
       duration: Zm.normal,
       curve: Zm.curve,
-      width: expanded ? Zs.railExpanded + (widget.pinned ? 24 : 120) : 104,
+      width: expanded ? (widget.pinned ? Zs.railPinned : Zs.railExpanded + 120) : 104,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
@@ -715,9 +720,11 @@ class _RailItem extends StatelessWidget {
     this.open,
     this.profile,
     this.locked = false,
+    this.menuWidth = Zs.railExpanded,
   });
 
   final bool locked;
+  final double menuWidth;
 
   final ShellTab? tab;
   final IconData? icon;
@@ -750,7 +757,7 @@ class _RailItem extends StatelessWidget {
             duration: Zm.fast,
             curve: Zm.curve,
             height: child ? 50 : 58,
-            width: expanded ? Zs.railExpanded - 20 - (child ? 26 : 0) : 64,
+            width: expanded ? menuWidth - 20 - (child ? 26 : 0) : 64,
             padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
               color: focused
@@ -763,8 +770,8 @@ class _RailItem extends StatelessWidget {
             clipBehavior: Clip.hardEdge,
             child: OverflowBox(
               alignment: Alignment.centerLeft,
-              minWidth: Zs.railExpanded - 56 - (child ? 26 : 0),
-              maxWidth: Zs.railExpanded - 56 - (child ? 26 : 0),
+              minWidth: menuWidth - 56 - (child ? 26 : 0),
+              maxWidth: menuWidth - 56 - (child ? 26 : 0),
               child: Row(
                 children: [
                   if (profile != null)
