@@ -164,10 +164,10 @@ class _HomePageState extends State<HomePage> {
   static List<(String, String)> _collections(AppServices s) =>
       s.isSignedIn ? s.settings.homeCollectionsOf(s.janus.session.userId) : const [];
 
-  static Future<List<EmbyItem>> _collectionsRow(CatalogApi c, CollectionsOrder order) async => switch (order) {
+  static Future<List<EmbyItem>> _collectionsRow(CatalogApi c, CollectionsOrder order) => switch (order) {
         CollectionsOrder.recent => c.allCollections(recent: true, limit: 20),
         CollectionsOrder.alphabetical => c.allCollections(limit: 40),
-        CollectionsOrder.random => (await c.allCollections(recent: true, limit: 120)..shuffle()).take(20).toList(),
+        CollectionsOrder.random => c.allCollections(random: true, limit: 20),
       };
 
   static String _collectionsKey(AppServices s) => [for (final (id, _) in _collections(s)) id].join(',');

@@ -421,17 +421,18 @@ final class CatalogApi {
     return [for (final i in page.items) if (parts.contains(i.tmdbId)) i];
   }
 
-  Future<List<EmbyItem>> allCollections({bool recent = false, int limit = 500}) async {
+  Future<List<EmbyItem>> allCollections({bool recent = false, bool random = false, int limit = 500}) async {
     final index = collections;
     const none = <EmbyItem>[];
     final (tmdb, server) = await (
       index != null && collectionsSource != CollectionsSource.server
-          ? (recent ? index.recent(limit: limit) : index.all()).then((list) => [for (final c in list.take(limit)) c.item])
+          ? (recent ? index.recent(limit: limit) : index.all())
+              .then((list) => [for (final c in (random ? ([...list]..shuffle()) : list).take(limit)) c.item])
           : Future.value(none),
       index == null || collectionsSource != CollectionsSource.tmdb
           ? query(
               types: ['BoxSet'],
-              sortBy: recent ? 'DateLastContentAdded,SortName' : 'SortName',
+              sortBy: random ? 'Random' : recent ? 'DateLastContentAdded,SortName' : 'SortName',
               descending: recent,
               limit: limit,
               fields: '$cardFields,DateCreated',
@@ -441,7 +442,11 @@ final class CatalogApi {
     if (tmdb.isEmpty || server.isEmpty) return [...tmdb, ...server];
     final onServer = {for (final b in server) ?b.tmdbId};
     final merged = [...server, ...tmdb.where((c) => !onServer.contains(c.tmdbId))];
-    if (!recent) merged.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    if (random) {
+      merged.shuffle();
+    } else if (!recent) {
+      merged.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    }
     return merged.take(limit).toList();
   }
 
