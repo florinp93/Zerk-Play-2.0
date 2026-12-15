@@ -124,4 +124,19 @@ void main() {
       expect((await AppSettings.load()).newestFirst('b'), isTrue);
     });
   });
+
+  group('Menu style', () {
+    test('a pinned side menu from before carries over', () async {
+      SharedPreferences.setMockInitialValues({'flutter.app.settings.v2': '{"pinSideMenu": true}'});
+      expect((await AppSettings.load()).menuLayout, MenuLayout.pinned);
+      SharedPreferences.setMockInitialValues({'flutter.app.settings.v2': '{}'});
+      expect((await AppSettings.load()).menuLayout, MenuLayout.side);
+    });
+
+    test('the top bar survives a save', () async {
+      SharedPreferences.setMockInitialValues({});
+      await const AppSettings(menuLayout: MenuLayout.top).save();
+      expect((await AppSettings.load()).menuLayout, MenuLayout.top);
+    });
+  });
 }

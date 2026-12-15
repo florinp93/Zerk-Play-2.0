@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/app_services.dart';
-import '../../app/app_settings.dart' show LauncherEpisodeArt;
+import '../../app/app_settings.dart' show LauncherEpisodeArt, MenuLayout;
 import '../../app/promo.dart';
 import '../../core/log/app_log.dart';
 import '../../data/user_profile.dart';
@@ -315,8 +316,9 @@ class _ShellState extends State<Shell> {
       _tab = tab;
       _visited.add(tab);
     });
+    final top = _services.settings.menuLayout == MenuLayout.top;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!ZoneNavigator.move(TraversalDirection.right)) _enterPage(tab);
+      if (!ZoneNavigator.move(top ? TraversalDirection.down : TraversalDirection.right)) _enterPage(tab);
     });
   }
 
@@ -365,6 +367,8 @@ class _ShellState extends State<Shell> {
     final services = AppServicesScope.of(context);
     final tabs = _tabs(services);
     if (!tabs.contains(_tab)) _tab = ShellTab.home;
+    final layout = services.settings.menuLayout;
+    final clock = services.settings.homeClock && _tab == ShellTab.home;
 
     final pages = Stack(children: [
       for (final t in tabs)
@@ -377,9 +381,49 @@ class _ShellState extends State<Shell> {
               child: ExcludeFocus(excluding: t != _tab, child: _page(t)),
             ),
           ),
-      if (services.settings.homeClock && _tab == ShellTab.home)
+      if (clock && layout != MenuLayout.top)
         const Positioned(top: 44, right: 72, child: IgnorePointer(child: WallClock(shadow: true))),
     ]);
+    if (layout == MenuLayout.top) {
+      return BackHandler(
+        onBack: _onBack,
+        child: Material(
+          color: Zc.background,
+          child: Stack(children: [
+            Padding(
+              padding: const EdgeInsets.only(top: _topBarHeight),
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                    size: Size(MediaQuery.sizeOf(context).width, MediaQuery.sizeOf(context).height - _topBarHeight)),
+                child: pages,
+              ),
+            ),
+            Positioned(
+              left: 0,
+              top: 0,
+              right: 0,
+              height: _topBarHeight,
+              child: _menu(
+                FocusZone(
+                  key: _railZoneKey,
+                  debugLabel: 'top-bar',
+                  preferredEntry: () => _railNodes[_tab],
+                  child: _TopBar(
+                    tabs: tabs,
+                    locked: _locked(services, tabs),
+                    profile: services.profiles.profile,
+                    current: _tab,
+                    clock: clock,
+                    onSelect: _select,
+                    nodes: _railNodes,
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      );
+    }
     return BackHandler(
       onBack: _onBack,
       child: Material(
@@ -387,7 +431,7 @@ class _ShellState extends State<Shell> {
         child: ValueListenableBuilder(
           valueListenable: InputMode.pointer,
           builder: (context, pointer, _) {
-            final pinned = services.settings.pinSideMenu;
+            final pinned = layout == MenuLayout.pinned;
             final open = pinned || (pointer ? _railHovered : _railFocused);
             return TweenAnimationBuilder<double>(
               tween: Tween(end: open ? 1 : 0),
@@ -442,39 +486,47 @@ class _ShellState extends State<Shell> {
   static const _railPush = Zs.railExpanded + 24 - contentLeft;
   static const _railPushPinned = Zs.railPinned + 56 - contentLeft;
   static const _railHide = Zs.railExpanded + 140;
+  static const _topBarHeight = 104.0;
 
-  Widget _rail(AppServices services, List<ShellTab> tabs, bool open, bool pinned) => ValueListenableBuilder(
+  Set<ShellTab> _locked(AppServices services, List<ShellTab> tabs) =>
+      {for (final t in tabs) if (_promoShown(services, t) && !services.pairedJustNow) t};
+
+  Widget _menu(Widget zone) => ValueListenableBuilder(
         valueListenable: HomePage.firstLoad,
-        builder: (context, loading, rail) {
+        builder: (context, loading, menu) {
           final hidden = loading && _tab == ShellTab.home;
           return IgnorePointer(
             ignoring: hidden,
             child: ExcludeFocus(
               excluding: hidden,
-              child: AnimatedOpacity(opacity: hidden ? 0 : 1, duration: const Duration(milliseconds: 600), child: rail),
+              child: AnimatedOpacity(opacity: hidden ? 0 : 1, duration: const Duration(milliseconds: 600), child: menu),
             ),
           );
         },
-        child: MouseRegion(
-          onExit: (_) => setState(() => _railHovered = false),
-          child: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onFocusChange: (f) => setState(() => _railFocused = f),
-            child: FocusZone(
-              key: _railZoneKey,
-              debugLabel: 'rail',
-              preferredEntry: () => _railNodes[_tab],
-              child: _Rail(
-                tabs: tabs,
-                locked: {for (final t in tabs) if (_promoShown(services, t) && !services.pairedJustNow) t},
-                profile: services.profiles.profile,
-                current: _tab,
-                expanded: open,
-                pinned: pinned,
-                onSelect: _select,
-                nodes: _railNodes,
-              ),
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (f) => setState(() => _railFocused = f),
+          child: zone,
+        ),
+      );
+
+  Widget _rail(AppServices services, List<ShellTab> tabs, bool open, bool pinned) => MouseRegion(
+        onExit: (_) => setState(() => _railHovered = false),
+        child: _menu(
+          FocusZone(
+            key: _railZoneKey,
+            debugLabel: 'rail',
+            preferredEntry: () => _railNodes[_tab],
+            child: _Rail(
+              tabs: tabs,
+              locked: _locked(services, tabs),
+              profile: services.profiles.profile,
+              current: _tab,
+              expanded: open,
+              pinned: pinned,
+              onSelect: _select,
+              nodes: _railNodes,
             ),
           ),
         ),
@@ -871,6 +923,156 @@ class _RailItem extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.tabs,
+    required this.locked,
+    required this.profile,
+    required this.current,
+    required this.clock,
+    required this.onSelect,
+    required this.nodes,
+  });
+
+  final List<ShellTab> tabs;
+  final Set<ShellTab> locked;
+  final UserProfile? profile;
+  final ShellTab current;
+  final bool clock;
+  final ValueChanged<ShellTab> onSelect;
+  final Map<ShellTab, FocusNode> nodes;
+
+  Widget _item(ShellTab t, {bool iconOnly = false}) => _TopItem(
+        tab: t,
+        node: nodes[t]!,
+        selected: t == current,
+        iconOnly: iconOnly,
+        locked: locked.contains(t),
+        profile: t == ShellTab.profile ? profile : null,
+        onSelect: () => onSelect(t),
+      );
+
+  KeyEventResult _onKey(List<ShellTab> order, KeyEvent event) {
+    final right = event.logicalKey == LogicalKeyboardKey.arrowRight;
+    if (event is KeyUpEvent || (!right && event.logicalKey != LogicalKeyboardKey.arrowLeft)) {
+      return KeyEventResult.ignored;
+    }
+    final at = order.indexWhere((t) => nodes[t]!.hasPrimaryFocus);
+    if (at < 0) return KeyEventResult.ignored;
+    final next = at + (right ? 1 : -1);
+    if (next < 0 || next >= order.length) {
+      UiSounds.play(UiSound.bump);
+    } else {
+      nodes[order[next]]!.requestFocus();
+      UiSounds.play(UiSound.move, direction: right ? TraversalDirection.right : TraversalDirection.left);
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final middle = [
+      for (final entry in _railOrder)
+        for (final t in entry is _Group ? entry.tabs : [entry as ShellTab])
+          if (t != ShellTab.search && tabs.contains(t)) t,
+    ];
+    final order = [
+      if (tabs.contains(ShellTab.search)) ShellTab.search,
+      ...middle,
+      if (tabs.contains(ShellTab.profile)) ShellTab.profile,
+      ShellTab.settings,
+    ];
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (_, event) => _onKey(order, event),
+      child: _bar(middle),
+    );
+  }
+
+  Widget _bar(List<ShellTab> middle) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF101019),
+        border: Border(bottom: BorderSide(color: Color(0x14FFFFFF))),
+      ),
+      padding: const EdgeInsets.only(left: contentLeft - 8, right: Zs.pageInset - 8),
+      child: Row(children: [
+        const ZerkLogo(size: 44),
+        const SizedBox(width: 28),
+        if (tabs.contains(ShellTab.search)) _item(ShellTab.search, iconOnly: true),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(children: [for (final t in middle) _item(t)]),
+          ),
+        ),
+        if (clock) const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: WallClock(size: 28)),
+        if (tabs.contains(ShellTab.profile)) _item(ShellTab.profile, iconOnly: true),
+        _item(ShellTab.settings, iconOnly: true),
+      ]),
+    );
+  }
+}
+
+class _TopItem extends StatelessWidget {
+  const _TopItem({
+    required this.tab,
+    required this.node,
+    required this.selected,
+    required this.iconOnly,
+    required this.locked,
+    required this.profile,
+    required this.onSelect,
+  });
+
+  final ShellTab tab;
+  final FocusNode node;
+  final bool selected;
+  final bool iconOnly;
+  final bool locked;
+  final UserProfile? profile;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: TvFocusable(
+          focusNode: node,
+          onSelect: onSelect,
+          builder: (context, focused) {
+            final fg = focused ? Zc.background : (selected ? Colors.white : Zc.textMuted);
+            return AnimatedContainer(
+              duration: Zm.fast,
+              curve: Zm.curve,
+              height: 52,
+              width: iconOnly ? 52 : null,
+              padding: iconOnly ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: focused ? Colors.white : (selected ? Colors.white.withValues(alpha: 0.10) : Colors.transparent),
+                borderRadius: BorderRadius.circular(26),
+              ),
+              alignment: Alignment.center,
+              child: profile != null
+                  ? UserAvatar(url: profile!.avatarUrl, name: profile!.name, size: 40, ring: focused ? Zc.accent : null)
+                  : iconOnly
+                      ? Icon(tab.icon, size: 28, color: fg)
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(tab.label(context.l10n), maxLines: 1, style: Zt.label.copyWith(color: fg, fontSize: 20)),
+                          if (locked)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: Icon(Icons.lock_rounded, size: 16, color: fg),
+                            ),
+                        ]),
+            );
+          },
+        ),
+      );
 }
 
 class _MenuButton extends StatelessWidget {

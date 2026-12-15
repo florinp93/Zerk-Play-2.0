@@ -81,6 +81,8 @@ enum CollectionsView {
 
 enum CollectionsOrder { recent, alphabetical, random }
 
+enum MenuLayout { side, pinned, top }
+
 enum LauncherEpisodeArt {
   series,
 
@@ -115,7 +117,7 @@ final class AppSettings {
     this.favoriteBadge = true,
     this.groupCollections = false,
     this.homeClock = false,
-    this.pinSideMenu = false,
+    this.menuLayout = MenuLayout.side,
     this.hiddenTabs = const {},
     this.clockStyle = ClockStyle.auto,
     this.screensaverMinutes = defaultScreensaverMinutes,
@@ -177,7 +179,7 @@ final class AppSettings {
   final bool favoriteBadge;
   final bool groupCollections;
   final bool homeClock;
-  final bool pinSideMenu;
+  final MenuLayout menuLayout;
   final Set<String> hiddenTabs;
   final ClockStyle clockStyle;
   final int screensaverMinutes;
@@ -315,7 +317,7 @@ final class AppSettings {
     bool? favoriteBadge,
     bool? groupCollections,
     bool? homeClock,
-    bool? pinSideMenu,
+    MenuLayout? menuLayout,
     Set<String>? hiddenTabs,
     ClockStyle? clockStyle,
     int? screensaverMinutes,
@@ -373,7 +375,7 @@ final class AppSettings {
         favoriteBadge: favoriteBadge ?? this.favoriteBadge,
         groupCollections: groupCollections ?? this.groupCollections,
         homeClock: homeClock ?? this.homeClock,
-        pinSideMenu: pinSideMenu ?? this.pinSideMenu,
+        menuLayout: menuLayout ?? this.menuLayout,
         hiddenTabs: hiddenTabs ?? this.hiddenTabs,
         clockStyle: clockStyle ?? this.clockStyle,
         screensaverMinutes: screensaverMinutes ?? this.screensaverMinutes,
@@ -442,7 +444,8 @@ final class AppSettings {
         favoriteBadge: j['favoriteBadge'] as bool? ?? true,
         groupCollections: j['groupCollections'] as bool? ?? false,
         homeClock: j['homeClock'] as bool? ?? false,
-        pinSideMenu: j['pinSideMenu'] as bool? ?? false,
+        menuLayout: MenuLayout.values.asNameMap()[j['menuLayout']] ??
+            (j['pinSideMenu'] == true ? MenuLayout.pinned : MenuLayout.side),
         hiddenTabs: {for (final t in (j['hiddenTabs'] as List?) ?? const []) t.toString()},
         clockStyle: ClockStyle.values.asNameMap()[j['clockStyle']] ?? ClockStyle.auto,
         screensaverMinutes: screensaverChoices.contains(j['screensaverMinutes'])
@@ -542,7 +545,7 @@ final class AppSettings {
         'favoriteBadge': favoriteBadge,
         'groupCollections': groupCollections,
         'homeClock': homeClock,
-        'pinSideMenu': pinSideMenu,
+        'menuLayout': menuLayout.name,
         'hiddenTabs': hiddenTabs.toList()..sort(),
         'clockStyle': clockStyle.name,
         'screensaverMinutes': screensaverMinutes,

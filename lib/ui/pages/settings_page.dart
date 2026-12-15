@@ -695,11 +695,12 @@ class _SettingsPageState extends State<SettingsPage> {
             options: {TextSize.small: l10n.sizeSmall, TextSize.medium: l10n.sizeMedium, TextSize.large: l10n.sizeLarge},
             onChanged: (v) => services.updateSettings(app.copyWith(textSize: v)),
           ),
-          SettingToggleRow(
-            title: l10n.pinSideMenu,
-            subtitle: l10n.pinSideMenuHint,
-            value: app.pinSideMenu,
-            onChanged: (v) => services.updateSettings(app.copyWith(pinSideMenu: v)),
+          SettingChoiceRow<MenuLayout>(
+            title: l10n.menuLayout,
+            subtitle: l10n.menuLayoutHint,
+            value: app.menuLayout,
+            options: {MenuLayout.side: l10n.menuSide, MenuLayout.pinned: l10n.menuPinned, MenuLayout.top: l10n.menuTop},
+            onChanged: (v) => services.updateSettings(app.copyWith(menuLayout: v)),
           ),
           SettingActionRow(
             title: l10n.sideMenuItems,
