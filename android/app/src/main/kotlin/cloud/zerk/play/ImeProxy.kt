@@ -38,7 +38,11 @@ class ImeProxy private constructor(context: Context, private val flutterView: Fl
     }
 
     companion object {
-        fun install(flutterView: FlutterView, messenger: BinaryMessenger) {
+        fun install(flutterView: FlutterView, messenger: BinaryMessenger, tv: Boolean) {
+            if (!tv) {
+                MethodChannel(messenger, "zerk/ime").setMethodCallHandler { _, result -> result.success(null) }
+                return
+            }
             val proxy = ImeProxy(flutterView.context, flutterView)
             flutterView.addView(proxy, ViewGroup.LayoutParams(1, 1))
             flutterView.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS

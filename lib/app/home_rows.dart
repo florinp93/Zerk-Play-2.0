@@ -46,6 +46,16 @@ abstract final class HomeRows {
 
   static String event(String eventId) => '$eventPrefix$eventId';
 
+  static const customPrefix = 'custom:';
+
+  static String custom(String rowId) => '$customPrefix$rowId';
+
+  static String? customOf(String id) {
+    if (!id.startsWith(customPrefix)) return null;
+    final row = id.substring(customPrefix.length);
+    return row.isEmpty || row.contains(':') ? null : row;
+  }
+
   static String? eventOf(String id) {
     if (!id.startsWith(eventPrefix)) return null;
     final event = id.substring(eventPrefix.length);

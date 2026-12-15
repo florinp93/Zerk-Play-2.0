@@ -8,6 +8,8 @@ import 'package:uuid/uuid.dart';
 
 import '../core/emby/server_kind.dart';
 import '../core/host.dart';
+import '../data/season_events.dart';
+import '../playback/player_settings.dart';
 import 'app_settings.dart';
 import 'release.dart';
 
@@ -35,6 +37,109 @@ final class HubFeatures {
   final bool redownload;
 }
 
+final class HubBranding {
+  const HubBranding({this.name = '', this.logo, this.accent});
+
+  factory HubBranding.fromJson(Object? raw, {Uri? hub}) {
+    final j = raw is Map ? raw : const {};
+    final logo = Uri.tryParse(j['logo'] as String? ?? '');
+    final fromHub = logo != null &&
+        hub != null &&
+        (logo.isScheme('https') || logo.isScheme('http')) &&
+        (hub.isScheme('https') || hub.isScheme('http')) &&
+        logo.origin == hub.origin &&
+        RegExp(r'/b/[A-Za-z0-9]+/[a-f0-9]{16}\.png$').hasMatch(logo.path);
+    final hex = j['accent'] is String ? (j['accent'] as String).replaceFirst('#', '') : '';
+    return HubBranding(
+      name: j['name'] is String ? (j['name'] as String).trim() : '',
+      logo: fromHub ? logo : null,
+      accent: hex.length == 6 ? int.tryParse('ff$hex', radix: 16) : null,
+    );
+  }
+
+  final String name;
+  final Uri? logo;
+  final int? accent;
+}
+
+final class OwnerHome {
+  const OwnerHome({this.order = const [], this.hidden = const {}, this.rows = const []});
+
+  factory OwnerHome.fromJson(Object? raw) {
+    final j = raw is Map ? raw : const {};
+    return OwnerHome(
+      order: [for (final id in j['order'] as List? ?? const []) if (id is String) id],
+      hidden: {for (final id in j['hidden'] as List? ?? const []) if (id is String) id},
+      rows: [
+        for (final r in j['rows'] as List? ?? const [])
+          if (r is Map && r['id'] is String)
+            if (EventRow.fromJson(r) case final row?) (id: r['id'] as String, row: row),
+      ],
+    );
+  }
+
+  final List<String> order;
+  final Set<String> hidden;
+  final List<({String id, EventRow row})> rows;
+
+  bool get isEmpty => order.isEmpty && hidden.isEmpty && rows.isEmpty;
+}
+
+final class OwnerCollections {
+  const OwnerCollections({this.order = const [], this.films = const {}});
+
+  factory OwnerCollections.fromJson(Object? raw) {
+    final j = raw is Map ? raw : const {};
+    List<String> keys(Object? v) => [for (final k in v is List ? v : const []) if (k is String) k];
+    final films = j['films'] is Map ? j['films'] as Map : const {};
+    return OwnerCollections(
+      order: keys(j['order']),
+      films: {for (final MapEntry(:key, :value) in films.entries) '$key': keys(value)},
+    );
+  }
+
+  final List<String> order;
+  final Map<String, List<String>> films;
+
+  bool get hasOrder => order.isNotEmpty;
+
+  static String key({int? tmdbId, required String id}) =>
+      tmdbId != null ? 'tmdb:$tmdbId' : 'emby:${id.replaceAll('-', '').toLowerCase()}';
+
+  List<T> sorted<T>(List<T> items, String Function(T) keyOf, List<String> order) {
+    if (order.isEmpty) return items;
+    final rank = {for (final (i, k) in order.indexed) k: i};
+    final indexed = items.indexed.toList()
+      ..sort((a, b) {
+        final ra = rank[keyOf(a.$2)], rb = rank[keyOf(b.$2)];
+        if (ra != null && rb != null) return ra.compareTo(rb);
+        if (ra != null) return -1;
+        if (rb != null) return 1;
+        return a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, item) in indexed) item];
+  }
+}
+
+final class HubStatus {
+  const HubStatus({this.up = true, this.maintenance = false, this.message = '', this.since});
+
+  factory HubStatus.fromJson(Object? raw) {
+    final j = raw is Map ? raw : const {};
+    return HubStatus(
+      up: j['up'] != false,
+      maintenance: j['maintenance'] == true,
+      message: j['message'] is String ? (j['message'] as String).trim() : '',
+      since: DateTime.tryParse(j['since'] as String? ?? ''),
+    );
+  }
+
+  final bool up;
+  final bool maintenance;
+  final String message;
+  final DateTime? since;
+}
+
 final class HubConfig {
   HubConfig(this.json)
       : serverName = (json['server'] as Map?)?['name'] as String? ?? '',
@@ -42,6 +147,10 @@ final class HubConfig {
         serverKind = ServerKind.parse((json['server'] as Map?)?['kind'] as String?),
         base = Uri.tryParse(json['hub'] as String? ?? ''),
         features = HubFeatures.fromJson(json['features']),
+        branding = HubBranding.fromJson(json['branding'], hub: Uri.tryParse(json['hub'] as String? ?? '')),
+        home = OwnerHome.fromJson(json['home']),
+        collections = OwnerCollections.fromJson(json['collections']),
+        status = HubStatus.fromJson(json['status']),
         refreshAfter = Duration(hours: (json['refreshHours'] as num?)?.toInt() ?? 6);
 
   final Map<String, Object?> json;
@@ -50,7 +159,20 @@ final class HubConfig {
   final ServerKind serverKind;
   final Uri? base;
   final HubFeatures features;
+  final HubBranding branding;
+  final OwnerHome home;
+  final OwnerCollections collections;
+  final HubStatus status;
   final Duration refreshAfter;
+
+  String get displayName => branding.name.isNotEmpty ? branding.name : serverName;
+
+  Map<String, Object?> get playerDefaults => json['player'] is Map ? Map<String, Object?>.from(json['player'] as Map) : const {};
+
+  List<Map<String, Object?>> get fixes => [
+        for (final f in json['fixes'] as List? ?? const [])
+          if (f is Map && f['id'] is String && f['setting'] is String) Map<String, Object?>.from(f),
+      ];
 
   String _text(String key) => json[key] is String ? json[key] as String : '';
 
@@ -128,6 +250,8 @@ abstract final class HubLink {
       _linkedAt = DateTime.tryParse(j['linkedAt'] as String? ?? '');
       final config = j['config'];
       if (config is Map<String, Object?>) _config = HubConfig(config);
+      PlayerSettings.serverDefaults = _config?.playerDefaults ?? const {};
+      _fixesDone = [for (final id in prefs.getStringList(_doneKey) ?? const <String>[]) id];
     } catch (e) {
       debugPrint('[hub] stored link unreadable: $e');
     }
@@ -156,6 +280,19 @@ abstract final class HubLink {
     return device;
   }
 
+  static const _doneKey = 'hub.fixesDone';
+
+  static List<String> _fixesDone = [];
+
+  static Future<void> markFixDone(String id) async {
+    if (_fixesDone.contains(id)) return;
+    _fixesDone = [..._fixesDone, id];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_doneKey, _fixesDone);
+  }
+
+  static bool fixDone(String id) => _fixesDone.contains(id);
+
   static Future<HubConfig> redeem(String code, {String? hub}) async {
     final prefs = await SharedPreferences.getInstance();
     final device = await deviceId();
@@ -175,6 +312,7 @@ abstract final class HubLink {
                 'platform': Host.isAndroid ? 'androidtv' : Host.isLinux ? 'linux' : 'windows',
                 'version': Release.name,
               },
+              if (_fixesDone.isNotEmpty) 'fixesDone': _fixesDone,
             }),
           )
           .timeout(const Duration(seconds: 20));
@@ -199,6 +337,10 @@ abstract final class HubLink {
     _code = code;
     _hub = target;
     _linkedAt = DateTime.now();
+    PlayerSettings.serverDefaults = config.playerDefaults;
+    final pending = {for (final f in config.fixes) f['id']};
+    _fixesDone = [for (final id in _fixesDone) if (pending.contains(id)) id];
+    await prefs.setStringList(_doneKey, _fixesDone);
     await prefs.setString(_key, jsonEncode({
       'code': code,
       'hub': target,
@@ -221,7 +363,66 @@ abstract final class HubLink {
     }
   }
 
+  static final status = ValueNotifier<HubStatus?>(null);
+
+  static DateTime? _statusAt;
+
+  static Future<HubStatus?> checkStatus({bool force = false}) async {
+    final base = _config?.base;
+    if (base == null) return status.value = null;
+    final now = DateTime.now();
+    final last = _statusAt;
+    if (!force && last != null && now.difference(last) < const Duration(seconds: 60)) return status.value;
+    _statusAt = now;
+    try {
+      final res = await http.get(base.resolve('status'), headers: {'accept': 'application/json'}).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) status.value = HubStatus.fromJson(jsonDecode(utf8.decode(res.bodyBytes)));
+    } catch (e) {
+      debugPrint('[hub] status: $e');
+    }
+    return status.value;
+  }
+
+  static Future<List<Map<String, Object?>>?> fetchNotifications({required String token, required String userId}) async {
+    final base = _config?.base;
+    if (base == null) return null;
+    final res = await http.get(base.resolve('notifications'), headers: {
+      'accept': 'application/json',
+      'x-emby-token': token,
+      'x-emby-user-id': userId,
+    }).timeout(const Duration(seconds: 20));
+    if (res.statusCode != 200) throw HubLinkException('http-${res.statusCode}', 'The hub answered ${res.statusCode}.');
+    final json = jsonDecode(utf8.decode(res.bodyBytes));
+    final items = json is Map ? json['items'] : null;
+    return [for (final i in items is List ? items : const []) if (i is Map) Map<String, Object?>.from(i)];
+  }
+
+  static DateTime? _lastReport;
+
+  static Future<void> report(Map<String, Object?> report) async {
+    final code = _code;
+    if (code == null || _config == null) return;
+    final now = DateTime.now();
+    final last = _lastReport;
+    if (last != null && now.difference(last) < const Duration(seconds: 20)) return;
+    _lastReport = now;
+    try {
+      final res = await http
+          .post(
+            _endpoint(hub).replace(path: '/api/app/report'),
+            headers: {'content-type': 'application/json', 'accept': 'application/json'},
+            body: jsonEncode({'code': code, 'device': await deviceId(), 'report': {...report, 'version': Release.name}}),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) debugPrint('[hub] report: ${res.statusCode}');
+    } catch (e) {
+      debugPrint('[hub] report: $e');
+    }
+  }
+
   static Future<void> unlink() async {
+    PlayerSettings.serverDefaults = const {};
+    status.value = null;
     _config = null;
     _code = null;
     _hub = null;

@@ -48,7 +48,7 @@ class _TagPageState extends State<TagPage> {
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(color: Zc.accent, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: Zc.accent, shape: BoxShape.circle),
             child: Icon(widget.tag.isKeyword ? Icons.sell_outlined : Icons.category_outlined, color: Colors.white, size: 30),
           ),
           const SizedBox(width: 18),

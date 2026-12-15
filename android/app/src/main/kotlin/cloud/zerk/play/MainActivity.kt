@@ -1,6 +1,9 @@
 package cloud.zerk.play
 
+import android.app.UiModeManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
@@ -39,7 +42,9 @@ class MainActivity : FlutterActivity() {
         player?.attach(videoLayer)
         val flutterView = (0 until content.childCount).map(content::getChildAt).filterIsInstance<FlutterView>().firstOrNull()
         val engine = flutterEngine
-        if (flutterView != null && engine != null) ImeProxy.install(flutterView, engine.dartExecutor.binaryMessenger)
+        val tv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            (getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+        if (flutterView != null && engine != null) ImeProxy.install(flutterView, engine.dartExecutor.binaryMessenger, tv)
         if (engine != null) Updater.install(this, engine.dartExecutor.binaryMessenger)
         if (engine != null) TvHome.install(this, engine.dartExecutor.binaryMessenger)
         if (engine != null) KeepAwake.install(this, engine.dartExecutor.binaryMessenger)

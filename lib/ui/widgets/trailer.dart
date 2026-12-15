@@ -908,7 +908,7 @@ class _Spinner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const SizedBox(width: 56, height: 56, child: CircularProgressIndicator(strokeWidth: 4, color: Zc.accent));
+      SizedBox(width: 56, height: 56, child: CircularProgressIndicator(strokeWidth: 4, color: Zc.accent));
 }
 
 class _Chrome extends StatelessWidget {

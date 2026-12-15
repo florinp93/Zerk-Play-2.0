@@ -163,7 +163,7 @@ class _AvatarChoice extends StatelessWidget {
               bottom: 2,
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(color: Zc.accent, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: Zc.accent, shape: BoxShape.circle),
                 child: const Icon(Icons.check_rounded, size: 24, color: Colors.white),
               ),
             ),

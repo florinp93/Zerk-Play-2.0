@@ -158,7 +158,7 @@ class HeroPanel extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 if (i.eyebrow != null) ...[
                   Text(i.eyebrow!.toUpperCase(),
-                      style: Zt.caption.copyWith(color: const Color(0xFFB9B4FF), fontWeight: FontWeight.w700, letterSpacing: 2)),
+                      style: Zt.caption.copyWith(color: Zc.accentLabel, fontWeight: FontWeight.w700, letterSpacing: 2)),
                   SizedBox(height: quarter ? 8 : 12),
                 ],
                 if (i.request != null) ...[

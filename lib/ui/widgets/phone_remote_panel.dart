@@ -80,7 +80,7 @@ class _PhoneRemotePanelState extends State<_PhoneRemotePanel> {
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Zs.radiusLarge)),
               child: running && url != null
                   ? QrView(data: url.toString())
-                  : const Center(child: CircularProgressIndicator(color: Zc.accent)),
+                  : Center(child: CircularProgressIndicator(color: Zc.accent)),
             ),
             const SizedBox(width: 36),
             Flexible(

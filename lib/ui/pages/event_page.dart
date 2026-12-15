@@ -135,7 +135,7 @@ class _EventPageState extends State<EventPage> {
         if (content == null) {
           return snap.hasError
               ? Center(child: Text('${snap.error}', style: Zt.body))
-              : const Center(child: CircularProgressIndicator(color: Zc.accent));
+              : Center(child: CircularProgressIndicator(color: Zc.accent));
         }
         final accent = eventAccent(content.event);
         final next = content.next;

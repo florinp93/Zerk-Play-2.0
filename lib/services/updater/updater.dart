@@ -32,7 +32,11 @@ abstract final class Updater {
 
   static const playStore = bool.fromEnvironment('PLAY_STORE');
 
-  static bool get supported => !playStore && (Host.isWindows || Host.isAndroid);
+  static const msStore = bool.fromEnvironment('MS_STORE');
+
+  static const store = playStore || msStore;
+
+  static bool get supported => !store && (Host.isWindows || Host.isAndroid);
 
   static Future<AppUpdate?> check() async {
     try {

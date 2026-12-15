@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../app/hub_link.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/release_info.dart';
 import '../../data/seerr_api.dart';
@@ -30,6 +31,8 @@ class _Stop {
   int get year =>
       item?.productionYear ?? item?.premiereDate?.year ?? media?.year ?? 9999;
   DateTime get date => item?.premiereDate ?? DateTime(year);
+
+  String get key => OwnerCollections.key(tmdbId: item?.tmdbId ?? media?.tmdbId, id: item?.id ?? '');
 }
 
 class CollectionPage extends StatefulWidget {
@@ -85,9 +88,12 @@ class _CollectionPageState extends State<CollectionPage> {
       } catch (_) {}
     }
     stops.sort((a, b) => a.date.compareTo(b.date));
+    final owner = HubLink.config?.collections;
+    final films = owner?.films[OwnerCollections.key(tmdbId: widget.collection.tmdbId, id: widget.collection.id)];
+    final ordered = owner == null || films == null ? stops : owner.sorted(stops, (s) => s.key, films);
     if (!mounted) return;
-    setState(() => _stops = stops);
-    if (stops.isNotEmpty) _focused.set(stops.first, immediate: true);
+    setState(() => _stops = ordered);
+    if (ordered.isNotEmpty) _focused.set(ordered.first, immediate: true);
   }
 
   Future<void> _playFromStart() async {

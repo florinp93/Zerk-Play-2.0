@@ -22,8 +22,10 @@ bool hasVrrOff(String current) =>
 abstract final class VrrPreference {
   static const _key = r'Software\Microsoft\DirectX\UserGpuPreferences';
 
+  static const _packaged = bool.fromEnvironment('MS_STORE');
+
   static void apply(bool off) {
-    if (!Host.isWindows) return;
+    if (!Host.isWindows || _packaged) return;
     try {
       final exe = Platform.resolvedExecutable;
       final current = _read(exe);

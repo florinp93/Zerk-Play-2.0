@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../app/home_rows.dart';
+import '../../app/hub_link.dart';
 import '../../data/catalog_api.dart' show ServerLibrary;
 import '../../data/libraries.dart';
 import '../../data/season_events.dart';
@@ -21,10 +22,17 @@ List<HomeRowDef> homeRowDefaults(AppServices s) {
     libraries: [for (final l in s.visibleLibraries) if (Libraries.hasLatest(l)) l.id],
   );
   final at = defaults.indexWhere((d) => d.id == HomeRows.nextUp) + 1;
-  return [
+  final owner = HubLink.config?.home;
+  final all = [
     ...defaults.take(at),
     for (final e in s.activeEvents) HomeRowDef(HomeRows.event(e.id)),
+    for (final r in owner?.rows ?? const <({String id, EventRow row})>[]) HomeRowDef(HomeRows.custom(r.id)),
     ...defaults.skip(at),
+  ];
+  if (owner == null || owner.isEmpty) return all;
+  return [
+    for (final d in HomeRowLayout(order: owner.order).arrange(all))
+      owner.hidden.contains(d.id) ? HomeRowDef(d.id, defaultOn: false) : d,
   ];
 }
 
@@ -35,6 +43,9 @@ String homeRowLabel(L10n l, String id,
     {Map<String, ServerLibrary> libraries = const {}, List<SeasonEvent> events = const []}) {
   if (HomeRows.libraryOf(id) case final library?) return l.latestIn(libraries[library]?.name ?? library);
   if (HomeRows.eventOf(id) case final event?) return events.where((x) => x.id == event).firstOrNull?.name ?? event;
+  if (HomeRows.customOf(id) case final custom?) {
+    return HubLink.config?.home.rows.where((r) => r.id == custom).firstOrNull?.row.title ?? custom;
+  }
   if (HomeRows.generated(id) case (:final kind, :final index)) {
     final name = switch (kind) {
       HomeRows.becauseMovie => l.homeRowBecauseMovie,

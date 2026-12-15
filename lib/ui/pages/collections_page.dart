@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
+import '../../app/hub_link.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../l10n/l10n.dart';
 import '../focus/focus_zone.dart';
@@ -16,12 +17,14 @@ import '../widgets/side_panel.dart';
 import 'routes.dart';
 
 enum _Sort {
+  custom,
   name,
   added,
   released,
   rating;
 
   String label(L10n l10n) => switch (this) {
+        custom => l10n.sortCustom,
         name => l10n.sortAToZ,
         added => l10n.sortRecentlyAdded,
         released => l10n.sortReleaseDate,
@@ -46,10 +49,20 @@ class _CollectionsPageState extends State<CollectionsPage> {
   _Sort _sort = _Sort.name;
   bool _sortLoaded = false;
 
+  static bool get _hasCustom => HubLink.config?.collections.hasOrder ?? false;
+
   List<EmbyItem> _sorted(List<EmbyItem> items) {
     int newest(DateTime? a, DateTime? b) => (b ?? DateTime(1900)).compareTo(a ?? DateTime(1900));
     final list = [...items];
     switch (_sort) {
+      case _Sort.custom:
+        final owner = HubLink.config?.collections;
+        if (owner == null || !owner.hasOrder) {
+          list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          return list;
+        }
+        list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        return owner.sorted(list, (c) => OwnerCollections.key(tmdbId: c.tmdbId, id: c.id), owner.order);
       case _Sort.name:
         list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       case _Sort.added:
@@ -65,7 +78,8 @@ class _CollectionsPageState extends State<CollectionsPage> {
   Future<void> _pickSort(AppServices services) async {
     final l10n = context.l10n;
     final chosen = await showSidePanel<_Sort>(context, title: l10n.sortBy, options: [
-      for (final s in _Sort.values) PanelOption(value: s, title: s.label(l10n), selected: s == _sort),
+      for (final s in _Sort.values)
+        if (s != _Sort.custom || _hasCustom) PanelOption(value: s, title: s.label(l10n), selected: s == _sort),
     ]);
     if (chosen == null || chosen == _sort || !mounted) return;
     setState(() => _sort = chosen);
@@ -114,9 +128,10 @@ class _CollectionsPageState extends State<CollectionsPage> {
       _sortLoaded = true;
       if (services.isSignedIn) {
         final saved = services.settings.libraryPickOf(services.janus.session.userId, _sortKey);
-        _sort = _Sort.values.asNameMap()[saved] ?? _Sort.name;
+        _sort = _Sort.values.asNameMap()[saved] ?? (_hasCustom ? _Sort.custom : _Sort.name);
       }
     }
+    if (_sort == _Sort.custom && !_hasCustom) _sort = _Sort.name;
     final l10n = context.l10n;
     final size = services.isSignedIn
         ? services.settings.posterSizeOf(services.janus.session.userId, _sizeKey)

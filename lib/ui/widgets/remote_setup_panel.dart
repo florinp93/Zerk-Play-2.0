@@ -81,7 +81,7 @@ class _RemoteSetupPanelState extends State<RemoteSetupPanel> {
                 height: 280,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Zs.radiusLarge)),
-                child: _ready && url != null ? QrView(data: url.toString()) : const Center(child: CircularProgressIndicator(color: Zc.accent)),
+                child: _ready && url != null ? QrView(data: url.toString()) : Center(child: CircularProgressIndicator(color: Zc.accent)),
               ),
               const SizedBox(width: 36),
               Flexible(

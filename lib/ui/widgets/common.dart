@@ -14,7 +14,7 @@ class FocusFrame extends StatelessWidget {
     this.radius = Zs.radius,
     this.scale = 1.06,
     this.ringColor = Colors.white,
-    this.glowColor = Zc.accent,
+    this.glowColor,
   });
 
   final bool focused;
@@ -22,7 +22,7 @@ class FocusFrame extends StatelessWidget {
   final double radius;
   final double scale;
   final Color ringColor;
-  final Color glowColor;
+  final Color? glowColor;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +39,7 @@ class FocusFrame extends StatelessWidget {
       scale: focused ? scale : 1,
       duration: Zm.normal,
       curve: Zm.curve,
-      child: FocusGlow(focused: focused, radius: r, color: glowColor, child: framed),
+      child: FocusGlow(focused: focused, radius: r, color: glowColor ?? Zc.accent, child: framed),
     );
   }
 }
@@ -133,7 +133,7 @@ class TvButton extends StatelessWidget {
     this.icon,
     this.onSelect,
     this.primary = false,
-    this.accent = Zc.accent,
+    this.accent,
     this.autofocus = false,
     this.focusNode,
     this.compact = false,
@@ -148,7 +148,7 @@ class TvButton extends StatelessWidget {
   final Color? focusedIconColor;
   final VoidCallback? onSelect;
   final bool primary;
-  final Color accent;
+  final Color? accent;
   final bool autofocus;
   final FocusNode? focusNode;
 
@@ -163,7 +163,7 @@ class TvButton extends StatelessWidget {
       focusNode: focusNode,
       onSelect: onSelect,
       builder: (context, focused) {
-        final bg = focused ? Colors.white : (primary ? accent : Colors.white.withValues(alpha: 0.12));
+        final bg = focused ? Colors.white : (primary ? accent ?? Zc.accent : Colors.white.withValues(alpha: 0.12));
         final fg = focused ? Zc.background : Colors.white;
         final ic = (focused ? focusedIconColor ?? iconColor : iconColor) ?? fg;
         if (collapsed && icon != null) {
@@ -211,7 +211,7 @@ class ExpandingPill extends StatelessWidget {
     required this.leading,
     required this.label,
     this.primary = false,
-    this.accent = Zc.accent,
+    this.accent,
     this.pad = 17,
   });
 
@@ -219,13 +219,13 @@ class ExpandingPill extends StatelessWidget {
   final Widget leading;
   final Widget label;
   final bool primary;
-  final Color accent;
+  final Color? accent;
 
   final double pad;
 
   @override
   Widget build(BuildContext context) {
-    final bg = focused ? Colors.white : (primary ? accent : Colors.white.withValues(alpha: 0.12));
+    final bg = focused ? Colors.white : (primary ? accent ?? Zc.accent : Colors.white.withValues(alpha: 0.12));
     return AnimatedScale(
       scale: focused ? 1.06 : 1,
       duration: Zm.fast,

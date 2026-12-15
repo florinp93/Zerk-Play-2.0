@@ -174,6 +174,8 @@
   "promoMomentSecondDevice": "Setting up another device? A sync code from the Zerk Digital dashboard does it for you.",
   "username": "Username",
   "password": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
   "signIn": "Sign in",
   "signingIn": "Signing in…",
   "errorWrongCredentials": "Wrong username or password.",
@@ -687,6 +689,7 @@
   "sortRecentlyAdded": "Recently added",
   "sortReleaseDate": "Release date",
   "sortRating": "Rating",
+  "sortCustom": "Custom",
   "sortRecentlyWatched": "Recently watched",
   "sortRandom": "Random",
   "sortBy": "Sort by",
@@ -2040,5 +2043,30 @@
   "sideMenuItemsHint": "Choose which items appear in the side menu.",
   "sideMenuItemsIntro": "Choose which items appear in the side menu. Home and Settings are always shown.",
   "roundedCorners": "Rounded corners on artwork",
-  "roundedCornersHint": "Round the corners of posters, cards and collection covers. Turn off for square edges."
+  "roundedCornersHint": "Round the corners of posters, cards and collection covers. Turn off for square edges.",
+  "serverDownKnown": "The server is down right now. The owner knows and is on it.",
+  "serverDownMessage": "The server is down right now. A note from the owner: {message}",
+  "@serverDownMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "serverMaintenance": "Maintenance",
+  "serverMessageTitle": "From the server owner",
+  "notifications": "Notifications",
+  "notificationsEmpty": "Nothing new right now.",
+  "notificationsHint": "Finished requests, new episodes of shows you watch and news from the server owner.",
+  "notificationAvailable": "Now available",
+  "notificationEpisode": "New episode",
+  "notificationAnnouncement": "From the owner",
+  "notificationsUnread": "{count} new",
+  "@notificationsUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

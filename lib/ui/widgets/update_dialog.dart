@@ -91,7 +91,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               debugLabel: 'update',
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Icon(Icons.system_update_rounded, size: 48, color: Zc.accent),
+                  Icon(Icons.system_update_rounded, size: 48, color: Zc.accent),
                   const SizedBox(width: 24),
                   Expanded(child: Text(l10n.updateAvailable(widget.update.name), style: Zt.headline)),
                 ]),

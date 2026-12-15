@@ -56,7 +56,7 @@ class _ReportDialog extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  const Icon(Icons.report_problem_outlined, size: 48, color: Zc.accent),
+                  Icon(Icons.report_problem_outlined, size: 48, color: Zc.accent),
                   const SizedBox(width: 24),
                   Expanded(child: Text(l10n.reportProblem, style: Zt.headline.copyWith(fontSize: 40))),
                 ]),

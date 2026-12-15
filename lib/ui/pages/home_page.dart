@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
 import '../../app/home_rows.dart';
+import '../../app/hub_link.dart';
 import '../../app/promo.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/catalog_api.dart';
@@ -346,6 +347,7 @@ class _HomePageState extends State<HomePage> {
         HomeRows.collections => '${d.id}:${s.settings.collectionsOrder.name}',
         HomeRows.myMedia => '${d.id}:${[for (final l in s.visibleLibraries) '${l.id}=${l.name}'].join(',')}',
         _ when HomeRows.libraryOf(d.id) != null => '${d.id}:${libraries[HomeRows.libraryOf(d.id)]?.name}',
+        _ when HomeRows.customOf(d.id) != null => '${d.id}:${identityHashCode(HubLink.config)}',
         _ => d.id,
       };
       rows.addAll(fresh[key] = _rowCache[key] ?? _rowsFor(s, d.id, nextUp: nextUp, libraries: libraries));
@@ -379,6 +381,12 @@ class _HomePageState extends State<HomePage> {
           return content.total == 0 && content.target == null ? const [] : [content];
         }, kind: _Kind.event, recommends: false),
       ];
+    }
+
+    if (HomeRows.customOf(id) case final custom?) {
+      final row = HubLink.config?.home.rows.where((r) => r.id == custom).firstOrNull?.row;
+      if (row == null) return const [];
+      return [_Row((l) => row.title, () => s.eventLoader.row(row), recommends: false)];
     }
 
     if (HomeRows.libraryOf(id) case final libraryId?) {

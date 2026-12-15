@@ -105,7 +105,7 @@ class CinematicCollectionCard extends StatelessWidget {
                     fontSize: height * 0.045,
                     fontWeight: FontWeight.w700,
                     letterSpacing: height * 0.012,
-                    color: const Color(0xFFB9B4FF),
+                    color: Zc.accentLabel,
                   ),
                 ),
                 SizedBox(height: height * 0.035),

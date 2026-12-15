@@ -179,7 +179,7 @@ class _Sheets extends StatelessWidget {
       width: width,
       height: lift,
       child: Column(children: [
-        sheet(width * 0.13, focused ? const Color(0xFFB9B4FF) : const Color(0xFF4A4590)),
+        sheet(width * 0.13, focused ? Zc.accentLabel : const Color(0xFF4A4590)),
         sheet(width * 0.065, focused ? Zc.accentSoft : const Color(0xFF5C55D6)),
       ]),
     );

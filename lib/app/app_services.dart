@@ -27,6 +27,7 @@ import '../data/xtream/live_catalog.dart';
 import '../data/xtream/xtream.dart';
 import '../playback/emby_playback_api.dart';
 import '../playback/interface_refresh.dart';
+import '../playback/player_settings.dart';
 import '../playback/sync/watch_together.dart';
 import '../playback/trailer/trailer_player.dart';
 import '../services/janus/janus_service.dart';
@@ -38,8 +39,10 @@ import '../ui/core/effects.dart';
 import '../ui/core/playback_launcher.dart';
 import '../ui/core/ui_sounds.dart';
 import '../ui/focus/focus_zone.dart';
+import '../ui/theme/tokens.dart';
 import 'app_settings.dart';
 import 'hub_link.dart';
+import 'notifications.dart';
 import 'promo.dart';
 
 final class AppServices extends ChangeNotifier {
@@ -94,7 +97,7 @@ final class AppServices extends ChangeNotifier {
 
   PromoRole? get promoRole {
     final admin = _admin;
-    if (Updater.playStore || HubLink.linked || !isSignedIn || admin == null) return null;
+    if (Updater.store || HubLink.linked || !isSignedIn || admin == null) return null;
     return admin ? PromoRole.owner : PromoRole.viewer;
   }
 
@@ -108,7 +111,7 @@ final class AppServices extends ChangeNotifier {
   bool get promoBusy => playbackActive || TrailerPlayer.playing || together.room != null;
 
   Future<void> _detectRole() async {
-    if (Updater.playStore || !janus.isAuthenticated) return _setAdmin(null);
+    if (Updater.store || !janus.isAuthenticated) return _setAdmin(null);
     final userId = janus.session.userId;
     try {
       final user = await janus.client.getJson('/Users/$userId');
@@ -178,6 +181,7 @@ final class AppServices extends ChangeNotifier {
     final before = janus.isAuthenticated ? '${janus.session.serverUrl}' : null;
     final config = await HubLink.redeem(code);
     _pairedJustNow = true;
+    _hubChanged();
     await updateSettings(config.applyTo(_settings));
     if (before != null && !_sameServer(before, config.serverUrl)) {
       _pairedJustNow = false;
@@ -355,14 +359,22 @@ final class AppServices extends ChangeNotifier {
     }
     if (HubLink.due) unawaited(services.refreshHub());
     services._eventsKey = [for (final e in services.activeEvents) e.id].join(',');
+    services._hubChanged();
     services._hubTimer = Timer.periodic(const Duration(minutes: 30), (_) {
       if (HubLink.due) unawaited(services.refreshHub());
       services._checkEvents();
+      services.refreshNotices();
+    });
+    Timer(const Duration(seconds: 20), services.refreshNotices);
+    services._statusTimer = Timer.periodic(const Duration(minutes: 3), (_) {
+      final s = HubLink.status.value;
+      if (s != null && (!s.up || s.maintenance)) unawaited(HubLink.checkStatus());
     });
     return services;
   }
 
   Timer? _hubTimer;
+  Timer? _statusTimer;
 
   Object? _testEvents;
 
@@ -383,12 +395,64 @@ final class AppServices extends ChangeNotifier {
     final key = [for (final e in activeEvents) e.id].join(',');
     if (key == _eventsKey) return;
     _eventsKey = key;
+    applyHubLook();
     notifyListeners();
+  }
+
+  int? get _accent =>
+      activeEvents.map((e) => e.accent).nonNulls.firstOrNull ?? HubLink.config?.branding.accent;
+
+  void refreshNotices() {
+    if (!HubLink.linked || !isSignedIn) return;
+    unawaited(HubNotices.refresh(token: janus.session.accessToken, userId: janus.session.userId));
+  }
+
+  void applyHubLook() {
+    final accent = _accent;
+    Zc.applyAccent(accent == null ? null : Color(accent));
+  }
+
+  void _hubChanged() {
+    applyHubLook();
+    final config = HubLink.config;
+    HubLink.status.value = config?.status;
+    if (config != null && (!config.status.up || config.status.message.isNotEmpty)) {
+      unawaited(HubLink.checkStatus(force: true));
+    }
+    unawaited(_applyFixes());
+  }
+
+  Future<void> _applyFixes() async {
+    final fixes = [for (final f in HubLink.config?.fixes ?? const <Map<String, Object?>>[]) if (!HubLink.fixDone(f['id'] as String)) f];
+    if (fixes.isEmpty) return;
+    var player = await PlayerSettings.load();
+    for (final f in fixes) {
+      final value = f['value'];
+      player = switch (f['setting']) {
+        'maxBitrate' when value is num => player.copyWith(maxStreamingBitrate: value.toInt()),
+        'hwdec' when value is String => player.copyWith(hwdec: value),
+        'passthrough' when value is List => player.copyWith(passthrough: {
+            for (final v in value) ?PassthroughCodec.values.asNameMap()['$v'],
+          }),
+        'exclusive' when value is bool => player.copyWith(audioExclusive: value),
+        'matchHz' when value is bool => player.copyWith(matchRefreshRate: value),
+        'subMode' when value is String => player.copyWith(subtitleMode: SubtitleMode.values.asNameMap()[value]),
+        'resetPlayer' => const PlayerSettings().copyWith(showTimeRemaining: Host.isDesktop),
+        _ => player,
+      };
+      debugPrint('[hub] applied fix ${f['setting']}');
+    }
+    await player.save();
+    for (final f in fixes) {
+      await HubLink.markFixDone(f['id'] as String);
+    }
+    unawaited(HubLink.refresh().then((_) {}, onError: (Object e) => debugPrint('[hub] fixes ack: $e')));
   }
 
   @override
   void dispose() {
     _hubTimer?.cancel();
+    _statusTimer?.cancel();
     promo.dispose();
     super.dispose();
   }
@@ -491,6 +555,7 @@ final class AppServices extends ChangeNotifier {
 
   Future<HubConfig> linkHub(String code, {String? hub}) async {
     final config = await HubLink.redeem(code, hub: hub);
+    _hubChanged();
     await updateSettings(config.applyTo(_settings));
     return config;
   }
@@ -499,11 +564,15 @@ final class AppServices extends ChangeNotifier {
     final linkedServer = HubLink.config?.serverUrl;
     try {
       final config = await HubLink.refresh();
-      if (config != null) await updateSettings(config.applyTo(_settings));
+      if (config != null) {
+        _hubChanged();
+        await updateSettings(config.applyTo(_settings));
+      }
     } on HubLinkException catch (e) {
       if (!e.dropsLink) return;
       debugPrint('[hub] link dropped: ${e.code}');
       HubLink.droppedMessage = e.message;
+      applyHubLook();
       await updateSettings(_settings.copyWith(
         seerrUrl: '',
         seerrApiKey: '',
@@ -528,6 +597,8 @@ final class AppServices extends ChangeNotifier {
   Future<void> unlinkHub() async {
     final wasRelay = _settings.seerrUrl.endsWith('/seerr-proxy');
     await HubLink.unlink();
+    HubNotices.clear();
+    applyHubLook();
     if (wasRelay) await updateSettings(_settings.copyWith(seerrUrl: '', seerrApiKey: ''));
     notifyListeners();
   }

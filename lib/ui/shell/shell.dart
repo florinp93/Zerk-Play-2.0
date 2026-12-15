@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart' show LauncherEpisodeArt, MenuLayout;
+import '../../app/hub_link.dart';
+import '../../app/notifications.dart';
 import '../../app/promo.dart';
 import '../../core/log/app_log.dart';
 import '../../data/user_profile.dart';
@@ -34,6 +36,7 @@ import '../pages/profile_page.dart';
 import '../pages/promo_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
+import '../pages/notifications_page.dart';
 import '../pages/together_page.dart';
 import '../theme/tokens.dart';
 import '../widgets/exit_app.dart';
@@ -41,6 +44,8 @@ import '../widgets/profile_widgets.dart';
 import '../widgets/wall_clock.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/media_row.dart' show contentLeft;
+import '../widgets/net_image.dart';
+import '../widgets/server_status.dart';
 import '../widgets/zerk_logo.dart';
 
 enum ShellTab {
@@ -56,6 +61,7 @@ enum ShellTab {
   calendar(Icons.calendar_month_rounded),
   liveTv(Icons.live_tv_rounded),
   together(Icons.groups_rounded),
+  notifications(Icons.notifications_rounded),
   profile(Icons.account_circle_rounded),
   settings(Icons.settings_rounded);
 
@@ -83,6 +89,7 @@ enum ShellTab {
         calendar => l10n.calendar,
         liveTv => l10n.liveTv,
         together => l10n.watchTogether,
+        notifications => l10n.notifications,
         profile => l10n.profile,
         settings => l10n.settings,
       };
@@ -99,6 +106,7 @@ List<ShellTab> shellTabs(AppServices s, {bool respectHidden = true}) => [
     if ((t != ShellTab.discover || s.seerr != null) && (t != ShellTab.calendar || s.tmdb != null || s.seerr != null) &&
         (t != ShellTab.liveTv || s.liveTvAvailable || s.embyTvAvailable) &&
         (t != ShellTab.together || s.together.available || _tabPromoShown(s, t)) &&
+        (t != ShellTab.notifications || HubLink.linked) &&
         ((t != ShellTab.myList && t != ShellTab.profile) || s.profiles.profile != null || _tabPromoShown(s, t)) &&
         (!respectHidden || _fixedTabs.contains(t) || !s.settings.hiddenTabs.contains(t.name))) t,
 ];
@@ -383,6 +391,12 @@ class _ShellState extends State<Shell> {
           ),
       if (clock && layout != MenuLayout.top)
         const Positioned(top: 44, right: 72, child: IgnorePointer(child: WallClock(shadow: true))),
+      Positioned(
+        top: 28,
+        left: contentLeft,
+        right: clock && layout != MenuLayout.top ? 300 : 72,
+        child: ServerStatusBanner(home: _tab == ShellTab.home),
+      ),
     ]);
     if (layout == MenuLayout.top) {
       return BackHandler(
@@ -551,6 +565,7 @@ class _ShellState extends State<Shell> {
     ShellTab.calendar => const CalendarPage(),
     ShellTab.liveTv => AppServicesScope.read(context).liveTvAvailable ? const LiveTvPage() : const EmbyLiveTvPage(),
     ShellTab.together => const TogetherPage(),
+    ShellTab.notifications => const NotificationsPage(),
     ShellTab.myList => const MyListPage(),
     ShellTab.profile => const ProfilePage(),
     ShellTab.settings => const SettingsPage(),
@@ -581,6 +596,7 @@ const List<Object> _railOrder = [
   _Group.explore,
   ShellTab.liveTv,
   ShellTab.together,
+  ShellTab.notifications,
 ];
 
 class _Rail extends StatefulWidget {
@@ -764,20 +780,24 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brand = HubLink.config?.branding;
+    final name = brand?.name ?? '';
     return Padding(
       padding: const EdgeInsets.only(left: 8),
       child: Row(
         children: [
-          const ZerkLogo(size: 48),
+          BrandLogo(size: 48),
           if (expanded)
             Flexible(
               child: Padding(
                 padding: const EdgeInsets.only(left: 16),
                 child: Text.rich(
-                  const TextSpan(children: [
-                    TextSpan(text: 'Zerk', style: TextStyle(fontWeight: FontWeight.w800)),
-                    TextSpan(text: ' Play', style: TextStyle(fontWeight: FontWeight.w400, color: Zc.textMuted)),
-                  ]),
+                  name.isNotEmpty
+                      ? TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w800))
+                      : const TextSpan(children: [
+                          TextSpan(text: 'Zerk', style: TextStyle(fontWeight: FontWeight.w800)),
+                          TextSpan(text: ' Play', style: TextStyle(fontWeight: FontWeight.w400, color: Zc.textMuted)),
+                        ]),
                   maxLines: 1,
                   overflow: TextOverflow.clip,
                   style: Zt.title.copyWith(height: 1),
@@ -886,6 +906,27 @@ class _RailItem extends StatelessWidget {
                         ),
                       ]),
                     )
+                  else if (tab == ShellTab.notifications)
+                    ValueListenableBuilder<int>(
+                      valueListenable: HubNotices.unread,
+                      builder: (context, unread, _) => Stack(clipBehavior: Clip.none, children: [
+                        Icon(tab!.icon, size: child ? 24 : 28, color: fg),
+                        if (unread > 0)
+                          Positioned(
+                            right: -3,
+                            top: -2,
+                            child: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: Zc.danger,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: focused ? Colors.white : Zc.background, width: 2),
+                              ),
+                            ),
+                          ),
+                      ]),
+                    )
                   else
                     Icon(icon ?? tab!.icon, size: child ? 24 : 28, color: fg),
                   if (expanded)
@@ -910,7 +951,7 @@ class _RailItem extends StatelessWidget {
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: Zc.accent,
                         shape: BoxShape.circle,
                       ),
@@ -1000,7 +1041,7 @@ class _TopBar extends StatelessWidget {
       ),
       padding: const EdgeInsets.only(left: contentLeft - 8, right: Zs.pageInset - 8),
       child: Row(children: [
-        const ZerkLogo(size: 44),
+        BrandLogo(size: 44),
         const SizedBox(width: 28),
         if (tabs.contains(ShellTab.search)) _item(ShellTab.search, iconOnly: true),
         Expanded(
@@ -1094,4 +1135,23 @@ class _MenuButton extends StatelessWidget {
           ),
         ),
       );
+}
+
+class BrandLogo extends StatelessWidget {
+  const BrandLogo({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = HubLink.config?.branding.logo;
+    if (logo == null) return ZerkLogo(size: size);
+    return SizedBox.square(
+      dimension: size,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        child: NetImage(url: logo, width: size, height: size, fit: BoxFit.contain, fallback: ZerkLogo(size: size)),
+      ),
+    );
+  }
 }

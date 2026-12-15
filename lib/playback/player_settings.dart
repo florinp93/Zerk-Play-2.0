@@ -536,13 +536,69 @@ final class PlayerSettings {
 
   void _publishScreen() => screen.value = (scope: scopeScreen, anamorphic: anamorphic);
 
+  static Map<String, Object?> serverDefaults = const {};
+
+  static const _serverKeys = {
+    'audioLanguage': 'audioLang',
+    'subtitleLanguage': 'subLang',
+    'subtitleMode': 'subMode',
+    'maxBitrate': 'maxBitrate',
+  };
+
+  static const _appliedKey = 'player.serverDefaults';
+
+  static Map<String, dynamic> withServerDefaults(
+      Map<String, dynamic> stored, Map<String, Object?> wanted, Map<String, dynamic> applied) {
+    final builtIn = const PlayerSettings().toJson();
+    final out = {...stored};
+    for (final MapEntry(key: hubKey, value: key) in _serverKeys.entries) {
+      final want = wanted[hubKey];
+      final usable = (want is String && want.isNotEmpty) || (want is num && want > 0);
+      final current = stored[key] ?? builtIn[key];
+      final following = current == (applied.containsKey(key) ? applied[key] : builtIn[key]);
+      if (!following) {
+        applied.remove(key);
+        continue;
+      }
+      if (usable) {
+        out[key] = want;
+        applied[key] = want;
+      } else if (applied.containsKey(key)) {
+        out[key] = builtIn[key];
+        applied.remove(key);
+      }
+    }
+    return out;
+  }
+
   static Future<PlayerSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
     var settings = const PlayerSettings().copyWith(showTimeRemaining: Host.isDesktop);
+    Map<String, dynamic>? stored;
     if (raw != null) {
       try {
-        settings = PlayerSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+        stored = jsonDecode(raw) as Map<String, dynamic>;
+      } catch (_) {}
+    }
+    final appliedRaw = prefs.getString(_appliedKey);
+    if (serverDefaults.isNotEmpty || appliedRaw != null) {
+      Map<String, dynamic> applied;
+      try {
+        applied = appliedRaw == null ? {} : Map<String, dynamic>.from(jsonDecode(appliedRaw) as Map);
+      } catch (_) {
+        applied = {};
+      }
+      stored = withServerDefaults(stored ?? {'timeLeft': Host.isDesktop}, serverDefaults, applied);
+      if (applied.isEmpty) {
+        await prefs.remove(_appliedKey);
+      } else {
+        await prefs.setString(_appliedKey, jsonEncode(applied));
+      }
+    }
+    if (stored != null) {
+      try {
+        settings = PlayerSettings.fromJson(stored);
       } catch (_) {}
     }
     settings._publishScreen();

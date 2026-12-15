@@ -233,7 +233,7 @@ class _AlbumPageState extends State<AlbumPage> {
         if (snap.hasError) {
           return Center(child: Text('${snap.error}', style: Zt.body));
         }
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: Zc.accent));
+        if (!snap.hasData) return Center(child: CircularProgressIndicator(color: Zc.accent));
         final (album, tracks, shelf) = snap.data!;
         if (shelf) {
           return MusicLibraryPage(

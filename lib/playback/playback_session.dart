@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 
+import '../app/hub_link.dart';
 import '../core/emby/emby_api_exception.dart';
 import '../core/emby/models/emby_item.dart';
 import '../core/windows/native_window.dart';
@@ -323,7 +324,15 @@ final class PlaybackSession {
     } catch (e) {
       debugPrint('[session] load failed: $e');
       _loading = false;
-      _osdState('error', item, message: _friendlyError(l10n, e));
+      var message = _friendlyError(l10n, e);
+      if (e is SocketException || e is TimeoutException || (e is EmbyApiException && e.statusCode >= 500)) {
+        final status = await HubLink.checkStatus();
+        if (status != null && !status.up) {
+          message = status.message.isNotEmpty ? l10n.serverDownMessage(status.message) : l10n.serverDownKnown;
+        }
+      }
+      _osdState('error', item, message: message);
+      _reportFailure(item, e is PlaybackRefusedException ? 'Refused: ${e.code}' : '$e', kind: 'start');
     }
   }
 
@@ -746,6 +755,33 @@ final class PlaybackSession {
     }
     _loading = false;
     _osdState('error', cur.item, message: l10n.couldNotPlayVideo(error ?? l10n.unknownError));
+    _reportFailure(cur.item, error ?? 'unknown', stream: cur.stream, kind: 'open');
+  }
+
+  static void _reportFailure(EmbyItem item, String error, {ResolvedStream? stream, required String kind}) {
+    final source = stream?.source;
+    final video = source?.video;
+    final audio = source?.audioStreams.firstOrNull;
+    final reasons = stream == null
+        ? const <String>[]
+        : (stream.url.queryParameters['TranscodeReasons'] ?? '').split(',').where((r) => r.isNotEmpty).toList();
+    final title = item.seriesName != null ? '${item.seriesName} · ${item.name}' : item.name;
+    unawaited(HubLink.report({
+      'kind': kind,
+      'title': title,
+      'itemId': item.id,
+      'error': error.length > 400 ? error.substring(0, 400) : error,
+      'method': ?stream?.method.wire,
+      'reasons': reasons,
+      'player': Platform.operatingSystem,
+      'media': {
+        'container': ?source?.container,
+        'video': ?video?.codec,
+        'audio': ?audio?.codec,
+        'bitrate': ?source?.bitrate,
+        if (video?.width != null && video?.height != null) 'resolution': '${video!.width}x${video.height}',
+      },
+    }));
   }
 
   void _onOsdEvent(String name, String? arg) {

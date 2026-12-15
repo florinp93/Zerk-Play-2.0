@@ -283,7 +283,7 @@ class _PromoPageState extends State<PromoPage> {
               ? QrView(data: session.url)
               : Center(
                   child: _phase == _Phase.starting
-                      ? const CircularProgressIndicator(color: Zc.accent)
+                      ? CircularProgressIndicator(color: Zc.accent)
                       : const Icon(Icons.qr_code_2_rounded, size: 120, color: Zc.textFaint),
                 ),
         ),
@@ -426,7 +426,7 @@ class PromoHomeCard extends StatelessWidget {
             border: Border.all(color: Zc.outline),
           ),
           child: Row(children: [
-            const Icon(Icons.family_restroom_rounded, size: 48, color: Zc.accentSoft),
+            Icon(Icons.family_restroom_rounded, size: 48, color: Zc.accentSoft),
             const SizedBox(width: 28),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

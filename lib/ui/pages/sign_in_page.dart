@@ -192,7 +192,7 @@ class _SignInPageState extends State<SignInPage> {
               ],
               ShaderMask(
                 blendMode: BlendMode.srcIn,
-                shaderCallback: (r) => const LinearGradient(
+                shaderCallback: (r) => LinearGradient(
                   colors: [Colors.white, Color(0xFFD9D6FF), Zc.accentSoft],
                   stops: [0, 0.55, 1],
                 ).createShader(r),
@@ -551,6 +551,7 @@ class _Field extends StatefulWidget {
 
 class _FieldState extends State<_Field> {
   FocusNode? _own;
+  bool _shown = false;
 
   FocusNode get _node => widget.focusNode ?? (_own ??= FocusNode());
 
@@ -589,7 +590,7 @@ class _FieldState extends State<_Field> {
           focusNode: _node,
           autofocus: widget.autofocus,
           controller: widget.controller,
-          obscureText: widget.obscure,
+          obscureText: widget.obscure && !_shown,
           textAlign: code ? TextAlign.center : TextAlign.start,
           textCapitalization: code ? TextCapitalization.characters : TextCapitalization.none,
           inputFormatters: code ? [_CodeFormatter()] : null,
@@ -607,6 +608,15 @@ class _FieldState extends State<_Field> {
             isDense: code,
             labelText: widget.label,
             hintText: widget.hint,
+            suffixIcon: widget.obscure
+                ? ExcludeFocus(
+                    child: IconButton(
+                      tooltip: _shown ? context.l10n.hidePassword : context.l10n.showPassword,
+                      icon: Icon(_shown ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: Zc.textMuted),
+                      onPressed: () => setState(() => _shown = !_shown),
+                    ),
+                  )
+                : null,
             labelStyle: Zt.caption.copyWith(fontSize: 20),
             hintStyle: code
                 ? Zt.display.copyWith(fontSize: 46, letterSpacing: 6, color: Zc.textFaint.withValues(alpha: 0.25))

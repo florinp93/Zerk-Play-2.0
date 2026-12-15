@@ -11,8 +11,19 @@ abstract final class Zc {
   static const textMuted = Color(0xB3FFFFFF);
   static const textFaint = Color(0x73FFFFFF);
 
-  static const accent = Color(0xFF6C63FF);
-  static const accentSoft = Color(0xFF8E87FF);
+  static const defaultAccent = Color(0xFF6C63FF);
+  static const defaultAccentSoft = Color(0xFF8E87FF);
+  static const defaultAccentLabel = Color(0xFFB9B4FF);
+
+  static Color accent = defaultAccent;
+  static Color accentSoft = defaultAccentSoft;
+  static Color accentLabel = defaultAccentLabel;
+
+  static void applyAccent(Color? colour) {
+    accent = colour ?? defaultAccent;
+    accentSoft = colour == null ? defaultAccentSoft : Color.lerp(colour, const Color(0xFFFFFFFF), 0.22)!;
+    accentLabel = colour == null ? defaultAccentLabel : Color.lerp(colour, const Color(0xFFFFFFFF), 0.5)!;
+  }
 
   static const request = Color(0xFFF5B544);
   static const requestDeep = Color(0xFF8A5A10);
@@ -67,7 +78,7 @@ ThemeData buildTheme() {
     fontFamily: 'Inter',
     scaffoldBackgroundColor: Zc.background,
     canvasColor: Zc.background,
-    colorScheme: const ColorScheme.dark(
+    colorScheme: ColorScheme.dark(
       primary: Zc.accent,
       secondary: Zc.request,
       surface: Zc.surface,
@@ -77,6 +88,6 @@ ThemeData buildTheme() {
     hoverColor: Colors.transparent,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    textSelectionTheme: const TextSelectionThemeData(cursorColor: Zc.accent),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: Zc.accent),
   );
 }

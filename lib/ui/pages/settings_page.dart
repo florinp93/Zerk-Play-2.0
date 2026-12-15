@@ -654,7 +654,7 @@ class _SettingsPageState extends State<SettingsPage> {
               value: app.steadyFrames,
               onChanged: (v) => services.updateSettings(app.copyWith(steadyFrames: v)),
             ),
-          if (Host.isWindows)
+          if (Host.isWindows && !Updater.msStore)
             SettingToggleRow(
               title: l10n.vrrOff,
               subtitle: l10n.vrrOffHint,
@@ -1149,7 +1149,7 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: Icons.speed_rounded,
             onSelect: () => _runPerfTest(context),
           ),
-          if (!Updater.playStore)
+          if (!Updater.store)
             SettingActionRow(
               title: l10n.checkForUpdates,
               icon: Icons.system_update_rounded,

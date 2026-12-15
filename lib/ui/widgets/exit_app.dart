@@ -48,7 +48,7 @@ class _ExitDialog extends StatelessWidget {
             debugLabel: 'exit-app',
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.power_settings_new_rounded, size: 48, color: Zc.accent),
+                Icon(Icons.power_settings_new_rounded, size: 48, color: Zc.accent),
                 const SizedBox(width: 24),
                 Expanded(child: Text(l10n.exitAppQuestion, style: Zt.headline.copyWith(fontSize: 40))),
               ]),
