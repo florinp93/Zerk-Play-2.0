@@ -1476,7 +1476,7 @@ class _SkipIntroPill extends StatelessWidget {
                 child: FractionallySizedBox(
                   alignment: Alignment.centerRight,
                   widthFactor: 1 - played,
-                  child: ColoredBox(color: lit ? const Color(0x1A6C63FF) : const Color(0x336C63FF)),
+                  child: ColoredBox(color: Zc.accent.withValues(alpha: lit ? 0.1 : 0.2)),
                 ),
               ),
               Padding(

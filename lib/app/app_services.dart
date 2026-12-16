@@ -358,7 +358,7 @@ final class AppServices extends ChangeNotifier {
       }));
       unawaited(services.playback.flushPendingStops());
     }
-    if (HubLink.due) unawaited(services.refreshHub());
+    if (HubLink.linked) unawaited(services.refreshHub());
     services._eventsKey = [for (final e in services.activeEvents) e.id].join(',');
     services._hubChanged();
     services._hubTimer = Timer.periodic(const Duration(minutes: 30), (_) {
@@ -458,7 +458,7 @@ final class AppServices extends ChangeNotifier {
   }
 
   void checkHub() {
-    if (HubLink.due) unawaited(refreshHub());
+    if (HubLink.olderThan(const Duration(minutes: 5))) unawaited(refreshHub());
   }
 
   bool get liveTvAvailable => _settings.xtreamConfigured || playlist.configured;
@@ -560,7 +560,11 @@ final class AppServices extends ChangeNotifier {
     return config;
   }
 
-  Future<void> refreshHub() async {
+  Future<void>? _refreshing;
+
+  Future<void> refreshHub() => _refreshing ??= _refreshHub().whenComplete(() => _refreshing = null);
+
+  Future<void> _refreshHub() async {
     final linkedServer = HubLink.config?.serverUrl;
     try {
       final config = await HubLink.refresh();

@@ -121,6 +121,7 @@ class _ZerkAppState extends State<ZerkApp> {
   @override
   void initState() {
     super.initState();
+    Zc.accentChanged.addListener(_accentChanged);
     DoubleBack.navigator = _navigator;
     _lifecycle = AppLifecycleListener(
       onStateChange: (s) => debugPrint('[app] lifecycle ${s.name}'),
@@ -158,8 +159,22 @@ class _ZerkAppState extends State<ZerkApp> {
     if (widget.script != null) unawaited(DevScript.run(widget.script!, () => _navigator.currentState));
   }
 
+  void _accentChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      void mark(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(mark);
+      }
+      setState(() {});
+      (context as Element).visitChildren(mark);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   @override
   void dispose() {
+    Zc.accentChanged.removeListener(_accentChanged);
     _lifecycle.dispose();
     super.dispose();
   }

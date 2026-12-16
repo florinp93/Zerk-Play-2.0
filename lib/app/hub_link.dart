@@ -257,10 +257,11 @@ abstract final class HubLink {
     }
   }
 
-  static bool get due {
+  static bool get due => olderThan(_config?.refreshAfter ?? Duration.zero);
+
+  static bool olderThan(Duration age) {
     final at = _linkedAt;
-    final config = _config;
-    return config != null && (at == null || DateTime.now().difference(at) > config.refreshAfter);
+    return _config != null && (at == null || DateTime.now().difference(at) > age);
   }
 
   static Uri _endpoint(String hub) {

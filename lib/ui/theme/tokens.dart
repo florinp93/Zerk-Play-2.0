@@ -19,10 +19,14 @@ abstract final class Zc {
   static Color accentSoft = defaultAccentSoft;
   static Color accentLabel = defaultAccentLabel;
 
+  static final accentChanged = ValueNotifier<int>(0);
+
   static void applyAccent(Color? colour) {
+    if ((colour ?? defaultAccent) == accent) return;
     accent = colour ?? defaultAccent;
     accentSoft = colour == null ? defaultAccentSoft : Color.lerp(colour, const Color(0xFFFFFFFF), 0.22)!;
     accentLabel = colour == null ? defaultAccentLabel : Color.lerp(colour, const Color(0xFFFFFFFF), 0.5)!;
+    accentChanged.value++;
   }
 
   static const request = Color(0xFFF5B544);

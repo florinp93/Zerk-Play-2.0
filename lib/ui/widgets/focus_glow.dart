@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../theme/tokens.dart';
+
 abstract final class GlowCache {
   static const spread = 40.0;
   static const _sigma = 15.0;
@@ -54,14 +56,14 @@ class FocusGlow extends StatelessWidget {
     required this.focused,
     required this.radius,
     required this.child,
-    this.color = const Color(0xFF6C63FF),
+    this.color,
     this.strength = 0.6,
     this.duration = const Duration(milliseconds: 220),
   });
 
   final bool focused;
   final double radius;
-  final Color color;
+  final Color? color;
   final double strength;
   final Duration duration;
   final Widget child;
@@ -73,7 +75,7 @@ class FocusGlow extends StatelessWidget {
         curve: Curves.easeOutCubic,
         child: child,
         builder: (context, t, child) => CustomPaint(
-          painter: GlowPainter(color: color, radius: radius, strength: t * strength),
+          painter: GlowPainter(color: color ?? Zc.accent, radius: radius, strength: t * strength),
           child: child,
         ),
       );

@@ -536,8 +536,7 @@ class RequestPosterCard extends StatelessWidget {
       Availability.pending || Availability.processing when release?.notOut ?? false =>
         (l10n.statusAwaitingRelease, Zc.cinema),
       Availability.none => (l10n.statusRequest, Zc.request),
-      Availability.pending => (l10n.statusRequested, const Color(0xFFB9B4FF)),
-      Availability.processing => (l10n.statusRequested, const Color(0xFFB9B4FF)),
+      Availability.pending || Availability.processing => (l10n.statusRequested, Zc.accentLabel),
       Availability.downloading => (l10n.statusDownloading, const Color(0xFF7FD8FF)),
       Availability.partial => (l10n.statusPartial, Zc.request),
       Availability.available => (l10n.statusAvailable, Zc.success),
