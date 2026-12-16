@@ -31,17 +31,20 @@ final class ResolvedStream {
     required this.method,
     required this.source,
     required this.playSessionId,
+    this.fromRemotePath = false,
   });
 
   final Uri url;
   final PlayMethod method;
   final MediaSourceInfo source;
   final String playSessionId;
+  final bool fromRemotePath;
 
   bool get tracksMatchSource => method != PlayMethod.transcode;
 
   ResolvedStream withSource(MediaSourceInfo source) =>
-      ResolvedStream(url: url, method: method, source: source, playSessionId: playSessionId);
+      ResolvedStream(
+          url: url, method: method, source: source, playSessionId: playSessionId, fromRemotePath: fromRemotePath);
 
   String? get copiedDolbyVision {
     if (method != PlayMethod.transcode || !url.path.toLowerCase().endsWith('.m3u8')) return null;
@@ -253,6 +256,7 @@ final class EmbyPlaybackApi {
     bool streamSubtitles = false,
     bool transcode = false,
     bool audio = false,
+    bool remotePath = true,
   }) {
     final source = info.mediaSources.firstWhere(
       (m) => m.id == mediaSourceId,
@@ -260,7 +264,17 @@ final class EmbyPlaybackApi {
     );
     final s = _janus.session;
     final direct = !transcode || source.transcodingUrl == null;
+    final remote = remotePath ? source.remoteUrl : null;
 
+    if (direct && source.supportsDirectPlay && remote != null) {
+      return ResolvedStream(
+        url: remote,
+        method: PlayMethod.directPlay,
+        source: source,
+        playSessionId: info.playSessionId,
+        fromRemotePath: true,
+      );
+    }
     if (direct && (source.supportsDirectPlay || source.supportsDirectStream && source.directStreamUrl == null)) {
       final live = source.liveStreamId;
       final containers = (source.container ?? (live != null ? 'ts' : 'mkv')).split(',');

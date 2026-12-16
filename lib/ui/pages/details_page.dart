@@ -434,7 +434,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   padding: const EdgeInsets.only(top: 12),
                   child: LandscapeCard(
                     item: e,
-                    title: '${e.indexNumber ?? ''}. ${e.name}',
+                    title: episodeListTitle(l10n, e, marksSpecials: _siblings.any((o) => o.parentIndexNumber != 0)),
                     subtitle: e.id == item.id ? l10n.nowShowing : formatRuntime(l10n, e.runtime),
                     onSelect: () {
                       if (e.id != item.id) Navigator.of(context).pushReplacement(detailsRoute(e));

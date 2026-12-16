@@ -306,7 +306,7 @@
     }
   },
   "audioPassthroughIntro": "Passthrough sends the untouched bitstream to your AV receiver or TV. Only enable formats it can decode; everything else is decoded here (TrueHD and DTS-HD MA included).",
-  "audioOutputIntroAndroid": "Formats the final decoder takes: your TV, or the soundbar or receiver behind it (optical included). Leave all off to follow what the TV reports over HDMI. When some are on, other multichannel audio is converted by the server to Dolby Digital (Plus) 5.1 so surround survives.",
+  "audioOutputIntroAndroid": "Formats the final decoder takes: your TV, or the soundbar or receiver behind it (optical included). Leave all off to follow what the TV reports over HDMI. When some are on, other multichannel audio is converted by the server to Dolby Digital (Plus) 5.1 so surround survives. With TrueHD or DTS-HD on, it's sent as multichannel PCM instead, for HDMI receivers.",
   "exclusiveAudio": "Exclusive audio mode",
   "exclusiveAudioHint": "WASAPI exclusive: bit-perfect output, other apps are muted during playback. Some receivers need it for HD audio.",
   "systemLanguage": "System language",
@@ -672,6 +672,7 @@
       }
     }
   },
+  "specialEpisode": "Special",
   "specials": "Specials",
   "seasons": "Seasons",
   "seasonNumber": "Season {number}",

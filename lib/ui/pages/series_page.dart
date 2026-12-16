@@ -351,7 +351,7 @@ class _SeriesPageState extends State<SeriesPage> {
                     child: LandscapeCard(
                       focusNode: _episodeNode(e.id),
                       item: e,
-                      title: '${e.indexNumber ?? '•'}${e.indexNumberEnd != null ? '-${e.indexNumberEnd}' : ''}. ${e.name}',
+                      title: episodeListTitle(l10n, e, marksSpecials: episodes.any((o) => o.parentIndexNumber != 0)),
                       subtitle: [
                         formatRuntime(l10n, e.runtime),
                         if (e.hasVersions) l10n.versionCount(e.mediaSources.length),

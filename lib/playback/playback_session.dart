@@ -65,6 +65,8 @@ final class _Current {
   bool reportedStart = false;
   bool directPlayFailedOver = false;
   bool audioDecodeTried = false;
+  bool noTracksReported = false;
+  Duration loadFrom = Duration.zero;
   void Function({required bool decodeAudio})? reload;
 
   MediaSourceInfo get source => stream.source;
@@ -154,6 +156,7 @@ final class PlaybackSession {
   List<EmbyItem> _queue = const [];
   bool _nextCancelled = false;
   bool _loading = false;
+  String? _serverPathFor;
   bool _playerFellBack = false;
   bool _finishing = false;
   bool _lastPaused = false;
@@ -267,8 +270,13 @@ final class PlaybackSession {
       };
 
       final streamSubs = _player.streamSubtitles;
+      final remotePath = _serverPathFor != item.id;
       var stream = _api.resolve(item.id, info,
-          mediaSourceId: source.id, streamSubtitles: streamSubs, transcode: transcode, audio: item.isAudio);
+          mediaSourceId: source.id,
+          streamSubtitles: streamSubs,
+          transcode: transcode,
+          audio: item.isAudio,
+          remotePath: remotePath);
       final serverTracks = stream.method != PlayMethod.transcode &&
           !_player.selectsFileTracks &&
           _needsServerTracks(source, audioIndex, subtitleIndex, streamSubtitles: streamSubs);
@@ -285,7 +293,11 @@ final class PlaybackSession {
         );
         source = info.mediaSources.firstWhere((m) => m.id == source.id, orElse: () => info.mediaSources.first);
         stream = _api.resolve(item.id, info,
-            mediaSourceId: source.id, streamSubtitles: streamSubs, transcode: transcode, audio: item.isAudio);
+            mediaSourceId: source.id,
+            streamSubtitles: streamSubs,
+            transcode: transcode,
+            audio: item.isAudio,
+            remotePath: remotePath);
       }
       await _prepareHdr(VersionInfo(source).hdr != null);
       if (_finishing) return;
@@ -301,11 +313,13 @@ final class PlaybackSession {
       debugPrint('[session] ${item.name}: ${stream.method.wire} '
           'video=${v?.codec}/${v?.profile} ${v?.width}x${v?.height} ${v?.bitDepth}bit '
           '${v?.videoRange}/${v?.extendedVideoType} '
-          'audio=$audioIndex sub=$subtitleIndex start=$start url=${stream.url.path}');
+          'audio=$audioIndex sub=$subtitleIndex start=$start url=${stream.url.path}'
+          '${stream.fromRemotePath ? ' (source address on ${stream.url.host})' : ''}');
 
       final audioOrdinal = _initialAudio(source, stream, audioIndex);
       final subtitleOrdinal = _initialSubtitle(source, stream, subtitleIndex);
       void startLoad({required bool decodeAudio}) {
+        _current?.loadFrom = start ?? Duration.zero;
         _player.load(
           stream.url,
           start: start,
@@ -728,7 +742,7 @@ final class PlaybackSession {
     debugPrint('[session] "${cur.item.name}" has not started: ${cur.stream.method.wire}, '
         'buffering ${s.buffering}, position ${s.position}, buffered ${s.buffered}, ${s.tracks.length} tracks');
     final reload = cur.reload;
-    if (cur.stream.method != PlayMethod.transcode && !cur.audioDecodeTried && _player.canDecodeAudio && reload != null) {
+    if (cur.stream.method != PlayMethod.transcode && !cur.stream.fromRemotePath && !cur.audioDecodeTried && _player.canDecodeAudio && reload != null) {
       cur.audioDecodeTried = true;
       debugPrint('[session] retrying with the audio decoded by the app instead of passed through');
       reload(decodeAudio: true);
@@ -743,6 +757,15 @@ final class PlaybackSession {
     final cur = _current;
     if (cur == null) return;
     debugPrint('[session] player could not open stream: $error');
+    if (cur.stream.fromRemotePath) {
+      _serverPathFor = cur.item.id;
+      debugPrint("[session] retrying through the server because the source's own address did not play");
+      unawaited(_play(PlaybackRequest(cur.item,
+          start: _player.state.value.position,
+          audioIndex: cur.audioIndex,
+          subtitleIndex: cur.subtitleIndex ?? -1)));
+      return;
+    }
     if (cur.stream.method != PlayMethod.transcode && !cur.directPlayFailedOver) {
       cur.directPlayFailedOver = true;
       _playerFellBack = true;
@@ -933,8 +956,17 @@ final class PlaybackSession {
     _toast(l10n.subtitleNotPickedUp);
   }
 
+  static const _noTracksAfter = Duration(seconds: 3);
+
   void _onState() {
     final s = _player.state.value;
+    final cur = _current;
+    if (cur != null && _loading && !_finishing && !cur.noTracksReported && !s.buffering && s.tracks.isEmpty &&
+        s.position - cur.loadFrom >= _noTracksAfter) {
+      cur.noTracksReported = true;
+      _onLoadError('the player is running without any audio or video tracks');
+      return;
+    }
     if (_current == null || _loading) return;
     if (s.position > Duration.zero) _lastPosition = s.position;
     final signature = '${s.videoTransfer}|${s.dolbyVision}';

@@ -193,6 +193,7 @@ final class MediaSourceInfo {
     this.defaultAudioStreamIndex,
     this.defaultSubtitleStreamIndex,
     this.isRemote = false,
+    this.needsHttpHeaders = false,
     this.liveStreamId,
   });
 
@@ -214,6 +215,7 @@ final class MediaSourceInfo {
   final int? defaultAudioStreamIndex;
   final int? defaultSubtitleStreamIndex;
   final bool isRemote;
+  final bool needsHttpHeaders;
 
   final String? liveStreamId;
   final List<MediaStream> streams;
@@ -255,8 +257,15 @@ final class MediaSourceInfo {
         defaultAudioStreamIndex: defaultAudioStreamIndex,
         defaultSubtitleStreamIndex: defaultSubtitleStreamIndex,
         isRemote: isRemote,
+        needsHttpHeaders: needsHttpHeaders,
         liveStreamId: liveStreamId,
       );
+
+  Uri? get remoteUrl {
+    if (protocol?.toLowerCase() != 'http' || needsHttpHeaders || liveStreamId != null) return null;
+    final uri = Uri.tryParse(path ?? '');
+    return uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty ? uri : null;
+  }
 
   MediaStream? streamByIndex(int index) {
     for (final s in streams) {
@@ -292,6 +301,7 @@ final class MediaSourceInfo {
       defaultAudioStreamIndex: _int(j['DefaultAudioStreamIndex']),
       defaultSubtitleStreamIndex: _int(j['DefaultSubtitleStreamIndex']),
       isRemote: _bool(j['IsRemote']),
+      needsHttpHeaders: j['RequiredHttpHeaders'] is Map && (j['RequiredHttpHeaders'] as Map).isNotEmpty,
       liveStreamId: _str(j['LiveStreamId']),
       streams: streams,
       chapters: chapters,

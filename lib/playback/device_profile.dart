@@ -89,13 +89,14 @@ Map<String, Object?> buildAndroidDeviceProfile(Map<String, Object?>? caps,
         PassthroughCodec.truehd => 'truehd',
       },
   };
-  final stereoOnly = androidEncodesAc3(caps, output)
+  final receiver = feedsHdmiReceiver(output);
+  final stereoOnly = receiver || androidEncodesAc3(caps, output)
       ? const <String>[]
       : audioCodecs.where((c) => !bitstream.contains(c)).toList();
   final transcodeAudio = output.isEmpty
       ? const ['eac3', 'ac3', 'aac']
       : [if (bitstream.contains('eac3')) 'eac3', if (bitstream.contains('ac3')) 'ac3', 'aac'];
-  final transcodeChannels = output.isEmpty || transcodeAudio.length > 1 ? 6 : 2;
+  final transcodeChannels = output.isEmpty || receiver || transcodeAudio.length > 1 ? 6 : 2;
 
   Map<String, Object?> cond(String property, String condition, Object value) =>
       {'Condition': condition, 'Property': property, 'Value': '$value', 'IsRequired': false};
@@ -157,7 +158,11 @@ Map<String, Object?> buildAndroidDeviceProfile(Map<String, Object?>? caps,
   };
 }
 
+bool feedsHdmiReceiver(Set<PassthroughCodec> output) =>
+    output.contains(PassthroughCodec.truehd) || output.contains(PassthroughCodec.dtshd);
+
 bool androidEncodesAc3(Map<String, Object?>? caps, Set<PassthroughCodec> output) =>
+    !feedsHdmiReceiver(output) &&
     (caps?['passthrough'] as Map?)?['ac3'] == true &&
     (output.contains(PassthroughCodec.ac3) || output.contains(PassthroughCodec.eac3));
 
