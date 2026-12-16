@@ -157,6 +157,32 @@ final class JanusService {
     return _session!;
   }
 
+  Future<void> moveServer(Uri url) async {
+    final current = session;
+    final client = EmbyClient(
+      serverUrl: url,
+      kind: current.kind,
+      clientName: _clientName,
+      deviceName: _deviceName,
+      deviceId: current.deviceId,
+      appVersion: _appVersion,
+      accessToken: current.accessToken,
+    );
+    await client.getJson('/Users/${current.userId}');
+    await _store.setString(_kServerUrl, url.toString());
+    _session = EmbySession(
+      serverUrl: url,
+      kind: current.kind,
+      clientName: _clientName,
+      deviceName: _deviceName,
+      deviceId: current.deviceId,
+      appVersion: _appVersion,
+      userId: current.userId,
+      accessToken: current.accessToken,
+    );
+    _client = client;
+  }
+
   Future<void> logout() async {
     _session = null;
     _client?.setAccessToken(null);

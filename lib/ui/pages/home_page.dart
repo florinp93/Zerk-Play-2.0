@@ -355,7 +355,8 @@ class _HomePageState extends State<HomePage> {
             '${d.id}:${s.settings.collectionsOrder.name}:${Object.hashAll(HubLink.config?.collections.order ?? const [])}',
         HomeRowIds.myMedia => '${d.id}:${[for (final l in s.visibleLibraries) '${l.id}=${l.name}'].join(',')}',
         _ when HomeRowIds.libraryOf(d.id) != null => '${d.id}:${libraries[HomeRowIds.libraryOf(d.id)]?.name}',
-        _ when HomeRowIds.customOf(d.id) != null => '${d.id}:${identityHashCode(HubLink.config)}',
+        _ when HomeRowIds.customOf(d.id) != null || HomeRowIds.eventOf(d.id) != null =>
+            '${d.id}:${identityHashCode(HubLink.config)}',
         _ => d.id,
       };
       rows.addAll(fresh[key] = _rowCache[key] ?? _rowsFor(s, d.id, nextUp: nextUp, libraries: libraries));

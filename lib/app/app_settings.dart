@@ -112,6 +112,7 @@ final class AppSettings {
     this.tmdbApiKey = '',
     this.mdblistApiKey = '',
     this.metadataLanguage = '',
+    this.hubMetadataLanguage,
     this.sounds = true,
     this.hideAnimation = true,
     this.favoriteBadge = true,
@@ -173,6 +174,8 @@ final class AppSettings {
   final String mdblistApiKey;
 
   final String metadataLanguage;
+
+  final String? hubMetadataLanguage;
   final bool sounds;
 
   final bool hideAnimation;
@@ -312,6 +315,7 @@ final class AppSettings {
     String? tmdbApiKey,
     String? mdblistApiKey,
     String? metadataLanguage,
+    String? hubMetadataLanguage,
     bool? sounds,
     bool? hideAnimation,
     bool? favoriteBadge,
@@ -370,6 +374,7 @@ final class AppSettings {
         tmdbApiKey: tmdbApiKey ?? this.tmdbApiKey,
         mdblistApiKey: mdblistApiKey ?? this.mdblistApiKey,
         metadataLanguage: metadataLanguage ?? this.metadataLanguage,
+        hubMetadataLanguage: hubMetadataLanguage ?? this.hubMetadataLanguage,
         sounds: sounds ?? this.sounds,
         hideAnimation: hideAnimation ?? this.hideAnimation,
         favoriteBadge: favoriteBadge ?? this.favoriteBadge,
@@ -439,6 +444,7 @@ final class AppSettings {
         tmdbApiKey: j['tmdbApiKey'] as String? ?? '',
         mdblistApiKey: j['mdblistApiKey'] as String? ?? '',
         metadataLanguage: j['metadataLanguage'] as String? ?? '',
+        hubMetadataLanguage: j['hubMetadataLanguage'] as String?,
         sounds: j['sounds'] as bool? ?? true,
         hideAnimation: j['hideAnimation'] as bool? ?? true,
         favoriteBadge: j['favoriteBadge'] as bool? ?? true,
@@ -540,6 +546,7 @@ final class AppSettings {
         'tmdbApiKey': tmdbApiKey,
         'mdblistApiKey': mdblistApiKey,
         'metadataLanguage': metadataLanguage,
+        if (hubMetadataLanguage != null) 'hubMetadataLanguage': hubMetadataLanguage,
         'sounds': sounds,
         'hideAnimation': hideAnimation,
         'favoriteBadge': favoriteBadge,

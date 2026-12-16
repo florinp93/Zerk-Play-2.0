@@ -48,6 +48,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
 
   _Sort _sort = _Sort.name;
   bool _sortLoaded = false;
+  bool _hadCustom = false;
 
   static bool get _hasCustom => HubLink.config?.collections.hasOrder ?? false;
 
@@ -130,7 +131,10 @@ class _CollectionsPageState extends State<CollectionsPage> {
         final saved = services.settings.libraryPickOf(services.janus.session.userId, _sortKey);
         _sort = _hasCustom ? _Sort.custom : _Sort.values.asNameMap()[saved] ?? _Sort.name;
       }
+      _hadCustom = _hasCustom;
     }
+    if (_hasCustom && !_hadCustom) _sort = _Sort.custom;
+    _hadCustom = _hasCustom;
     if (_sort == _Sort.custom && !_hasCustom) _sort = _Sort.name;
     final l10n = context.l10n;
     final size = services.isSignedIn

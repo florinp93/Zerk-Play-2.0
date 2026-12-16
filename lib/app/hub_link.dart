@@ -178,7 +178,7 @@ final class HubConfig {
 
   Map _map(String key) => json[key] is Map ? json[key] as Map : const {};
 
-  AppSettings applyTo(AppSettings s) {
+  AppSettings applyTo(AppSettings s, {String? previousLanguage}) {
     final seerr = _map('seerr');
     final tv = _map('liveTv');
     final accounts = [
@@ -186,10 +186,12 @@ final class HubConfig {
         if (a is List && a.length == 2) ('${a[0]}', '${a[1]}'),
     ];
     final language = _text('metadataLanguage');
+    final following = s.metadataLanguage == (s.hubMetadataLanguage ?? previousLanguage ?? '');
     return s.copyWith(
       tmdbApiKey: _text('tmdbApiKey'),
       mdblistApiKey: _text('mdblistApiKey'),
-      metadataLanguage: s.metadataLanguage.isEmpty && language.isNotEmpty ? language : null,
+      metadataLanguage: following ? language : null,
+      hubMetadataLanguage: following ? language : null,
       seerrUrl: seerr['enabled'] == true ? '${seerr['url']}' : '',
       seerrApiKey: seerr['enabled'] == true ? 'hub' : '',
       xtreamUrl: '${tv['xtreamUrl'] ?? ''}',

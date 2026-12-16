@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/frame_rate_limit_stub.dart' if (dart.library.ui) '../core/frame_rate_limit.dart';
 import '../core/host.dart';
 import '../core/http/trust_all_certs.dart';
 import '../core/log/app_log.dart';
 import '../core/storage/shared_preferences_store.dart';
+import '../core/emby/emby_api_exception.dart';
 import '../core/emby/models/emby_item.dart';
 import '../core/emby/server_kind.dart';
 import '../data/catalog_api.dart';
@@ -566,11 +568,14 @@ final class AppServices extends ChangeNotifier {
 
   Future<void> _refreshHub() async {
     final linkedServer = HubLink.config?.serverUrl;
+    final previousLanguage = HubLink.config?.json['metadataLanguage'];
     try {
       final config = await HubLink.refresh();
       if (config != null) {
         _hubChanged();
-        await updateSettings(config.applyTo(_settings));
+        await updateSettings(
+            config.applyTo(_settings, previousLanguage: previousLanguage is String ? previousLanguage : null));
+        await _followServerMove(linkedServer, config);
       }
     } on HubLinkException catch (e) {
       if (!e.dropsLink) return;
@@ -590,6 +595,43 @@ final class AppServices extends ChangeNotifier {
       if (janus.isAuthenticated && (linkedServer == null || _sameServer('${janus.session.serverUrl}', linkedServer))) {
         await signOut();
       }
+    }
+  }
+
+  static const _moveFromKey = 'hub.serverMoveFrom';
+
+  Future<void> _followServerMove(String? before, HubConfig config) async {
+    final prefs = await SharedPreferences.getInstance();
+    final pending = prefs.getString(_moveFromKey);
+    if (!janus.isAuthenticated || config.serverUrl.isEmpty) return;
+    final current = '${janus.session.serverUrl}';
+    if (_sameServer(current, config.serverUrl)) {
+      if (pending != null) await prefs.remove(_moveFromKey);
+      return;
+    }
+    final from = pending ?? (before != null && !_sameServer(before, config.serverUrl) ? before : null);
+    if (from == null || !_sameServer(current, from)) return;
+    final target = Uri.tryParse(config.serverUrl);
+    if (target == null) return;
+    await prefs.setString(_moveFromKey, from);
+    try {
+      await janus.moveServer(target);
+      await prefs.remove(_moveFromKey);
+      debugPrint('[hub] server moved to ${target.host}');
+      _forgetLibraries();
+      catalog.collections?.invalidate();
+      markLibraryChanged();
+      notifyListeners();
+      unawaited(_detectEmbyTv());
+      _detectHub();
+    } on EmbyApiException catch (e) {
+      debugPrint('[hub] server move: ${e.statusCode}');
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        await prefs.remove(_moveFromKey);
+        await signOut();
+      }
+    } catch (e) {
+      debugPrint('[hub] server move failed, retrying later: $e');
     }
   }
 
