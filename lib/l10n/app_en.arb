@@ -2068,5 +2068,28 @@
         "type": "int"
       }
     }
-  }
+  },
+  "subtitlesLoadFailed": "Could not load the subtitles.",
+  "webHlsLoadFailed": "Could not load the HLS player: {error}",
+  "@webHlsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "webNoMse": "This browser can't play streamed video (no Media Source Extensions).",
+  "navLive": "Live",
+  "webStreamError": "Stream error ({details}).",
+  "@webStreamError": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "subtitlesLoading": "Loading subtitles… The first time can take a few minutes.",
+  "webNetworkError": "Network error while playing.",
+  "webDecodeError": "The video could not be decoded.",
+  "webUnsupported": "This browser can't play this video."
 }

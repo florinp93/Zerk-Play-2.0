@@ -72,36 +72,36 @@ void main() {
     });
   });
 
-  group('HomeRows', () {
+  group('HomeRowIds', () {
     test('defaults include optional rows only when available', () {
-      final plain = ids(HomeRows.defaults());
-      expect(plain.first, HomeRows.continueWatching);
-      expect(plain, isNot(contains(HomeRows.trending)));
-      expect(plain, isNot(contains(HomeRows.moods)));
-      expect(plain.where((id) => id.startsWith('${HomeRows.tag}.')), isEmpty);
-      final full = ids(HomeRows.defaults(seerr: true, moods: true, tags: true));
-      expect(full, containsAll([HomeRows.trending, HomeRows.popularToRequest, HomeRows.moods, '${HomeRows.tag}.4']));
+      final plain = ids(HomeRowIds.defaults());
+      expect(plain.first, HomeRowIds.continueWatching);
+      expect(plain, isNot(contains(HomeRowIds.trending)));
+      expect(plain, isNot(contains(HomeRowIds.moods)));
+      expect(plain.where((id) => id.startsWith('${HomeRowIds.tag}.')), isEmpty);
+      final full = ids(HomeRowIds.defaults(seerr: true, moods: true, tags: true));
+      expect(full, containsAll([HomeRowIds.trending, HomeRowIds.popularToRequest, HomeRowIds.moods, '${HomeRowIds.tag}.4']));
       expect(full.toSet().length, full.length);
     });
 
     test('per-library latest rows are off by default and follow Latest shows', () {
-      final rows = HomeRows.defaults(libraries: ['x', 'y']);
-      final at = rows.indexWhere((r) => r.id == HomeRows.latestShows);
-      expect(ids(rows.sublist(at + 1, at + 3)), [HomeRows.latestIn('x'), HomeRows.latestIn('y')]);
+      final rows = HomeRowIds.defaults(libraries: ['x', 'y']);
+      final at = rows.indexWhere((r) => r.id == HomeRowIds.latestShows);
+      expect(ids(rows.sublist(at + 1, at + 3)), [HomeRowIds.latestIn('x'), HomeRowIds.latestIn('y')]);
       expect(rows[at + 1].defaultOn, isFalse);
-      expect(HomeRows.libraryOf(HomeRows.latestIn('x')), 'x');
-      expect(HomeRows.libraryOf(HomeRows.latestMovies), isNull);
+      expect(HomeRowIds.libraryOf(HomeRowIds.latestIn('x')), 'x');
+      expect(HomeRowIds.libraryOf(HomeRowIds.latestMovies), isNull);
     });
 
     test('Next up is off by default', () {
-      final rows = HomeRows.defaults();
-      expect(rows.firstWhere((r) => r.id == HomeRows.nextUp).defaultOn, isFalse);
+      final rows = HomeRowIds.defaults();
+      expect(rows.firstWhere((r) => r.id == HomeRowIds.nextUp).defaultOn, isFalse);
     });
 
     test('generated ids carry their kind and index', () {
-      expect(HomeRows.generated('${HomeRows.starring}.2'), (kind: HomeRows.starring, index: 1));
-      expect(HomeRows.generated(HomeRows.latestMovies), isNull);
-      expect(HomeRows.generated('x.0'), isNull);
+      expect(HomeRowIds.generated('${HomeRowIds.starring}.2'), (kind: HomeRowIds.starring, index: 1));
+      expect(HomeRowIds.generated(HomeRowIds.latestMovies), isNull);
+      expect(HomeRowIds.generated('x.0'), isNull);
     });
   });
 }

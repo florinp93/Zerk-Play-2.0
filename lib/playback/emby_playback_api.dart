@@ -183,10 +183,14 @@ final class EmbyPlaybackApi {
 
   final JanusService _janus;
 
-  static Future<Map<String, Object?>> _deviceProfile(int maxBitrate) async => Host.isAndroid
-      ? buildAndroidDeviceProfile(await AndroidDeviceCaps.get(),
-          maxBitrate: maxBitrate, output: (await PlayerSettings.load()).passthrough)
-      : buildDesktopDeviceProfile(maxBitrate: maxBitrate);
+  static Map<String, Object?> Function(int maxBitrate)? profileOverride;
+
+  static Future<Map<String, Object?>> _deviceProfile(int maxBitrate) async => profileOverride != null
+      ? profileOverride!(maxBitrate)
+      : Host.isAndroid
+          ? buildAndroidDeviceProfile(await AndroidDeviceCaps.get(),
+              maxBitrate: maxBitrate, output: (await PlayerSettings.load()).passthrough)
+          : buildDesktopDeviceProfile(maxBitrate: maxBitrate);
 
   bool get _jellyfin => _janus.client.isJellyfin;
 

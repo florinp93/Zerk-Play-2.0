@@ -17,6 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
 object TvHome {
+    const val FIRE_TV = "amazon.hardware.fire_tv"
     private const val SCHEME = "zerkplay"
     private const val HOST = "play"
     private const val TAG = "TvHome"
@@ -26,7 +27,8 @@ object TvHome {
 
     fun install(activity: Activity, messenger: BinaryMessenger) {
         val supported = Build.VERSION.SDK_INT >= 26 &&
-            activity.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+            activity.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) &&
+            !activity.packageManager.hasSystemFeature(FIRE_TV)
         channel = MethodChannel(messenger, "zerk/tvhome").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {

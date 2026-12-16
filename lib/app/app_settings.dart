@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/host.dart';
+import '../core/system_locale.dart';
 import '../data/catalog_api.dart';
 import 'home_rows.dart';
 
@@ -291,7 +291,7 @@ final class AppSettings {
 
   String get resolvedUiLanguage {
     if (uiLanguages.containsKey(uiLanguage)) return uiLanguage;
-    final system = PlatformDispatcher.instance.locale.languageCode;
+    final system = systemLanguageCode();
     return uiLanguages.containsKey(system) ? system : 'en';
   }
 

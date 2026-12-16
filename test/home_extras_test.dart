@@ -13,33 +13,33 @@ List<String> ids(List<HomeRowDef> rows) => [for (final r in rows) r.id];
 void main() {
   group('Home rows', () {
     test('My Media is on and Live TV off by default, Live TV only with server channels', () {
-      final plain = HomeRows.defaults();
-      expect(ids(plain), contains(HomeRows.myMedia));
-      expect(ids(plain), isNot(contains(HomeRows.liveChannels)));
+      final plain = HomeRowIds.defaults();
+      expect(ids(plain), contains(HomeRowIds.myMedia));
+      expect(ids(plain), isNot(contains(HomeRowIds.liveChannels)));
       expect(ids(const HomeRowLayout().visible(plain)).take(4),
-          [HomeRows.continueWatching, HomeRows.latestMovies, HomeRows.latestShows, HomeRows.myMedia]);
-      final tv = HomeRows.defaults(liveTv: true);
-      expect(ids(tv), contains(HomeRows.liveChannels));
-      expect(ids(const HomeRowLayout().visible(tv)), isNot(contains(HomeRows.liveChannels)));
+          [HomeRowIds.continueWatching, HomeRowIds.latestMovies, HomeRowIds.latestShows, HomeRowIds.myMedia]);
+      final tv = HomeRowIds.defaults(liveTv: true);
+      expect(ids(tv), contains(HomeRowIds.liveChannels));
+      expect(ids(const HomeRowLayout().visible(tv)), isNot(contains(HomeRowIds.liveChannels)));
     });
 
     test('the library layout shows continue watching, My Media and one row per library', () {
-      final defaults = HomeRows.defaults(seerr: true, moods: true, tags: true, libraries: ['m', 's']);
+      final defaults = HomeRowIds.defaults(seerr: true, moods: true, tags: true, libraries: ['m', 's']);
       final layout = HomeRowLayout.libraryLayout(defaults);
       expect(ids(layout.visible(defaults)), [
-        HomeRows.continueWatching,
-        HomeRows.myMedia,
-        HomeRows.latestIn('m'),
-        HomeRows.latestIn('s'),
+        HomeRowIds.continueWatching,
+        HomeRowIds.myMedia,
+        HomeRowIds.latestIn('m'),
+        HomeRowIds.latestIn('s'),
       ]);
       final round = HomeRowLayout.fromJson(layout.toJson());
       expect(round, layout);
     });
 
     test('the library layout keeps a separate Next up row when the user had it', () {
-      final defaults = HomeRows.defaults(libraries: ['m']);
-      final layout = HomeRowLayout.libraryLayout(defaults).toggled(HomeRows.nextUp, true);
-      expect(ids(layout.visible(defaults)).take(3), [HomeRows.continueWatching, HomeRows.nextUp, HomeRows.myMedia]);
+      final defaults = HomeRowIds.defaults(libraries: ['m']);
+      final layout = HomeRowLayout.libraryLayout(defaults).toggled(HomeRowIds.nextUp, true);
+      expect(ids(layout.visible(defaults)).take(3), [HomeRowIds.continueWatching, HomeRowIds.nextUp, HomeRowIds.myMedia]);
     });
   });
 

@@ -1,0 +1,20 @@
+name: zerk_tv
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  http: ^1.5.0
+  uuid: ^4.5.1
+  web: ^1.1.1
+  qr: 3.0.2
+  path: ^1.9.1
+  web_socket_channel: ^3.0.3
+  intl: any
+  shared_preferences:
+    path: shims/shared_preferences
+  path_provider:
+    path: shims/path_provider
+  flutter_localizations:
+    path: shims/flutter_localizations
+  flutter:
+    path: shims/flutter

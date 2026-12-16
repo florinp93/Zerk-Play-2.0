@@ -8,6 +8,7 @@ import '../core/effects.dart';
 import '../core/system_keyboard.dart';
 import '../core/text_focus.dart';
 import '../core/ui_sounds.dart';
+import 'reveal_scrolling.dart';
 
 class FocusZone extends StatefulWidget {
   const FocusZone({
@@ -377,8 +378,6 @@ class _RevealBoxState extends State<RevealBox> {
 class RevealController extends ScrollController {
   RevealController({this.mode = RevealMode.minimal, this.anchor = 0, this.margin = 48, super.initialScrollOffset});
 
-  static bool edgeScrolling = false;
-
   final RevealMode mode;
   final double anchor;
   final double margin;
@@ -483,7 +482,7 @@ void revealFocused(BuildContext context, {Duration duration = const Duration(mil
       to = position.minScrollExtent;
       top = false;
     } else if (policy.mode == RevealMode.anchored &&
-        RevealController.edgeScrolling &&
+        RevealScrolling.edges &&
         axisDirectionToAxis(position.axisDirection) == Axis.horizontal) {
       if (position.pixels > leading - policy.anchor) {
         to = leading - policy.anchor;

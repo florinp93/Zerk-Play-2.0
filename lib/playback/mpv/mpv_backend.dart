@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/emby/models/media_source.dart';
 import '../../core/host.dart';
 import '../../core/log/app_log.dart';
 import '../../core/windows/native_window.dart';
@@ -75,6 +76,9 @@ final class MpvBackend implements PlayerBackend {
 
   @override
   bool get streamSubtitles => false;
+
+  @override
+  bool get readsFileSubtitles => false;
 
   @override
   String? get textSubtitleFormat => null;
@@ -222,7 +226,7 @@ final class MpvBackend implements PlayerBackend {
 
   @override
   void load(Uri url,
-      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision,
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, MediaSourceInfo? source,
       bool decodeAudio = false,
       bool live = false}) {
     final opts = <String>[

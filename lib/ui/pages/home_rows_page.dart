@@ -14,19 +14,19 @@ import '../widgets/media_row.dart';
 import '../widgets/setting_rows.dart';
 
 List<HomeRowDef> homeRowDefaults(AppServices s) {
-  final defaults = HomeRows.defaults(
+  final defaults = HomeRowIds.defaults(
     seerr: s.seerr != null,
     moods: s.tmdb != null,
     tags: s.tmdb != null,
     liveTv: s.serverTvAvailable,
     libraries: [for (final l in s.visibleLibraries) if (Libraries.hasLatest(l)) l.id],
   );
-  final at = defaults.indexWhere((d) => d.id == HomeRows.nextUp) + 1;
+  final at = defaults.indexWhere((d) => d.id == HomeRowIds.nextUp) + 1;
   final owner = HubLink.config?.home;
   final all = [
     ...defaults.take(at),
-    for (final e in s.activeEvents) HomeRowDef(HomeRows.event(e.id)),
-    for (final r in owner?.rows ?? const <({String id, EventRow row})>[]) HomeRowDef(HomeRows.custom(r.id)),
+    for (final e in s.activeEvents) HomeRowDef(HomeRowIds.event(e.id)),
+    for (final r in owner?.rows ?? const <({String id, EventRow row})>[]) HomeRowDef(HomeRowIds.custom(r.id)),
     ...defaults.skip(at),
   ];
   if (owner == null || owner.isEmpty) return all;
@@ -41,42 +41,42 @@ HomeRowLayout homeRowLayout(AppServices s) =>
 
 String homeRowLabel(L10n l, String id,
     {Map<String, ServerLibrary> libraries = const {}, List<SeasonEvent> events = const []}) {
-  if (HomeRows.libraryOf(id) case final library?) return l.latestIn(libraries[library]?.name ?? library);
-  if (HomeRows.eventOf(id) case final event?) return events.where((x) => x.id == event).firstOrNull?.name ?? event;
-  if (HomeRows.customOf(id) case final custom?) {
+  if (HomeRowIds.libraryOf(id) case final library?) return l.latestIn(libraries[library]?.name ?? library);
+  if (HomeRowIds.eventOf(id) case final event?) return events.where((x) => x.id == event).firstOrNull?.name ?? event;
+  if (HomeRowIds.customOf(id) case final custom?) {
     return HubLink.config?.home.rows.where((r) => r.id == custom).firstOrNull?.row.title ?? custom;
   }
-  if (HomeRows.generated(id) case (:final kind, :final index)) {
+  if (HomeRowIds.generated(id) case (:final kind, :final index)) {
     final name = switch (kind) {
-      HomeRows.becauseMovie => l.homeRowBecauseMovie,
-      HomeRows.becauseShow => l.homeRowBecauseShow,
-      HomeRows.starring => l.homeRowStarring,
-      HomeRows.directedBy => l.homeRowDirectedBy,
-      HomeRows.tag => l.homeRowTaste,
-      HomeRows.genre => l.homeRowGenre,
+      HomeRowIds.becauseMovie => l.homeRowBecauseMovie,
+      HomeRowIds.becauseShow => l.homeRowBecauseShow,
+      HomeRowIds.starring => l.homeRowStarring,
+      HomeRowIds.directedBy => l.homeRowDirectedBy,
+      HomeRowIds.tag => l.homeRowTaste,
+      HomeRowIds.genre => l.homeRowGenre,
       _ => kind,
     };
-    return kind == HomeRows.directedBy ? name : l.homeRowNumbered(name, index + 1);
+    return kind == HomeRowIds.directedBy ? name : l.homeRowNumbered(name, index + 1);
   }
   return switch (id) {
-    HomeRows.continueWatching => l.continueWatching,
-    HomeRows.nextUp => l.homeRowNextUp,
-    HomeRows.myMedia => l.myMedia,
-    HomeRows.liveChannels => l.homeRowLiveTv,
-    HomeRows.homeCollections => l.homeCollections,
-    HomeRows.myList => l.myList,
-    HomeRows.latestMovies => l.latestMovies,
-    HomeRows.moods => l.moodShelfTitle,
-    HomeRows.latestShows => l.latestShows,
-    HomeRows.trending => l.trendingThisWeek,
-    HomeRows.forYou => l.recommendedForYou,
-    HomeRows.collections => l.collections,
-    HomeRows.topMovies => l.topRatedMovies,
-    HomeRows.favorites => l.yourFavorites,
-    HomeRows.recentlyReleased => l.recentlyReleased,
-    HomeRows.topShows => l.topRatedShows,
-    HomeRows.unseen => l.somethingUnseen,
-    HomeRows.popularToRequest => l.popularToRequest,
+    HomeRowIds.continueWatching => l.continueWatching,
+    HomeRowIds.nextUp => l.homeRowNextUp,
+    HomeRowIds.myMedia => l.myMedia,
+    HomeRowIds.liveChannels => l.homeRowLiveTv,
+    HomeRowIds.homeCollections => l.homeCollections,
+    HomeRowIds.myList => l.myList,
+    HomeRowIds.latestMovies => l.latestMovies,
+    HomeRowIds.moods => l.moodShelfTitle,
+    HomeRowIds.latestShows => l.latestShows,
+    HomeRowIds.trending => l.trendingThisWeek,
+    HomeRowIds.forYou => l.recommendedForYou,
+    HomeRowIds.collections => l.collections,
+    HomeRowIds.topMovies => l.topRatedMovies,
+    HomeRowIds.favorites => l.yourFavorites,
+    HomeRowIds.recentlyReleased => l.recentlyReleased,
+    HomeRowIds.topShows => l.topRatedShows,
+    HomeRowIds.unseen => l.somethingUnseen,
+    HomeRowIds.popularToRequest => l.popularToRequest,
     _ => id,
   };
 }
@@ -151,12 +151,12 @@ class _HomeRowsPageState extends State<HomeRowsPage> {
                     child: SettingToggleRow(
                       title: homeRowLabel(l10n, row.id, libraries: libraries, events: services.activeEvents),
                       subtitle: switch (row.id) {
-                        HomeRows.nextUp => l10n.homeRowNextUpHint,
-                        HomeRows.myMedia => l10n.homeRowMyMediaHint,
-                        HomeRows.liveChannels => l10n.homeRowLiveTvHint,
-                        HomeRows.homeCollections =>
+                        HomeRowIds.nextUp => l10n.homeRowNextUpHint,
+                        HomeRowIds.myMedia => l10n.homeRowMyMediaHint,
+                        HomeRowIds.liveChannels => l10n.homeRowLiveTvHint,
+                        HomeRowIds.homeCollections =>
                           l10n.homeCollectionsCount(services.settings.homeCollectionsOf(_userId).length),
-                        _ when HomeRows.generated(row.id) != null => l10n.homeRowGeneratedHint,
+                        _ when HomeRowIds.generated(row.id) != null => l10n.homeRowGeneratedHint,
                         _ => null,
                       },
                       value: layout.enabled(row),

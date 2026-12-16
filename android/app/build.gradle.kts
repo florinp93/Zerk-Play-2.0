@@ -11,6 +11,8 @@ val dartDefines = (project.findProperty("dart-defines") as String?)
     ?.map { String(Base64.getDecoder().decode(it)) }
     .orEmpty()
 val playStore = "PLAY_STORE=true" in dartDefines
+val fireTv = "FIRE_TV=true" in dartDefines
+val store = playStore || fireTv
 
 val uploadKey = listOfNotNull(System.getenv("ZERK_PLAY_UPLOAD_KEY")?.let(::file), rootProject.file("key.properties"))
     .firstOrNull { it.isFile }
@@ -27,7 +29,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = if (playStore) "com.zerkplay" else "cloud.zerk.play"
+        applicationId = if (store) "com.zerkplay" else "cloud.zerk.play"
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -47,12 +49,12 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("upload")?.takeIf { playStore } ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload")?.takeIf { store } ?: signingConfigs.getByName("debug")
             proguardFiles("proguard-rules.pro")
         }
     }
 
-    if (playStore) {
+    if (store) {
         sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
     }
 

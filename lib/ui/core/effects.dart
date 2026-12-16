@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 
 import '../../app/app_settings.dart';
 import '../../core/host.dart';
+import 'device_memory.dart';
+import 'image_cache_stub.dart' if (dart.library.ui) 'image_cache_flutter.dart';
 
 abstract final class Effects {
   static bool reduced = false;
@@ -35,7 +34,7 @@ abstract final class Effects {
       ReduceEffects.off => false,
       ReduceEffects.auto => Host.isAndroid && lowMemory,
     };
-    PaintingBinding.instance.imageCache.maximumSizeBytes = next ? _reducedCacheBytes : _defaultCacheBytes;
+    setImageCacheBytes(next ? _reducedCacheBytes : _defaultCacheBytes);
     if (next != reduced || !_logged) {
       _logged = true;
       debugPrint('[effects] ${next ? 'reduced' : 'full'} (${mode.name}, ram ${ramMb ?? '?'} MB)');
@@ -45,14 +44,5 @@ abstract final class Effects {
 
   static bool _logged = false;
 
-  static int? _readRam() {
-    if (!Host.isAndroid && !Host.isLinux) return null;
-    try {
-      final info = File('/proc/meminfo').readAsStringSync();
-      final kb = int.tryParse(RegExp(r'MemTotal:\s+(\d+)').firstMatch(info)?.group(1) ?? '');
-      return kb == null ? null : kb ~/ 1024;
-    } catch (_) {
-      return null;
-    }
-  }
+  static int? _readRam() => Host.isAndroid || Host.isLinux ? deviceMemoryMb() : null;
 }

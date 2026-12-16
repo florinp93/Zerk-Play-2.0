@@ -14,7 +14,7 @@ final class HomeRowDef {
   String toString() => id;
 }
 
-abstract final class HomeRows {
+abstract final class HomeRowIds {
   static const continueWatching = 'continueWatching';
   static const nextUp = 'nextUp';
   static const myMedia = 'myMedia';
@@ -92,7 +92,7 @@ abstract final class HomeRows {
         const HomeRowDef(homeCollections),
         const HomeRowDef(myList),
         const HomeRowDef('$becauseMovie.1'),
-        if (moods) const HomeRowDef(HomeRows.moods),
+        if (moods) const HomeRowDef(HomeRowIds.moods),
         if (seerr) const HomeRowDef(trending),
         const HomeRowDef(forYou),
         const HomeRowDef('$starring.1'),
@@ -176,16 +176,16 @@ final class HomeRowLayout {
   }
 
   static HomeRowLayout libraryLayout(List<HomeRowDef> defaults) {
-    final latest = [for (final d in defaults) if (HomeRows.libraryOf(d.id) != null) d.id];
-    final shown = [HomeRows.continueWatching, HomeRows.nextUp, HomeRows.myMedia, ...latest];
+    final latest = [for (final d in defaults) if (HomeRowIds.libraryOf(d.id) != null) d.id];
+    final shown = [HomeRowIds.continueWatching, HomeRowIds.nextUp, HomeRowIds.myMedia, ...latest];
     final present = {for (final d in defaults) d.id};
     return HomeRowLayout(
       order: [for (final id in shown) if (present.contains(id)) id],
       toggles: {
         for (final d in defaults)
-          d.id: d.id == HomeRows.continueWatching || d.id == HomeRows.myMedia || latest.contains(d.id)
+          d.id: d.id == HomeRowIds.continueWatching || d.id == HomeRowIds.myMedia || latest.contains(d.id)
               ? true
-              : d.id == HomeRows.nextUp || d.id == HomeRows.liveChannels
+              : d.id == HomeRowIds.nextUp || d.id == HomeRowIds.liveChannels
                   ? d.defaultOn
                   : false,
       },

@@ -43,11 +43,13 @@ class MainActivity : FlutterActivity() {
         val flutterView = (0 until content.childCount).map(content::getChildAt).filterIsInstance<FlutterView>().firstOrNull()
         val engine = flutterEngine
         val tv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            packageManager.hasSystemFeature(TvHome.FIRE_TV) ||
             (getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
         if (flutterView != null && engine != null) ImeProxy.install(flutterView, engine.dartExecutor.binaryMessenger, tv)
         if (engine != null) Updater.install(this, engine.dartExecutor.binaryMessenger)
         if (engine != null) TvHome.install(this, engine.dartExecutor.binaryMessenger)
         if (engine != null) KeepAwake.install(this, engine.dartExecutor.binaryMessenger)
+        if (engine != null) TlsTrust.install(engine.dartExecutor.binaryMessenger)
         if (engine != null) UiSounds.install(this, engine.dartExecutor.binaryMessenger) { player?.playing == true }
         val fromHistory = intent?.flags?.and(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         if (savedInstanceState == null && !fromHistory) TvHome.onIntent(intent, running = false)

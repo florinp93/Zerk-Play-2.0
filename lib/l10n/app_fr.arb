@@ -1093,5 +1093,14 @@
   "notificationAvailable": "Disponible",
   "notificationEpisode": "Nouvel épisode",
   "notificationAnnouncement": "Du propriétaire",
-  "notificationsUnread": "{count} nouvelles"
+  "notificationsUnread": "{count} nouvelles",
+  "subtitlesLoadFailed": "Impossible de charger les sous-titres.",
+  "webHlsLoadFailed": "Impossible de charger le lecteur HLS : {error}",
+  "webNoMse": "Ce navigateur ne peut pas lire de vidéo en streaming (pas de Media Source Extensions).",
+  "navLive": "Direct",
+  "webStreamError": "Erreur de flux ({details}).",
+  "subtitlesLoading": "Chargement des sous-titres… La première fois peut prendre quelques minutes.",
+  "webNetworkError": "Erreur réseau pendant la lecture.",
+  "webDecodeError": "La vidéo n'a pas pu être décodée.",
+  "webUnsupported": "Ce navigateur ne peut pas lire cette vidéo."
 }

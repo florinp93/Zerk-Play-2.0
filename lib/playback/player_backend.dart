@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/emby/models/media_source.dart';
 import '../core/windows/native_window.dart' show DisplayHdrStatus;
 
 final class PlayerTrack {
@@ -91,6 +92,8 @@ abstract interface class PlayerBackend {
 
   bool get streamSubtitles;
 
+  bool get readsFileSubtitles;
+
   String? get textSubtitleFormat;
 
   Future<void> open();
@@ -98,7 +101,7 @@ abstract interface class PlayerBackend {
   bool get canDecodeAudio;
 
   void load(Uri url,
-      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision,
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, MediaSourceInfo? source,
       bool decodeAudio = false,
       bool live = false});
 

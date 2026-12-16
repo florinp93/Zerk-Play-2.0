@@ -1093,5 +1093,14 @@
   "notificationAvailable": "Już dostępne",
   "notificationEpisode": "Nowy odcinek",
   "notificationAnnouncement": "Od właściciela",
-  "notificationsUnread": "Nowe: {count}"
+  "notificationsUnread": "Nowe: {count}",
+  "subtitlesLoadFailed": "Nie można wczytać napisów.",
+  "webHlsLoadFailed": "Nie można wczytać odtwarzacza HLS: {error}",
+  "webNoMse": "Ta przeglądarka nie może odtwarzać strumieni wideo (brak Media Source Extensions).",
+  "navLive": "Na żywo",
+  "webStreamError": "Błąd strumienia ({details}).",
+  "subtitlesLoading": "Wczytywanie napisów… Za pierwszym razem może to potrwać kilka minut.",
+  "webNetworkError": "Błąd sieci podczas odtwarzania.",
+  "webDecodeError": "Nie można zdekodować filmu.",
+  "webUnsupported": "Ta przeglądarka nie może odtworzyć tego filmu."
 }

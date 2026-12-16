@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 
@@ -9,6 +8,8 @@ import '../core/emby/emby_api_exception.dart';
 import '../core/emby/models/emby_item.dart';
 import '../core/windows/native_window.dart';
 import '../core/emby/models/media_source.dart';
+import '../core/host.dart';
+import '../core/screen_width.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/core/clock_format.dart';
 import 'auto_crop.dart';
@@ -311,6 +312,7 @@ final class PlaybackSession {
           audioOrdinal: audioOrdinal,
           subtitleOrdinal: subtitleOrdinal,
           dolbyVision: stream.copiedDolbyVision,
+          source: source,
           decodeAudio: decodeAudio,
           live: item.isChannel || source.liveStreamId != null,
         );
@@ -533,6 +535,7 @@ final class PlaybackSession {
     final sub = source.streamByIndex(index);
     if (sub == null || !(sub.isExternal || sub.isTextSubtitleStream)) return;
     if (_player.streamSubtitles && !sub.isExternal) return;
+    if (_player.readsFileSubtitles && !sub.isExternal && stream.tracksMatchSource) return;
     if (sub.deliveryMethod == SubtitleDeliveryMethod.encode && !stream.tracksMatchSource) return;
     _api.warmUpSubtitle(_api.subtitleUrl(item.id, source, sub, format: _subtitleFormat(sub)));
   }
@@ -773,7 +776,7 @@ final class PlaybackSession {
       'error': error.length > 400 ? error.substring(0, 400) : error,
       'method': ?stream?.method.wire,
       'reasons': reasons,
-      'player': Platform.operatingSystem,
+      'player': Host.os,
       'media': {
         'container': ?source?.container,
         'video': ?video?.codec,
@@ -1044,7 +1047,7 @@ final class PlaybackSession {
     for (final other in _trickplay.entries) {
       if (other.key != key) unawaited(other.value.then((trickplay) => trickplay?.stopPreload()));
     }
-    final screen = ui.PlatformDispatcher.instance.implicitView?.physicalSize.width ?? 1920;
+    final screen = screenPixelWidth();
     final width = (screen * _settings.trickplaySize / 100).round();
     final trickplay = await (_trickplay[key] ??= _api.trickplay(cur.item.id, cur.source.id, width: width).catchError((Object e) {
       debugPrint('[session] trickplay: $e');

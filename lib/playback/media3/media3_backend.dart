@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/emby/models/media_source.dart';
 import '../../core/windows/native_window.dart' show DisplayHdrStatus;
 import '../../ui/core/tv_scale.dart';
 import '../../ui/player/player_osd.dart';
@@ -55,6 +56,9 @@ final class Media3Backend implements PlayerBackend {
   bool get streamSubtitles => true;
 
   @override
+  bool get readsFileSubtitles => false;
+
+  @override
   String? get textSubtitleFormat => null;
 
   @override
@@ -94,7 +98,7 @@ final class Media3Backend implements PlayerBackend {
 
   @override
   void load(Uri url,
-      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision,
+      {Duration? start, int? audioOrdinal, int? subtitleOrdinal, String? dolbyVision, MediaSourceInfo? source,
       bool decodeAudio = false,
       bool live = false}) {
     _state.value = const PlayerState();

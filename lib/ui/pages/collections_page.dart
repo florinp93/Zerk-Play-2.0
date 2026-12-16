@@ -128,7 +128,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
       _sortLoaded = true;
       if (services.isSignedIn) {
         final saved = services.settings.libraryPickOf(services.janus.session.userId, _sortKey);
-        _sort = _Sort.values.asNameMap()[saved] ?? (_hasCustom ? _Sort.custom : _Sort.name);
+        _sort = _hasCustom ? _Sort.custom : _Sort.values.asNameMap()[saved] ?? _Sort.name;
       }
     }
     if (_sort == _Sort.custom && !_hasCustom) _sort = _Sort.name;

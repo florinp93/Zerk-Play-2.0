@@ -1093,5 +1093,14 @@
   "notificationAvailable": "Jetzt verfügbar",
   "notificationEpisode": "Neue Folge",
   "notificationAnnouncement": "Vom Betreiber",
-  "notificationsUnread": "{count} neu"
+  "notificationsUnread": "{count} neu",
+  "subtitlesLoadFailed": "Die Untertitel konnten nicht geladen werden.",
+  "webHlsLoadFailed": "Der HLS-Player konnte nicht geladen werden: {error}",
+  "webNoMse": "Dieser Browser kann kein gestreamtes Video abspielen (keine Media Source Extensions).",
+  "navLive": "Live",
+  "webStreamError": "Streamfehler ({details}).",
+  "subtitlesLoading": "Untertitel werden geladen… Beim ersten Mal kann das einige Minuten dauern.",
+  "webNetworkError": "Netzwerkfehler bei der Wiedergabe.",
+  "webDecodeError": "Das Video konnte nicht dekodiert werden.",
+  "webUnsupported": "Dieser Browser kann dieses Video nicht abspielen."
 }

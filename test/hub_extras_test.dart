@@ -74,7 +74,7 @@ void main() {
     expect(c.branding.accent, 0xffff0066);
     expect(c.home.rows.single.id, 'abc123');
     expect(c.home.hidden, {'trending'});
-    expect(HomeRows.customOf(c.home.order.first), 'abc123');
+    expect(HomeRowIds.customOf(c.home.order.first), 'abc123');
     expect(c.collections.films['tmdb:1'], ['tmdb:9', 'tmdb:8']);
     expect(c.status.up, isFalse);
     expect(c.status.message, 'Back soon');

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +8,7 @@ import '../app/hub_link.dart';
 import '../core/emby/models/emby_item.dart';
 import '../services/janus/janus_service.dart';
 import 'seerr_api.dart';
+import 'square_png.dart';
 
 final class ListEntry {
   const ListEntry({
@@ -264,20 +264,4 @@ final class ProfileService extends ChangeNotifier {
       debugPrint('[profile] media server picture not changed: $e');
     }
   }
-}
-
-Future<Uint8List> squarePng(Uint8List bytes, int size) async {
-  final codec = await ui.instantiateImageCodec(bytes);
-  final image = (await codec.getNextFrame()).image;
-  final side = image.width < image.height ? image.width : image.height;
-  final src = ui.Rect.fromLTWH((image.width - side) / 2, (image.height - side) / 2, side.toDouble(), side.toDouble());
-  final out = side < size ? side : size;
-  final recorder = ui.PictureRecorder();
-  ui.Canvas(recorder).drawImageRect(image, src, ui.Rect.fromLTWH(0, 0, out.toDouble(), out.toDouble()),
-      ui.Paint()..filterQuality = ui.FilterQuality.high);
-  final scaled = await recorder.endRecording().toImage(out, out);
-  final data = await scaled.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  scaled.dispose();
-  return data!.buffer.asUint8List();
 }

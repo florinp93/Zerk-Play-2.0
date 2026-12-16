@@ -394,6 +394,14 @@ final class CatalogApi {
   Future<List<EmbyItem>> boxSets() async =>
       (await query(types: ['BoxSet'], sortBy: 'SortName', limit: 500, localize: false)).items;
 
+  Future<(List<EmbyItem>, List<EmbyItem>)> personTitles(String personId) async {
+    final results = await Future.wait([
+      query(personIds: personId, types: ['Movie'], sortBy: 'PremiereDate,SortName', descending: true, limit: 100),
+      query(personIds: personId, types: ['Series'], sortBy: 'PremiereDate,SortName', descending: true, limit: 100),
+    ]);
+    return (results[0].items, results[1].items);
+  }
+
   Future<List<EmbyItem>> collectionItems(EmbyItem collection) async {
     if (collection.id.isNotEmpty) {
       final page = await query(

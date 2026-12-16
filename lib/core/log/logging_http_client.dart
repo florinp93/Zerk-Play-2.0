@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import '../http/trust_all_certs.dart';
 import 'app_log.dart';
 
 final class LoggingHttpClient extends http.BaseClient {
@@ -28,7 +29,7 @@ final class LoggingHttpClient extends http.BaseClient {
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final watch = Stopwatch()..start();
     try {
-      final response = await _inner.send(request);
+      final response = await _sendRepairing(request);
       final ms = watch.elapsedMilliseconds;
       final failed = response.statusCode >= 400;
       if (!quiet || failed || watch.elapsed > _slow) {
@@ -39,6 +40,22 @@ final class LoggingHttpClient extends http.BaseClient {
     } catch (e) {
       AppLog.write('[$tag] ${request.method} ${describe(request.url)} FAILED after ${watch.elapsedMilliseconds} ms: $e');
       rethrow;
+    }
+  }
+
+  Future<http.StreamedResponse> _sendRepairing(http.BaseRequest request) async {
+    try {
+      return await _inner.send(request);
+    } catch (e) {
+      if (request is! http.Request || !await repairCertificateChain(e)) rethrow;
+      AppLog.write('[$tag] retrying ${describe(request.url)} with the completed certificate chain');
+      final retry = http.Request(request.method, request.url)
+        ..headers.addAll(request.headers)
+        ..followRedirects = request.followRedirects
+        ..maxRedirects = request.maxRedirects
+        ..persistentConnection = request.persistentConnection
+        ..bodyBytes = request.bodyBytes;
+      return _inner.send(retry);
     }
   }
 

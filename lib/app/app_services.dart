@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import '../core/frame_rate_limit.dart';
+import '../core/frame_rate_limit_stub.dart' if (dart.library.ui) '../core/frame_rate_limit.dart';
 import '../core/host.dart';
 import '../core/http/trust_all_certs.dart';
 import '../core/log/app_log.dart';
@@ -12,8 +12,7 @@ import '../core/emby/server_kind.dart';
 import '../data/catalog_api.dart';
 import '../data/collection_index.dart';
 import '../data/metadata_localizer.dart';
-import '../core/windows/steady_frames.dart';
-import '../core/windows/vrr_preference.dart';
+import '../core/windows/display_tweaks.dart';
 import '../data/recommendations.dart';
 import '../data/season_events.dart';
 import '../data/seerr_api.dart';
@@ -29,17 +28,14 @@ import '../playback/emby_playback_api.dart';
 import '../playback/interface_refresh.dart';
 import '../playback/player_settings.dart';
 import '../playback/sync/watch_together.dart';
-import '../playback/trailer/trailer_player.dart';
 import '../services/janus/janus_service.dart';
 import '../services/updater/updater.dart';
 import '../ui/core/clock_format.dart';
 import '../ui/core/card_marks.dart';
 import '../ui/core/cover_text.dart';
 import '../ui/core/effects.dart';
-import '../ui/core/playback_launcher.dart';
 import '../ui/core/ui_sounds.dart';
-import '../ui/focus/focus_zone.dart';
-import '../ui/theme/tokens.dart';
+import '../ui/focus/reveal_scrolling.dart';
 import 'app_settings.dart';
 import 'hub_link.dart';
 import 'notifications.dart';
@@ -108,7 +104,11 @@ final class AppServices extends ChangeNotifier {
 
   bool get featuresLocked => promoAllows(PromoSrc.lockedTogether);
 
-  bool get promoBusy => playbackActive || TrailerPlayer.playing || together.room != null;
+  static bool Function() mediaBusy = () => false;
+
+  static void Function(int? accent) onAccent = (_) {};
+
+  bool get promoBusy => mediaBusy() || together.room != null;
 
   Future<void> _detectRole() async {
     if (Updater.store || !janus.isAuthenticated) return _setAdmin(null);
@@ -313,6 +313,7 @@ final class AppServices extends ChangeNotifier {
     final hadSettings = await AppSettings.exist();
     var settings = await AppSettings.load();
     await HubLink.load();
+    await loadRepairedCertificates();
     setAcceptInvalidCertificates(settings.acceptInvalidCertificates);
     UiSounds.enabled = settings.sounds;
     ClockFormat.style = settings.clockStyle;
@@ -321,7 +322,7 @@ final class AppServices extends ChangeNotifier {
     CardMarks.favorites = settings.favoriteBadge;
     CardMarks.collectionFrame = settings.collectionFrame;
     CardMarks.rounded = settings.roundedCorners;
-    RevealController.edgeScrolling = settings.rowScrolling == RowScrolling.edges;
+    RevealScrolling.edges = settings.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = settings.frameRateLimit;
     InterfaceRefresh.setTarget(settings.interfaceRefreshRate);
     SteadyFrames.setEnabled(settings.steadyFrames);
@@ -330,7 +331,7 @@ final class AppServices extends ChangeNotifier {
 
     final janus = JanusService(
       store: store,
-      deviceName: Host.isAndroid ? 'Android TV' : Host.isLinux ? 'Linux' : 'Windows',
+      deviceName: Host.deviceName,
       appVersion: AppLog.appVersion.split('+').first,
     );
     await janus.init();
@@ -408,8 +409,7 @@ final class AppServices extends ChangeNotifier {
   }
 
   void applyHubLook() {
-    final accent = _accent;
-    Zc.applyAccent(accent == null ? null : Color(accent));
+    onAccent(_accent);
   }
 
   void _hubChanged() {
@@ -520,7 +520,7 @@ final class AppServices extends ChangeNotifier {
     CardMarks.favorites = next.favoriteBadge;
     CardMarks.collectionFrame = next.collectionFrame;
     CardMarks.rounded = next.roundedCorners;
-    RevealController.edgeScrolling = next.rowScrolling == RowScrolling.edges;
+    RevealScrolling.edges = next.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = next.frameRateLimit;
     InterfaceRefresh.setTarget(next.interfaceRefreshRate);
     SteadyFrames.setEnabled(next.steadyFrames);

@@ -9,3 +9,4 @@ analyzer:
     - web/**
     - macos/**
     - linux/**
+    - tv/**

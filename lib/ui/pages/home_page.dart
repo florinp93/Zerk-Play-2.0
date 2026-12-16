@@ -165,11 +165,18 @@ class _HomePageState extends State<HomePage> {
   static List<(String, String)> _collections(AppServices s) =>
       s.isSignedIn ? s.settings.homeCollectionsOf(s.janus.session.userId) : const [];
 
-  static Future<List<EmbyItem>> _collectionsRow(CatalogApi c, CollectionsOrder order) => switch (order) {
-        CollectionsOrder.recent => c.allCollections(recent: true, limit: 20),
-        CollectionsOrder.alphabetical => c.allCollections(limit: 40),
-        CollectionsOrder.random => c.allCollections(random: true, limit: 20),
-      };
+  static Future<List<EmbyItem>> _collectionsRow(CatalogApi c, CollectionsOrder order) async {
+    final owner = HubLink.config?.collections;
+    if (owner != null && owner.hasOrder) {
+      final all = (await c.allCollections())..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return owner.sorted(all, (i) => OwnerCollections.key(tmdbId: i.tmdbId, id: i.id), owner.order).take(40).toList();
+    }
+    return switch (order) {
+      CollectionsOrder.recent => c.allCollections(recent: true, limit: 20),
+      CollectionsOrder.alphabetical => c.allCollections(limit: 40),
+      CollectionsOrder.random => c.allCollections(random: true, limit: 20),
+    };
+  }
 
   static String _collectionsKey(AppServices s) => [for (final (id, _) in _collections(s)) id].join(',');
 
@@ -336,18 +343,19 @@ class _HomePageState extends State<HomePage> {
   List<_Row> _buildRows(AppServices s) {
     final defaults = homeRowDefaults(s);
     final layout = homeRowLayout(s);
-    final nextUp = defaults.any((d) => d.id == HomeRows.nextUp && layout.enabled(d));
+    final nextUp = defaults.any((d) => d.id == HomeRowIds.nextUp && layout.enabled(d));
     final libraries = {for (final l in s.knownLibraries) l.id: l};
     final fresh = <String, List<_Row>>{};
     final rows = <_Row>[];
     for (final d in layout.visible(defaults)) {
       final key = switch (d.id) {
-        HomeRows.continueWatching => '${d.id}:$nextUp',
-        HomeRows.homeCollections => '${d.id}:${_collectionsKey(s)}',
-        HomeRows.collections => '${d.id}:${s.settings.collectionsOrder.name}',
-        HomeRows.myMedia => '${d.id}:${[for (final l in s.visibleLibraries) '${l.id}=${l.name}'].join(',')}',
-        _ when HomeRows.libraryOf(d.id) != null => '${d.id}:${libraries[HomeRows.libraryOf(d.id)]?.name}',
-        _ when HomeRows.customOf(d.id) != null => '${d.id}:${identityHashCode(HubLink.config)}',
+        HomeRowIds.continueWatching => '${d.id}:$nextUp',
+        HomeRowIds.homeCollections => '${d.id}:${_collectionsKey(s)}',
+        HomeRowIds.collections =>
+            '${d.id}:${s.settings.collectionsOrder.name}:${Object.hashAll(HubLink.config?.collections.order ?? const [])}',
+        HomeRowIds.myMedia => '${d.id}:${[for (final l in s.visibleLibraries) '${l.id}=${l.name}'].join(',')}',
+        _ when HomeRowIds.libraryOf(d.id) != null => '${d.id}:${libraries[HomeRowIds.libraryOf(d.id)]?.name}',
+        _ when HomeRowIds.customOf(d.id) != null => '${d.id}:${identityHashCode(HubLink.config)}',
         _ => d.id,
       };
       rows.addAll(fresh[key] = _rowCache[key] ?? _rowsFor(s, d.id, nextUp: nextUp, libraries: libraries));
@@ -359,11 +367,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   static const _generatedStyles = {
-    '${HomeRows.becauseMovie}.2': CardStyle.landscape,
-    '${HomeRows.becauseShow}.1': CardStyle.landscape,
-    '${HomeRows.starring}.2': CardStyle.landscape,
-    '${HomeRows.tag}.2': CardStyle.landscape,
-    '${HomeRows.genre}.2': CardStyle.landscape,
+    '${HomeRowIds.becauseMovie}.2': CardStyle.landscape,
+    '${HomeRowIds.becauseShow}.1': CardStyle.landscape,
+    '${HomeRowIds.starring}.2': CardStyle.landscape,
+    '${HomeRowIds.tag}.2': CardStyle.landscape,
+    '${HomeRowIds.genre}.2': CardStyle.landscape,
   };
 
   List<_Row> _rowsFor(AppServices s, String id, {required bool nextUp, required Map<String, ServerLibrary> libraries}) {
@@ -372,7 +380,7 @@ class _HomePageState extends State<HomePage> {
     final r = s.recommender;
     Future<MixedItems> items(Future<ItemPage> page) async => (await page).items;
 
-    if (HomeRows.eventOf(id) case final event?) {
+    if (HomeRowIds.eventOf(id) case final event?) {
       final e = s.activeEvents.where((x) => x.id == event).firstOrNull;
       if (e == null) return const [];
       return [
@@ -383,13 +391,13 @@ class _HomePageState extends State<HomePage> {
       ];
     }
 
-    if (HomeRows.customOf(id) case final custom?) {
+    if (HomeRowIds.customOf(id) case final custom?) {
       final row = HubLink.config?.home.rows.where((r) => r.id == custom).firstOrNull?.row;
       if (row == null) return const [];
       return [_Row((l) => row.title, () => s.eventLoader.row(row), recommends: false)];
     }
 
-    if (HomeRows.libraryOf(id) case final libraryId?) {
+    if (HomeRowIds.libraryOf(id) case final libraryId?) {
       final library = libraries[libraryId];
       if (library == null) return const [];
       return [
@@ -397,84 +405,84 @@ class _HomePageState extends State<HomePage> {
             style: Libraries.isMovies(library) ? CardStyle.poster : CardStyle.landscape, recommends: false),
       ];
     }
-    if (HomeRows.generated(id) case (:final kind, :final index)) {
+    if (HomeRowIds.generated(id) case (:final kind, :final index)) {
       final style = _generatedStyles[id] ?? CardStyle.poster;
       final row = switch (kind) {
-        HomeRows.becauseMovie => _because(s, (t) => t.recentMovies, index, style: style),
-        HomeRows.becauseShow => _because(s, (t) => t.recentSeries, index, style: style),
-        HomeRows.starring => _starring(s, index, style: style),
-        HomeRows.directedBy => _directedBy(s, index, style: style),
-        HomeRows.tag => _likeTag(s, index, style: style),
-        HomeRows.genre => _moreGenre(s, index, style: style),
+        HomeRowIds.becauseMovie => _because(s, (t) => t.recentMovies, index, style: style),
+        HomeRowIds.becauseShow => _because(s, (t) => t.recentSeries, index, style: style),
+        HomeRowIds.starring => _starring(s, index, style: style),
+        HomeRowIds.directedBy => _directedBy(s, index, style: style),
+        HomeRowIds.tag => _likeTag(s, index, style: style),
+        HomeRowIds.genre => _moreGenre(s, index, style: style),
         _ => null,
       };
       return [?row];
     }
     return switch (id) {
-      HomeRows.continueWatching => [
+      HomeRowIds.continueWatching => [
           _Row((l) => l.continueWatching, () => nextUp ? c.resume() : c.continueWatching(),
               kind: _Kind.continueWatching, recommends: false),
         ],
-      HomeRows.nextUp => [
+      HomeRowIds.nextUp => [
           _Row((l) => l.homeRowNextUp, () => c.nextUp(), kind: _Kind.continueWatching, recommends: false),
         ],
-      HomeRows.homeCollections => [
+      HomeRowIds.homeCollections => [
           for (final (id, name) in _collections(s))
             _Row((l) => name,
                 () => items(c.query(parentId: id, recursive: false, sortBy: 'PremiereDate,ProductionYear,SortName', limit: 100)),
                 recommends: false),
         ],
-      HomeRows.myMedia => [
+      HomeRowIds.myMedia => [
           _Row((l) => l.myMedia, () async {
             await s.libraries();
             return [for (final l in s.visibleLibraries) l];
           }, kind: _Kind.libraries, style: CardStyle.landscape, recommends: false),
         ],
-      HomeRows.liveChannels => [
+      HomeRowIds.liveChannels => [
           if (s.serverTvAvailable)
             _Row((l) => l.homeRowLiveTv, () async => (await s.embyLiveTv.channels(limit: 30, favoritesFirst: true)).channels,
                 kind: _Kind.channels, style: CardStyle.landscape, recommends: false),
         ],
-      HomeRows.myList => [_myListRow = _Row((l) => l.myList, s.myList, recommends: false)],
-      HomeRows.latestMovies => [_Row((l) => l.latestMovies, () => c.latest(types: ['Movie']), recommends: false)],
-      HomeRows.moods => [
+      HomeRowIds.myList => [_myListRow = _Row((l) => l.myList, s.myList, recommends: false)],
+      HomeRowIds.latestMovies => [_Row((l) => l.latestMovies, () => c.latest(types: ['Movie']), recommends: false)],
+      HomeRowIds.moods => [
           if (r.tmdb != null) _Row((l) => l.moodShelfTitle, () async => const [], kind: _Kind.moods, recommends: false),
         ],
-      HomeRows.latestShows => [
+      HomeRowIds.latestShows => [
           _Row((l) => l.latestShows, () => c.latest(types: ['Episode', 'Series']), style: CardStyle.landscape, recommends: false),
         ],
-      HomeRows.trending => [
+      HomeRowIds.trending => [
           if (seerr != null)
             _Row((l) => l.trendingThisWeek, () => r.mixed((p) => seerr.trending(page: p, timeWindow: 'week'), limit: 10),
                 style: CardStyle.ranked),
         ],
-      HomeRows.forYou => [_Row((l) => l.recommendedForYou, () => _forYou(s), style: CardStyle.spotlight, shuffled: true)],
-      HomeRows.collections => [
+      HomeRowIds.forYou => [_Row((l) => l.recommendedForYou, () => _forYou(s), style: CardStyle.spotlight, shuffled: true)],
+      HomeRowIds.collections => [
           _Row((l) => l.collections, () => _collectionsRow(c, s.settings.collectionsOrder),
               kind: _Kind.collections, recommends: false),
         ],
-      HomeRows.topMovies => [
+      HomeRowIds.topMovies => [
           _Row((l) => l.topRatedMovies,
               () => items(c.query(types: ['Movie'], sortBy: 'CommunityRating', descending: true, minCommunityRating: 7, limit: 24))),
         ],
-      HomeRows.favorites => [
+      HomeRowIds.favorites => [
           _Row((l) => l.yourFavorites,
               () => items(c.query(types: ['Movie', 'Series'], filters: 'IsFavorite', sortBy: 'Random', limit: 30)),
               style: CardStyle.landscape, recommends: false, shuffled: true),
         ],
-      HomeRows.recentlyReleased => [
+      HomeRowIds.recentlyReleased => [
           _Row((l) => l.recentlyReleased, () => items(c.query(types: ['Movie'], sortBy: 'PremiereDate', descending: true, limit: 24))),
         ],
-      HomeRows.topShows => [
+      HomeRowIds.topShows => [
           _Row((l) => l.topRatedShows,
               () => items(c.query(types: ['Series'], sortBy: 'CommunityRating', descending: true, minCommunityRating: 7, limit: 24)),
               style: CardStyle.landscape),
         ],
-      HomeRows.unseen => [
+      HomeRowIds.unseen => [
           _Row((l) => l.somethingUnseen, () => items(c.query(types: ['Movie'], sortBy: 'Random', filters: 'IsUnplayed', limit: 24)),
               shuffled: true),
         ],
-      HomeRows.popularToRequest => [
+      HomeRowIds.popularToRequest => [
           if (seerr != null)
             _Row((l) => l.popularToRequest, () async {
               final (movies, shows) = await (

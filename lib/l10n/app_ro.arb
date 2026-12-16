@@ -1093,5 +1093,14 @@
   "notificationAvailable": "Disponibil acum",
   "notificationEpisode": "Episod nou",
   "notificationAnnouncement": "De la proprietar",
-  "notificationsUnread": "{count} noi"
+  "notificationsUnread": "{count} noi",
+  "subtitlesLoadFailed": "Subtitrările nu au putut fi încărcate.",
+  "webHlsLoadFailed": "Playerul HLS nu a putut fi încărcat: {error}",
+  "webNoMse": "Acest browser nu poate reda video în streaming (lipsesc Media Source Extensions).",
+  "navLive": "Live",
+  "webStreamError": "Eroare de flux ({details}).",
+  "subtitlesLoading": "Se încarcă subtitrările… Prima dată poate dura câteva minute.",
+  "webNetworkError": "Eroare de rețea în timpul redării.",
+  "webDecodeError": "Videoclipul nu a putut fi decodat.",
+  "webUnsupported": "Acest browser nu poate reda acest videoclip."
 }

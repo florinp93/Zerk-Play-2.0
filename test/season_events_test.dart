@@ -59,10 +59,10 @@ void main() {
   });
 
   test('home row ids round-trip', () {
-    expect(HomeRows.eventOf(HomeRows.event('abc')), 'abc');
-    expect(HomeRows.eventOf('event:abc:spot'), isNull);
-    expect(HomeRows.eventOf('event:'), isNull);
-    expect(HomeRows.eventOf('latest:abc'), isNull);
-    expect(HomeRows.generated(HomeRows.event('abc')), isNull);
+    expect(HomeRowIds.eventOf(HomeRowIds.event('abc')), 'abc');
+    expect(HomeRowIds.eventOf('event:abc:spot'), isNull);
+    expect(HomeRowIds.eventOf('event:'), isNull);
+    expect(HomeRowIds.eventOf('latest:abc'), isNull);
+    expect(HomeRowIds.generated(HomeRowIds.event('abc')), isNull);
   });
 }

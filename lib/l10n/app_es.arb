@@ -1093,5 +1093,14 @@
   "notificationAvailable": "Ya disponible",
   "notificationEpisode": "Episodio nuevo",
   "notificationAnnouncement": "Del propietario",
-  "notificationsUnread": "{count} nuevas"
+  "notificationsUnread": "{count} nuevas",
+  "subtitlesLoadFailed": "No se pudieron cargar los subtítulos.",
+  "webHlsLoadFailed": "No se pudo cargar el reproductor HLS: {error}",
+  "webNoMse": "Este navegador no puede reproducir vídeo en streaming (sin Media Source Extensions).",
+  "navLive": "Directo",
+  "webStreamError": "Error del flujo ({details}).",
+  "subtitlesLoading": "Cargando subtítulos… La primera vez puede tardar unos minutos.",
+  "webNetworkError": "Error de red durante la reproducción.",
+  "webDecodeError": "No se pudo decodificar el vídeo.",
+  "webUnsupported": "Este navegador no puede reproducir este vídeo."
 }

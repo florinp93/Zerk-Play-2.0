@@ -89,4 +89,36 @@ abstract final class SubtitleStyle {
       };
 
   static String _mpvColor(int argb) => '#${argb.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+
+  static const _webScale = 0.8;
+
+  static const _webExtraMargin = 20;
+
+  static double webBottomFraction(PlayerSettings s) => (s.subtitleBottomMargin + _webExtraMargin) / reference;
+
+  static String webCueCss(PlayerSettings s) {
+    String vh(double units) => '${(units / reference * 100 * s.subtitleScale * _webScale).toStringAsFixed(3)}vh';
+    final css = <String>[
+      'color: ${_cssColor(s.subtitleColor)}',
+      'font-family: Arial, Helvetica, sans-serif',
+      'font-weight: 400',
+      'font-size: ${vh(fontSize)}',
+      'line-height: 1.25',
+    ];
+    if (s.subtitleBackground) {
+      css.addAll(['background-color: ${_cssColor(boxColor(s))}', 'text-shadow: none']);
+    } else {
+      final o = vh(outline), sh = vh(shadow), c = _cssColor(outlineColor);
+      css.addAll([
+        'background-color: transparent',
+        'text-shadow: '
+            '-$o -$o 0 $c, 0 -$o 0 $c, $o -$o 0 $c, -$o 0 0 $c, $o 0 0 $c, '
+            '-$o $o 0 $c, 0 $o 0 $c, $o $o 0 $c, $sh $sh 0 ${_cssColor(shadowColor)}',
+      ]);
+    }
+    return css.join('; ');
+  }
+
+  static String _cssColor(int argb) =>
+      'rgba(${(argb >> 16) & 0xFF}, ${(argb >> 8) & 0xFF}, ${argb & 0xFF}, ${(((argb >> 24) & 0xFF) / 255).toStringAsFixed(3)})';
 }
