@@ -32,7 +32,9 @@ List<HomeRowDef> homeRowDefaults(AppServices s) {
   if (owner == null || owner.isEmpty) return all;
   return [
     for (final d in HomeRowLayout(order: owner.order).arrange(all))
-      owner.hidden.contains(d.id) ? HomeRowDef(d.id, defaultOn: false) : d,
+      owner.order.contains(d.id) || owner.hidden.contains(d.id)
+          ? HomeRowDef(d.id, defaultOn: !owner.hidden.contains(d.id))
+          : d,
   ];
 }
 
