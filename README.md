@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.zerkplay"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+  &nbsp;
+  <a href="https://apps.microsoft.com/detail/9NMVM0C4F80G"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="56"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/florinp93/Zerk-Play-2.0/releases/latest"><img src="https://img.shields.io/github/v/release/florinp93/Zerk-Play-2.0?include_prereleases&style=for-the-badge&label=Download&color=6C63FF" alt="Download"></a>
   &nbsp;
   <a href="https://zerk.digital"><img src="https://img.shields.io/badge/Dashboard-zerk.digital-24243A?style=for-the-badge" alt="Zerk Play Dashboard"></a>
@@ -25,7 +31,7 @@ Most media server apps open on a grid of everything you own and leave the rest t
 
 It's free, it has no ads and no account to make, and it connects straight to your own server. Setting it up takes about two minutes:
 
-1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV or Linux.
+1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV or Linux, or get it from [Google Play](https://play.google.com/store/apps/details?id=com.zerkplay) or the [Microsoft Store](https://apps.microsoft.com/detail/9NMVM0C4F80G).
 2. Sign in to your Emby or Jellyfin server.
 3. Optionally add a free TMDB key and your Seerr details, typed on your phone by scanning a QR code.
 
