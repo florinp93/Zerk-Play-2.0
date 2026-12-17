@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.zerkplay"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.zerkplay"><img src="badges/google-play.png" alt="Get it on Google Play" height="56"></a>
   &nbsp;
-  <a href="https://apps.microsoft.com/detail/9NMVM0C4F80G"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="56"></a>
+  <a href="https://apps.microsoft.com/detail/9NMVM0C4F80G"><img src="badges/microsoft-store.svg" alt="Get it from Microsoft" height="56"></a>
 </p>
 
 <p align="center">
