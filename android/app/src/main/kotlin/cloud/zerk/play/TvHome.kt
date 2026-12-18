@@ -27,8 +27,7 @@ object TvHome {
 
     fun install(activity: Activity, messenger: BinaryMessenger) {
         val supported = Build.VERSION.SDK_INT >= 26 &&
-            activity.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) &&
-            !activity.packageManager.hasSystemFeature(FIRE_TV)
+            activity.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         channel = MethodChannel(messenger, "zerk/tvhome").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
