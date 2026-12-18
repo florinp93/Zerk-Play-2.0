@@ -113,10 +113,14 @@ final class AppSettings {
     this.mdblistApiKey = '',
     this.metadataLanguage = '',
     this.hubMetadataLanguage,
+    this.hubInterface = const {},
     this.sounds = true,
     this.hideAnimation = true,
     this.favoriteBadge = true,
     this.groupCollections = false,
+    this.foldersView = false,
+    this.folderDefaults = const [],
+    this.folderSorts = const {},
     this.homeClock = false,
     this.menuLayout = MenuLayout.side,
     this.hiddenTabs = const {},
@@ -148,6 +152,8 @@ final class AppSettings {
     this.collectionsView = CollectionsView.cinematic,
     this.collectionFrame = true,
     this.roundedCorners = true,
+    this.roundCast = true,
+    this.seasonPosters = false,
     this.collectionsOrder = CollectionsOrder.recent,
     this.spotlightSeconds = defaultSpotlightSeconds,
     this.reduceEffects = ReduceEffects.auto,
@@ -176,11 +182,16 @@ final class AppSettings {
   final String metadataLanguage;
 
   final String? hubMetadataLanguage;
+
+  final Map<String, Object> hubInterface;
   final bool sounds;
 
   final bool hideAnimation;
   final bool favoriteBadge;
   final bool groupCollections;
+  final bool foldersView;
+  final List<String> folderDefaults;
+  final Map<String, String> folderSorts;
   final bool homeClock;
   final MenuLayout menuLayout;
   final Set<String> hiddenTabs;
@@ -224,6 +235,8 @@ final class AppSettings {
   final CollectionsView collectionsView;
   final bool collectionFrame;
   final bool roundedCorners;
+  final bool roundCast;
+  final bool seasonPosters;
   final CollectionsOrder collectionsOrder;
   final int spotlightSeconds;
   final ReduceEffects reduceEffects;
@@ -316,10 +329,14 @@ final class AppSettings {
     String? mdblistApiKey,
     String? metadataLanguage,
     String? hubMetadataLanguage,
+    Map<String, Object>? hubInterface,
     bool? sounds,
     bool? hideAnimation,
     bool? favoriteBadge,
     bool? groupCollections,
+    bool? foldersView,
+    List<String>? folderDefaults,
+    Map<String, String>? folderSorts,
     bool? homeClock,
     MenuLayout? menuLayout,
     Set<String>? hiddenTabs,
@@ -351,6 +368,8 @@ final class AppSettings {
     CollectionsView? collectionsView,
     bool? collectionFrame,
     bool? roundedCorners,
+    bool? roundCast,
+    bool? seasonPosters,
     CollectionsOrder? collectionsOrder,
     int? spotlightSeconds,
     ReduceEffects? reduceEffects,
@@ -375,10 +394,14 @@ final class AppSettings {
         mdblistApiKey: mdblistApiKey ?? this.mdblistApiKey,
         metadataLanguage: metadataLanguage ?? this.metadataLanguage,
         hubMetadataLanguage: hubMetadataLanguage ?? this.hubMetadataLanguage,
+        hubInterface: hubInterface ?? this.hubInterface,
         sounds: sounds ?? this.sounds,
         hideAnimation: hideAnimation ?? this.hideAnimation,
         favoriteBadge: favoriteBadge ?? this.favoriteBadge,
         groupCollections: groupCollections ?? this.groupCollections,
+        foldersView: foldersView ?? this.foldersView,
+        folderDefaults: folderDefaults ?? this.folderDefaults,
+        folderSorts: folderSorts ?? this.folderSorts,
         homeClock: homeClock ?? this.homeClock,
         menuLayout: menuLayout ?? this.menuLayout,
         hiddenTabs: hiddenTabs ?? this.hiddenTabs,
@@ -410,6 +433,8 @@ final class AppSettings {
         collectionsView: collectionsView ?? this.collectionsView,
         collectionFrame: collectionFrame ?? this.collectionFrame,
         roundedCorners: roundedCorners ?? this.roundedCorners,
+        roundCast: roundCast ?? this.roundCast,
+        seasonPosters: seasonPosters ?? this.seasonPosters,
         collectionsOrder: collectionsOrder ?? this.collectionsOrder,
         spotlightSeconds: spotlightSeconds ?? this.spotlightSeconds,
         reduceEffects: reduceEffects ?? this.reduceEffects,
@@ -445,10 +470,20 @@ final class AppSettings {
         mdblistApiKey: j['mdblistApiKey'] as String? ?? '',
         metadataLanguage: j['metadataLanguage'] as String? ?? '',
         hubMetadataLanguage: j['hubMetadataLanguage'] as String?,
+        hubInterface: {
+          for (final MapEntry(:key, :value) in ((j['hubInterface'] as Map?) ?? const {}).entries)
+            if (value is bool || value is num || value is String) '$key': value as Object,
+        },
         sounds: j['sounds'] as bool? ?? true,
         hideAnimation: j['hideAnimation'] as bool? ?? true,
         favoriteBadge: j['favoriteBadge'] as bool? ?? true,
         groupCollections: j['groupCollections'] as bool? ?? false,
+        foldersView: j['foldersView'] as bool? ?? false,
+        folderDefaults: [for (final id in (j['folderDefaults'] as List?) ?? const []) if (id is String) id],
+        folderSorts: {
+          for (final MapEntry(:key, :value) in ((j['folderSorts'] as Map?) ?? const {}).entries)
+            if (value is String) '$key': value,
+        },
         homeClock: j['homeClock'] as bool? ?? false,
         menuLayout: MenuLayout.values.asNameMap()[j['menuLayout']] ??
             (j['pinSideMenu'] == true ? MenuLayout.pinned : MenuLayout.side),
@@ -494,6 +529,8 @@ final class AppSettings {
             : CollectionsView.values.asNameMap()[j['collectionsView']] ?? CollectionsView.cinematic,
         collectionFrame: j['collectionFrame'] as bool? ?? true,
         roundedCorners: j['roundedCorners'] as bool? ?? true,
+        roundCast: j['roundCast'] as bool? ?? true,
+        seasonPosters: j['seasonPosters'] as bool? ?? false,
         collectionsOrder: CollectionsOrder.values.asNameMap()[j['collectionsOrder']] ?? CollectionsOrder.recent,
         spotlightSeconds: spotlightChoices.contains(j['spotlightSeconds'])
             ? j['spotlightSeconds'] as int
@@ -547,10 +584,14 @@ final class AppSettings {
         'mdblistApiKey': mdblistApiKey,
         'metadataLanguage': metadataLanguage,
         if (hubMetadataLanguage != null) 'hubMetadataLanguage': hubMetadataLanguage,
+        if (hubInterface.isNotEmpty) 'hubInterface': hubInterface,
         'sounds': sounds,
         'hideAnimation': hideAnimation,
         'favoriteBadge': favoriteBadge,
         'groupCollections': groupCollections,
+        'foldersView': foldersView,
+        'folderDefaults': folderDefaults,
+        'folderSorts': folderSorts,
         'homeClock': homeClock,
         'menuLayout': menuLayout.name,
         'hiddenTabs': hiddenTabs.toList()..sort(),
@@ -582,6 +623,8 @@ final class AppSettings {
         'collectionsView': collectionsView.name,
         'collectionFrame': collectionFrame,
         'roundedCorners': roundedCorners,
+        'roundCast': roundCast,
+        'seasonPosters': seasonPosters,
         'collectionsOrder': collectionsOrder.name,
         'spotlightSeconds': spotlightSeconds,
         'reduceEffects': reduceEffects.name,

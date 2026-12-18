@@ -234,6 +234,8 @@
   "subtitleDownloading": "Se descarcă subtitrarea…",
   "subtitleAdded": "Subtitrare adăugată",
   "subtitleNotPickedUp": "Descărcată, dar serverul nu a adăugat-o încă. Încearcă din nou peste puțin timp.",
+  "subtitleLoading": "Se încarcă subtitrarea…",
+  "subtitleLoadFailed": "Subtitrarea nu a putut fi încărcată",
   "subtitleExactMatch": "Potrivire exactă",
   "subtitleDownloadCount": "{count} descărcări",
   "sizeTiny": "Foarte mică",
@@ -780,6 +782,32 @@
   "mpvConfOnlyHint": "Lasă opțiunile de imagine, decodare și audio de mai sus pe seama fișierului tău mpv.conf. Dacă nu ai încă unul, este creat din setările tale actuale; după aceea contează doar fișierul.",
   "fullSynopsis": "Sinopsis",
   "libraryViewSetting": "Aspectul bibliotecii",
+  "foldersView": "Vedere pe foldere",
+  "foldersViewHint": "Adaugă bibliotecilor un buton Foldere, pentru a răsfoi pas cu pas folderele serverului, și arată extrasele pe pagina filmului",
+  "foldersButton": "Foldere",
+  "foldersDefault": "Foldere implicit",
+  "foldersStandardView": "Vedere standard",
+  "foldersSortUnwatched": "Nevăzute primele",
+  "foldersAdded": "Adăugat la {date}",
+  "@foldersAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersOpen": "Deschide folderul",
+  "foldersPlayNext": "Redă următorul nevăzut",
+  "foldersDetails": "Detalii",
+  "foldersExtras": "Extra",
+  "foldersItems": "{count, plural, =1{1 element} other{{count} elemente}}",
+  "@foldersItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "viewPosters": "Postere",
   "viewCards": "Carduri",
   "viewList": "Listă",
@@ -1084,6 +1112,10 @@
   "sideMenuItemsIntro": "Alege ce elemente apar în meniul lateral. Acasă și Setări sunt mereu vizibile.",
   "roundedCorners": "Colțuri rotunjite pe imagini",
   "roundedCornersHint": "Rotunjește colțurile posterelor, cardurilor și copertelor de colecții. Dezactivează pentru margini drepte.",
+  "roundCast": "Poze rotunde pentru distribuție",
+  "roundCastHint": "Arată pozele actorilor și ale echipei ca cercuri. Dezactivează pentru portrete dreptunghiulare, ca la celelalte coperți.",
+  "seasonPosters": "Postere pentru sezoane",
+  "seasonPostersHint": "Arată posterul fiecărui sezon pe pagina unui serial, în locul rândului cu numele sezoanelor.",
   "serverDownKnown": "Serverul nu funcționează acum. Proprietarul știe și se ocupă.",
   "serverDownMessage": "Serverul nu funcționează acum. Un mesaj de la proprietar: {message}",
   "serverMaintenance": "Mentenanță",
@@ -1103,5 +1135,25 @@
   "subtitlesLoading": "Se încarcă subtitrările… Prima dată poate dura câteva minute.",
   "webNetworkError": "Eroare de rețea în timpul redării.",
   "webDecodeError": "Videoclipul nu a putut fi decodat.",
-  "webUnsupported": "Acest browser nu poate reda acest videoclip."
+  "webUnsupported": "Acest browser nu poate reda acest videoclip.",
+  "anime": "Anime",
+  "animeNewEpisodes": "Episoade noi",
+  "animeAiring": "În difuzare",
+  "animeRecentlyAdded": "Adăugate recent",
+  "animeFilms": "Filme anime",
+  "animeFilmsShort": "Filme",
+  "animeSeries": "Seriale anime",
+  "animeTopRated": "Anime cu rating mare",
+  "animeBrowseAll": "Toate titlurile anime",
+  "homeRowAnime": "Episoade noi de anime",
+  "animeChipAiring": "În difuzare",
+  "animeChipEpisodes": "{count, plural, =1{1 ep.} other{{count} ep.}}",
+  "animeWatchedOf": "{done} din {total} văzute",
+  "animeFromStudio": "De la {studio}",
+  "animeFromYear": "Din {year}",
+  "animeAiringFilter": "În difuzare",
+  "animeStudios": "Studiouri",
+  "animeSeasons": "Ani",
+  "animeAllFilter": "Toate",
+  "animePopular": "Anime populare"
 }

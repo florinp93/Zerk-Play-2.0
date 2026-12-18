@@ -70,8 +70,9 @@ Widget mixedCard(
   int rank = 0,
   bool autofocus = false,
   VoidCallback? onFocus,
+  String? chip,
 }) {
-  final card = _mixedCard(context, data, style: style, rank: rank, autofocus: autofocus, onFocus: onFocus);
+  final card = _mixedCard(context, data, style: style, rank: rank, autofocus: autofocus, onFocus: onFocus, chip: chip);
   final (width, height) = switch (style) {
     CardStyle.poster => (Zs.posterWidth, Zs.posterWidth * 1.5),
     CardStyle.landscape => (Zs.landscapeWidth, Zs.landscapeWidth * 9 / 16),
@@ -119,6 +120,7 @@ Widget _mixedCard(
   required int rank,
   required bool autofocus,
   VoidCallback? onFocus,
+  String? chip,
 }) {
   if (data is SeerrMedia) {
     void open() => openRequest(context, data);
@@ -134,7 +136,7 @@ Widget _mixedCard(
   final item = data as EmbyItem;
   void open() => openItem(context, item);
   return switch (style) {
-    CardStyle.poster => PosterCard(item: item, autofocus: autofocus, onFocus: onFocus, onSelect: open),
+    CardStyle.poster => PosterCard(item: item, autofocus: autofocus, onFocus: onFocus, onSelect: open, chip: chip),
     CardStyle.ranked =>
       RankedCard(rank: rank, child: PosterCard(item: item, autofocus: autofocus, onFocus: onFocus, onSelect: open)),
     CardStyle.landscape => LandscapeCard(
@@ -146,6 +148,7 @@ Widget _mixedCard(
         onFocus: onFocus,
         onSelect: open,
         onPlay: () => playItem(context, item),
+        chip: chip,
       ),
     CardStyle.spotlight => SpotlightCard.item(context, item, autofocus: autofocus, onFocus: onFocus, onSelect: open),
   };

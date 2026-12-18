@@ -243,7 +243,8 @@ final class MpvBackend implements PlayerBackend {
   void selectTrack(String type, String? id) => _mpv.setProperty(type == 'audio' ? 'aid' : 'sid', id ?? 'no');
 
   @override
-  void addSubtitle(Uri url, {required String format, required String title, String? language}) =>
+  void addSubtitle(Uri url,
+          {required String format, required String title, String? language, List<String> fonts = const []}) =>
       _mpv.commandAsync(['sub-add', url.toString(), 'select', title, language ?? '']);
 
   @override

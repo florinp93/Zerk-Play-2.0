@@ -4,6 +4,8 @@ import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../core/emby/models/media_source.dart';
+import '../../data/folders.dart';
+import '../../data/folders_api.dart';
 import '../../data/recommendations.dart';
 import '../../data/seerr_api.dart';
 import '../../data/title_tags.dart';
@@ -52,6 +54,7 @@ class _DetailsPageState extends State<DetailsPage> {
   PlayerSettings _player = const PlayerSettings();
   MixedItems _similar = const [];
   List<TitleTag> _tags = const [];
+  List<EmbyItem> _specials = const [];
   List<EmbyItem> _siblings = const [];
   List<ChapterInfo> _chapters = const [];
   ({EmbyItem collection, List<EmbyItem> films, int? total})? _collection;
@@ -100,6 +103,13 @@ class _DetailsPageState extends State<DetailsPage> {
         debugPrint('[details] chapters of ${item.id}: $e');
       });
       _loadExtras(s, item);
+      if (s.settings.foldersView && (item.isMovie || item.isSeries)) {
+        specialFeatures(s, item.id).then((v) {
+          if (mounted && _item?.id == item.id) setState(() => _specials = v);
+        }).catchError((Object e) {
+          debugPrint('[details] special features of ${item.id}: $e');
+        });
+      }
       if (item.isMovie) {
         s.catalog.collectionOf(item).then((v) {
           debugPrint('[details] collection of ${item.name}: ${v == null ? 'none' : '${v.collection.name} (${v.films.length} films)'}');
@@ -464,6 +474,27 @@ class _DetailsPageState extends State<DetailsPage> {
             const SizedBox(height: Zs.rowGap),
           ],
           CastRow(people: item.people),
+          if (_specials.isNotEmpty) ...[
+            const SizedBox(height: Zs.rowGap),
+            MediaRow(
+              left: pageLeft,
+              title: l10n.foldersExtras,
+              height: Zs.landscapeWidth * 9 / 16 + 90,
+              itemCount: _specials.length,
+              itemBuilder: (context, i) {
+                final e = _specials[i];
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: LandscapeCard(
+                    item: e,
+                    title: displayName(e),
+                    subtitle: formatRuntime(l10n, e.runtime),
+                    onSelect: () => playItem(context, e, start: e.resumePosition),
+                  ),
+                );
+              },
+            ),
+          ],
           if (_tags.isNotEmpty) ...[const SizedBox(height: Zs.rowGap), TagRow(tags: _tags)],
           if (_similar.isNotEmpty) ...[const SizedBox(height: Zs.rowGap), MoreLikeThisRow(items: _similar)],
           if (_source != null && s.settings.techInfoPlacement == TechInfoPlacement.bottom) _TechInfo(source: _source!),

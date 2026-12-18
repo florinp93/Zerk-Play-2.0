@@ -7,6 +7,7 @@ import '../core/emby/models/media_source.dart';
 import '../core/host.dart';
 import '../services/janus/janus_service.dart';
 import 'device_profile.dart';
+import 'font_attachments.dart';
 import 'media3/device_caps.dart';
 import 'pending_stops.dart';
 import 'player_settings.dart';
@@ -32,6 +33,8 @@ final class ResolvedStream {
     required this.source,
     required this.playSessionId,
     this.fromRemotePath = false,
+    this.serverGiven = false,
+    this.moreAddresses = false,
   });
 
   final Uri url;
@@ -39,12 +42,20 @@ final class ResolvedStream {
   final MediaSourceInfo source;
   final String playSessionId;
   final bool fromRemotePath;
+  final bool serverGiven;
+  final bool moreAddresses;
 
   bool get tracksMatchSource => method != PlayMethod.transcode;
 
   ResolvedStream withSource(MediaSourceInfo source) =>
       ResolvedStream(
-          url: url, method: method, source: source, playSessionId: playSessionId, fromRemotePath: fromRemotePath);
+          url: url,
+          method: method,
+          source: source,
+          playSessionId: playSessionId,
+          fromRemotePath: fromRemotePath,
+          serverGiven: serverGiven,
+          moreAddresses: moreAddresses);
 
   String? get copiedDolbyVision {
     if (method != PlayMethod.transcode || !url.path.toLowerCase().endsWith('.m3u8')) return null;
@@ -256,7 +267,7 @@ final class EmbyPlaybackApi {
     bool streamSubtitles = false,
     bool transcode = false,
     bool audio = false,
-    bool remotePath = true,
+    int skipAddresses = 0,
   }) {
     final source = info.mediaSources.firstWhere(
       (m) => m.id == mediaSourceId,
@@ -264,34 +275,39 @@ final class EmbyPlaybackApi {
     );
     final s = _janus.session;
     final direct = !transcode || source.transcodingUrl == null;
-    final remote = remotePath ? source.remoteUrl : null;
-
-    if (direct && source.supportsDirectPlay && remote != null) {
-      return ResolvedStream(
-        url: remote,
-        method: PlayMethod.directPlay,
-        source: source,
-        playSessionId: info.playSessionId,
-        fromRemotePath: true,
-      );
-    }
     if (direct && (source.supportsDirectPlay || source.supportsDirectStream && source.directStreamUrl == null)) {
       final live = source.liveStreamId;
       final containers = (source.container ?? (live != null ? 'ts' : 'mkv')).split(',');
       final container = containers.contains('mp4') ? 'mp4' : containers.first;
-      return ResolvedStream(
-        url: _janus.client.buildUri('/${audio ? 'Audio' : 'Videos'}/$itemId/stream.$container', queryParameters: {
-          'Static': 'true',
-          'MediaSourceId': source.id,
-          'LiveStreamId': ?live,
-          'PlaySessionId': info.playSessionId,
-          'DeviceId': s.deviceId,
-          _janus.client.tokenParameter: s.accessToken,
-        }),
-        method: PlayMethod.directPlay,
-        source: source,
-        playSessionId: info.playSessionId,
+      final built = _janus.client.buildUri('/${audio ? 'Audio' : 'Videos'}/$itemId/stream.$container', queryParameters: {
+        'Static': 'true',
+        'MediaSourceId': source.id,
+        'LiveStreamId': ?live,
+        'PlaySessionId': info.playSessionId,
+        'DeviceId': s.deviceId,
+        _janus.client.tokenParameter: s.accessToken,
+      });
+      final given = source.supportsDirectPlay && live == null && source.directStreamUrl != null
+          ? absoluteUrl(source.directStreamUrl!)
+          : null;
+      final addresses = directPlayAddresses(
+        remote: source.supportsDirectPlay ? source.remoteUrl : null,
+        given: given,
+        built: built,
+        serverHost: built.host,
       );
+      if (skipAddresses < addresses.length) {
+        final (url, kind) = addresses[skipAddresses];
+        return ResolvedStream(
+          url: url,
+          method: PlayMethod.directPlay,
+          source: source,
+          playSessionId: info.playSessionId,
+          fromRemotePath: kind == DirectAddress.remote,
+          serverGiven: kind == DirectAddress.given,
+          moreAddresses: skipAddresses + 1 < addresses.length,
+        );
+      }
     }
     if (direct && source.supportsDirectStream && source.directStreamUrl != null) {
       return ResolvedStream(
@@ -343,6 +359,18 @@ final class EmbyPlaybackApi {
 
   void warmUpSubtitle(Uri url) {
     http.get(url).timeout(const Duration(minutes: 20)).then((_) {}, onError: (Object _) {});
+  }
+
+  Future<List<String>> fontFiles(String itemId, MediaSourceInfo source) =>
+      downloadFontAttachments(itemId, source, absoluteUrl, jellyfin: _jellyfin);
+
+  Future<bool> fetchSubtitle(Uri url) async {
+    try {
+      final response = await http.get(url).timeout(const Duration(minutes: 20));
+      return response.statusCode == 200 && response.bodyBytes.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
   }
 
   Uri subtitleUrl(String itemId, MediaSourceInfo source, MediaStream stream, {String format = 'ass'}) {
@@ -539,4 +567,23 @@ final class PlaybackRefusedException implements Exception {
 
   @override
   String toString() => 'Playback refused by server: $code';
+}
+
+enum DirectAddress { remote, given, built }
+
+bool _loopback(String host) => host == 'localhost' || host == '127.0.0.1' || host == '0.0.0.0' || host == '::1';
+
+List<(Uri, DirectAddress)> directPlayAddresses({
+  required Uri? remote,
+  required Uri? given,
+  required Uri built,
+  required String serverHost,
+}) {
+  final reachable = remote != null && (!_loopback(remote.host) || _loopback(serverHost));
+  final viaServer = given == null || given.path.toLowerCase() == built.path.toLowerCase()
+      ? [(built, DirectAddress.built)]
+      : remote != null
+          ? [(given, DirectAddress.given), (built, DirectAddress.built)]
+          : [(built, DirectAddress.built), (given, DirectAddress.given)];
+  return [if (reachable) (remote, DirectAddress.remote), ...viaServer];
 }

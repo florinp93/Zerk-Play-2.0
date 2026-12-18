@@ -125,6 +125,7 @@ final class PlaybackSession {
   Timer? _progressTimer;
   Timer? _loadWatchdog;
   int _ticks = 0;
+  int _subtitleFetch = 0;
   Duration _lastPosition = Duration.zero;
 
   _Current? _current;
@@ -156,7 +157,8 @@ final class PlaybackSession {
   List<EmbyItem> _queue = const [];
   bool _nextCancelled = false;
   bool _loading = false;
-  String? _serverPathFor;
+  String? _addressItem;
+  int _addressSkip = 0;
   bool _playerFellBack = false;
   bool _finishing = false;
   bool _lastPaused = false;
@@ -270,13 +272,13 @@ final class PlaybackSession {
       };
 
       final streamSubs = _player.streamSubtitles;
-      final remotePath = _serverPathFor != item.id;
+      final skipAddresses = _addressItem == item.id ? _addressSkip : 0;
       var stream = _api.resolve(item.id, info,
           mediaSourceId: source.id,
           streamSubtitles: streamSubs,
           transcode: transcode,
           audio: item.isAudio,
-          remotePath: remotePath);
+          skipAddresses: skipAddresses);
       final serverTracks = stream.method != PlayMethod.transcode &&
           !_player.selectsFileTracks &&
           _needsServerTracks(source, audioIndex, subtitleIndex, streamSubtitles: streamSubs);
@@ -297,7 +299,7 @@ final class PlaybackSession {
             streamSubtitles: streamSubs,
             transcode: transcode,
             audio: item.isAudio,
-            remotePath: remotePath);
+            skipAddresses: skipAddresses);
       }
       await _prepareHdr(VersionInfo(source).hdr != null);
       if (_finishing) return;
@@ -314,7 +316,8 @@ final class PlaybackSession {
           'video=${v?.codec}/${v?.profile} ${v?.width}x${v?.height} ${v?.bitDepth}bit '
           '${v?.videoRange}/${v?.extendedVideoType} '
           'audio=$audioIndex sub=$subtitleIndex start=$start url=${stream.url.path}'
-          '${stream.fromRemotePath ? ' (source address on ${stream.url.host})' : ''}');
+          '${stream.fromRemotePath ? ' (source address on ${stream.url.host})' : ''}'
+          '${stream.serverGiven ? ' (address given by the server)' : ''}');
 
       final audioOrdinal = _initialAudio(source, stream, audioIndex);
       final subtitleOrdinal = _initialSubtitle(source, stream, subtitleIndex);
@@ -383,6 +386,14 @@ final class PlaybackSession {
     if (cur == null) return;
     _loadWatchdog?.cancel();
     _loading = false;
+    final firstLoad = !cur.reportedStart;
+    if (firstLoad) {
+      cur.reportedStart = true;
+      unawaited(_report(_api.reportStart, eventName: null));
+      _progressTimer?.cancel();
+      _ticks = 0;
+      _progressTimer = Timer.periodic(const Duration(seconds: 10), (_) => unawaited(_tick()));
+    }
 
     if (cur.stream.tracksMatchSource) {
       final audio = _trackFor(cur, 'audio', cur.audioIndex);
@@ -413,22 +424,15 @@ final class PlaybackSession {
       if (beam) unawaited(_startBeam(cur));
     }
 
-    if (!cur.reportedStart) {
-      cur.reportedStart = true;
+    if (firstLoad) {
       _webhook.send('play', cur.item, position: ps.position, extra: {'method': cur.stream.method.wire, 'hdr': ps.videoTransfer == 'pq' || ps.videoTransfer == 'hlg'});
-      unawaited(_report(_api.reportStart, eventName: null));
-      _progressTimer?.cancel();
-      _ticks = 0;
-      _progressTimer = Timer.periodic(const Duration(seconds: 10), (_) => unawaited(_tick()));
     }
   }
 
   PlayerTrack? _trackFor(_Current cur, String type, int? embyIndex) {
     if (embyIndex == null) return null;
-    final own = _player.state.value.tracks.where((t) => t.type == type && !t.external).toList();
-    if (own.any((t) => t.ffIndex != null)) return own.where((t) => t.ffIndex == embyIndex).firstOrNull;
-    final ordinal = _ordinal(cur.source, type, embyIndex);
-    return own.where((t) => t.ordinal == ordinal).firstOrNull;
+    return TrackPolicy.playerTrack(_player.state.value.tracks, type, embyIndex,
+        ordinal: _ordinal(cur.source, type, embyIndex), fromFile: cur.stream.tracksMatchSource);
   }
 
   Future<void> _switchAudio(int index) async {
@@ -500,6 +504,7 @@ final class PlaybackSession {
   }
 
   Future<bool> _applySubtitle(_Current cur, int? index, {bool initial = false}) async {
+    final fetch = ++_subtitleFetch;
     if (index == null) {
       _player.selectTrack('sub', null);
       return true;
@@ -536,12 +541,31 @@ final class PlaybackSession {
           .firstOrNull;
       if (existing != null) {
         _player.selectTrack('sub', existing.id);
+      } else if (_player.selectsFileTracks) {
+        unawaited(_addFetchedSubtitle(cur, fetch, url, format, stream));
       } else {
         _player.addSubtitle(url, format: format, title: TrackLabels.title(stream, l10n), language: stream.language);
       }
       return true;
     }
     return false;
+  }
+
+  Future<void> _addFetchedSubtitle(_Current cur, int fetch, Uri url, String format, MediaStream stream) async {
+    final notice = Timer(const Duration(seconds: 2), () {
+      if (_current == cur && fetch == _subtitleFetch) _toast(l10n.subtitleLoading);
+    });
+    final watch = Stopwatch()..start();
+    final wantsFonts = (format == 'ass' || format == 'ssa') && !cur.stream.tracksMatchSource;
+    final fontsFetch = wantsFonts ? _api.fontFiles(cur.item.id, cur.source).catchError((Object _) => <String>[]) : null;
+    final ok = await _api.fetchSubtitle(url);
+    final fonts = await fontsFetch ?? const <String>[];
+    notice.cancel();
+    debugPrint('[session] subtitle ${stream.index} ${ok ? 'ready' : 'failed'} after ${watch.elapsedMilliseconds} ms');
+    if (_current != cur || fetch != _subtitleFetch) return;
+    if (!ok) return _toast(l10n.subtitleLoadFailed);
+    _player.addSubtitle(url,
+        format: format, title: TrackLabels.title(stream, l10n), language: stream.language, fonts: fonts);
   }
 
   void _warmUpSubtitle(EmbyItem item, MediaSourceInfo source, ResolvedStream stream, int? index) {
@@ -757,9 +781,12 @@ final class PlaybackSession {
     final cur = _current;
     if (cur == null) return;
     debugPrint('[session] player could not open stream: $error');
-    if (cur.stream.fromRemotePath) {
-      _serverPathFor = cur.item.id;
-      debugPrint("[session] retrying through the server because the source's own address did not play");
+    if (cur.stream.method == PlayMethod.directPlay && cur.stream.moreAddresses) {
+      _addressSkip = _addressItem == cur.item.id ? _addressSkip + 1 : 1;
+      _addressItem = cur.item.id;
+      debugPrint(cur.stream.fromRemotePath
+          ? "[session] retrying through the server because the source's own address did not play"
+          : '[session] retrying with the next address the server offers for this file');
       unawaited(_play(PlaybackRequest(cur.item,
           start: _player.state.value.position,
           audioIndex: cur.audioIndex,
@@ -992,13 +1019,13 @@ final class PlaybackSession {
 
   void _osdState(String phase, EmbyItem item, {String? message}) {
     final (title, subtitle) = _titles(item);
-    final art = phase == 'loading' ? artwork?.call(item) : null;
+    final art = artwork?.call(item);
     _osd('state', {
       'phase': phase,
       'title': title,
       'subtitle': subtitle,
       'message': ?message,
-      'backdrop': ?art?.backdrop?.toString(),
+      'backdrop': ?(phase == 'loading' ? art?.backdrop?.toString() : null),
       'logo': ?art?.logo?.toString(),
     });
   }

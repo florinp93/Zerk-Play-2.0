@@ -19,6 +19,7 @@ List<HomeRowDef> homeRowDefaults(AppServices s) {
     moods: s.tmdb != null,
     tags: s.tmdb != null,
     liveTv: s.serverTvAvailable,
+    anime: s.anime.shown,
     libraries: [for (final l in s.visibleLibraries) if (Libraries.hasLatest(l)) l.id],
   );
   final at = defaults.indexWhere((d) => d.id == HomeRowIds.nextUp) + 1;
@@ -70,6 +71,7 @@ String homeRowLabel(L10n l, String id,
     HomeRowIds.latestMovies => l.latestMovies,
     HomeRowIds.moods => l.moodShelfTitle,
     HomeRowIds.latestShows => l.latestShows,
+    HomeRowIds.anime => l.homeRowAnime,
     HomeRowIds.trending => l.trendingThisWeek,
     HomeRowIds.forYou => l.recommendedForYou,
     HomeRowIds.collections => l.collections,

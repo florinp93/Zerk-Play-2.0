@@ -57,7 +57,7 @@ abstract final class DevScript {
           _awake();
           _type(line.substring(line.indexOf(' ') + 1));
           await _wait(600);
-        case 'item' || 'person' || 'request' || 'channel' || 'library' || 'remote' || 'homerows':
+        case 'item' || 'person' || 'request' || 'channel' || 'library' || 'remote' || 'homerows' || 'anime':
           await _open(parts, navigator());
           await _wait(1500);
         case 'key':
@@ -177,6 +177,13 @@ abstract final class DevScript {
         case 'library':
           final library = (await services.libraries()).where((l) => l.id == arg).firstOrNull;
           if (library != null && nav.mounted) openLibrary(nav.context, library);
+        case 'anime':
+          final types = switch (arg) {
+            'series' => const ['Series'],
+            'films' => const ['Movie'],
+            _ => null,
+          };
+          unawaited(nav.push(tvRoute<void>(LibraryPage(kind: LibraryKind.anime, types: types), name: 'anime:$arg')));
         case 'remote':
           unawaited(showPhoneRemoteDialog(nav.context));
         case 'homerows':

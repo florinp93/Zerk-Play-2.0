@@ -81,6 +81,7 @@ final class EmbyItem {
     this.indexNumberEnd,
     this.parentIndexNumber,
     this.locationType,
+    this.path,
     this.isFolder = false,
     this.childCount,
     this.recursiveItemCount,
@@ -153,6 +154,7 @@ final class EmbyItem {
   final int? parentIndexNumber;
 
   final String? locationType;
+  final String? path;
   final bool isFolder;
   final int? childCount;
   final int? recursiveItemCount;
@@ -281,7 +283,7 @@ final class EmbyItem {
       seriesName: seriesName ?? this.seriesName, seasonId: seasonId,
       seasonName: seasonName ?? this.seasonName, parentId: parentId, indexNumber: indexNumber,
       indexNumberEnd: indexNumberEnd, parentIndexNumber: parentIndexNumber,
-      locationType: locationType, isFolder: isFolder, childCount: childCount,
+      locationType: locationType, path: path, isFolder: isFolder, childCount: childCount,
       recursiveItemCount: recursiveItemCount,
       isPlayed: isPlayed ?? this.isPlayed,
       playbackPositionTicks: playbackPositionTicks ?? this.playbackPositionTicks,
@@ -364,6 +366,7 @@ final class EmbyItem {
       indexNumberEnd: _int(json['IndexNumberEnd']),
       parentIndexNumber: _int(json['ParentIndexNumber']),
       locationType: _str(json['LocationType']),
+      path: _str(json['Path']),
       isFolder: json['IsFolder'] == true,
       childCount: _int(json['ChildCount']),
       recursiveItemCount: _int(json['RecursiveItemCount']),

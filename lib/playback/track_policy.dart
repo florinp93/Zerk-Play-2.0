@@ -1,5 +1,6 @@
 import '../core/emby/models/media_source.dart';
 import 'language.dart';
+import 'player_backend.dart';
 import 'player_settings.dart';
 
 final class TrackChoice {
@@ -20,6 +21,14 @@ final class StickyLanguages {
 }
 
 abstract final class TrackPolicy {
+  static PlayerTrack? playerTrack(List<PlayerTrack> tracks, String type, int embyIndex,
+      {required int? ordinal, required bool fromFile}) {
+    final own = tracks.where((t) => t.type == type && !t.external).toList();
+    if (own.any((t) => t.ffIndex != null)) return own.where((t) => t.ffIndex == embyIndex).firstOrNull;
+    if (!fromFile || ordinal == null) return null;
+    return own.where((t) => t.ordinal == ordinal).firstOrNull;
+  }
+
   static TrackChoice choose(
     MediaSourceInfo source,
     PlayerSettings settings, {

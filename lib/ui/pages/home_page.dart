@@ -9,6 +9,7 @@ import '../../app/home_rows.dart';
 import '../../app/hub_link.dart';
 import '../../app/promo.dart';
 import '../../core/emby/models/emby_item.dart';
+import '../../data/anime_rows.dart';
 import '../../data/catalog_api.dart';
 import '../../data/emby_live_tv.dart';
 import '../../data/libraries.dart';
@@ -89,7 +90,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final _hero = Debounced<HeroInfo?>(null);
   String? _focusedLibrary;
-  final _scroll = RevealController(mode: RevealMode.anchored, anchor: 96);
+  final _scroll = RevealController(mode: RevealMode.anchored, anchor: 84);
   List<_Row>? _rows;
   final _data = <_Row, Future<MixedItems>>{};
 
@@ -448,6 +449,9 @@ class _HomePageState extends State<HomePage> {
       HomeRowIds.latestMovies => [_Row((l) => l.latestMovies, () => c.latest(types: ['Movie']), recommends: false)],
       HomeRowIds.moods => [
           if (r.tmdb != null) _Row((l) => l.moodShelfTitle, () async => const [], kind: _Kind.moods, recommends: false),
+        ],
+      HomeRowIds.anime => [
+          _Row((l) => l.homeRowAnime, () => AnimeShelf(s).newEpisodes(), style: CardStyle.landscape, recommends: false),
         ],
       HomeRowIds.latestShows => [
           _Row((l) => l.latestShows, () => c.latest(types: ['Episode', 'Series']), style: CardStyle.landscape, recommends: false),

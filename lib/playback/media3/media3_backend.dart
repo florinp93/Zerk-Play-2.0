@@ -116,8 +116,10 @@ final class Media3Backend implements PlayerBackend {
   void selectTrack(String type, String? id) => _call('selectTrack', {'type': type, 'id': id});
 
   @override
-  void addSubtitle(Uri url, {required String format, required String title, String? language}) =>
-      _call('addSubtitle', {'url': url.toString(), 'format': format, 'title': title, 'language': language});
+  void addSubtitle(Uri url,
+          {required String format, required String title, String? language, List<String> fonts = const []}) =>
+      _call('addSubtitle',
+          {'url': url.toString(), 'format': format, 'title': title, 'language': language, 'fonts': fonts});
 
   @override
   void osd(String command, Object? data) {

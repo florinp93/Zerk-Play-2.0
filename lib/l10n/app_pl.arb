@@ -234,6 +234,8 @@
   "subtitleDownloading": "Pobieranie napisów…",
   "subtitleAdded": "Dodano napisy",
   "subtitleNotPickedUp": "Pobrano, ale serwer jeszcze ich nie dodał. Spróbuj ponownie za chwilę.",
+  "subtitleLoading": "Wczytywanie napisów…",
+  "subtitleLoadFailed": "Nie udało się wczytać tych napisów",
   "subtitleExactMatch": "Dokładne dopasowanie",
   "subtitleDownloadCount": "Pobrania: {count}",
   "sizeTiny": "Malutki",
@@ -780,6 +782,32 @@
   "mpvConfOnlyHint": "Przekazuje powyższe opcje obrazu, dekodowania i dźwięku Twojemu mpv.conf. Jeśli jeszcze go nie masz, zostanie utworzony z obecnych ustawień; potem liczy się tylko plik.",
   "fullSynopsis": "Opis",
   "libraryViewSetting": "Układ biblioteki",
+  "foldersView": "Widok folderów",
+  "foldersViewHint": "Dodaje do bibliotek przycisk Foldery, aby przeglądać foldery serwera krok po kroku, i pokazuje dodatki na stronie filmu",
+  "foldersButton": "Foldery",
+  "foldersDefault": "Domyślnie foldery",
+  "foldersStandardView": "Widok standardowy",
+  "foldersSortUnwatched": "Najpierw nieobejrzane",
+  "foldersAdded": "Dodano {date}",
+  "@foldersAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersOpen": "Otwórz folder",
+  "foldersPlayNext": "Odtwórz następne nieobejrzane",
+  "foldersDetails": "Szczegóły",
+  "foldersExtras": "Dodatki",
+  "foldersItems": "{count, plural, =1{1 element} other{{count} elementy}}",
+  "@foldersItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "viewPosters": "Plakaty",
   "viewCards": "Karty",
   "viewList": "Lista",
@@ -1084,6 +1112,10 @@
   "sideMenuItemsIntro": "Wybierz, które pozycje pojawiają się w menu bocznym. Start i Ustawienia są zawsze widoczne.",
   "roundedCorners": "Zaokrąglone rogi na grafikach",
   "roundedCornersHint": "Zaokrąglaj rogi plakatów, kart i okładek kolekcji. Wyłącz, aby mieć proste krawędzie.",
+  "roundCast": "Okrągłe zdjęcia obsady",
+  "roundCastHint": "Pokazuje zdjęcia obsady i ekipy jako koła. Wyłącz, aby mieć prostokątne portrety jak pozostałe okładki.",
+  "seasonPosters": "Plakaty sezonów",
+  "seasonPostersHint": "Pokazuje plakat każdego sezonu na stronie serialu zamiast rzędu z nazwami sezonów.",
   "serverDownKnown": "Serwer jest teraz niedostępny. Właściciel wie i już działa.",
   "serverDownMessage": "Serwer jest teraz niedostępny. Wiadomość od właściciela: {message}",
   "serverMaintenance": "Konserwacja",
@@ -1103,5 +1135,25 @@
   "subtitlesLoading": "Wczytywanie napisów… Za pierwszym razem może to potrwać kilka minut.",
   "webNetworkError": "Błąd sieci podczas odtwarzania.",
   "webDecodeError": "Nie można zdekodować filmu.",
-  "webUnsupported": "Ta przeglądarka nie może odtworzyć tego filmu."
+  "webUnsupported": "Ta przeglądarka nie może odtworzyć tego filmu.",
+  "anime": "Anime",
+  "animeNewEpisodes": "Nowe odcinki",
+  "animeAiring": "Emitowane teraz",
+  "animeRecentlyAdded": "Ostatnio dodane",
+  "animeFilms": "Filmy anime",
+  "animeFilmsShort": "Filmy",
+  "animeSeries": "Seriale anime",
+  "animeTopRated": "Najwyżej oceniane anime",
+  "animeBrowseAll": "Wszystkie anime",
+  "homeRowAnime": "Nowe odcinki anime",
+  "animeChipAiring": "Emitowane",
+  "animeChipEpisodes": "{count, plural, =1{1 odc.} few{{count} odc.} many{{count} odc.} other{{count} odc.}}",
+  "animeWatchedOf": "Obejrzano {done} z {total}",
+  "animeFromStudio": "Ze studia {studio}",
+  "animeFromYear": "Z roku {year}",
+  "animeAiringFilter": "Emitowane",
+  "animeStudios": "Studia",
+  "animeSeasons": "Lata",
+  "animeAllFilter": "Wszystkie",
+  "animePopular": "Popularne anime"
 }

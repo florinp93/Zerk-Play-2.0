@@ -61,7 +61,7 @@ void main() {
       watch.dispose();
     });
 
-    testWidgets('waits while blocked and closes when playback resumes', (tester) async {
+    testWidgets('counts from the end of playback and closes when playback resumes', (tester) async {
       var ok = false;
       final watch = IdleWatch(allowed: () => ok, recheck: const Duration(seconds: 15))
         ..delay = const Duration(minutes: 1);
@@ -69,6 +69,10 @@ void main() {
       expect(watch.active, isFalse);
       ok = true;
       await tester.pump(const Duration(seconds: 15));
+      expect(watch.active, isFalse);
+      await tester.pump(const Duration(seconds: 59));
+      expect(watch.active, isFalse);
+      await tester.pump(const Duration(seconds: 1));
       expect(watch.active, isTrue);
       ok = false;
       await tester.pump(const Duration(seconds: 3));

@@ -53,6 +53,11 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import io.flutter.plugin.common.BinaryMessenger
+import io.github.peerless2012.ass.media.AssHandler
+import io.github.peerless2012.ass.media.AssHandlerConfig
+import io.github.peerless2012.ass.media.render.AssRenderer
+import io.github.peerless2012.ass.media.type.AssRenderType
+import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -72,6 +77,10 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
     private var subtitles: SubtitleView? = null
 
     private var subtitleShadow: SubtitleView? = null
+
+    private var assHandler: AssHandler? = null
+
+    private val assFonts = mutableSetOf<String>()
 
     private var subtitleBox = false
 
@@ -195,6 +204,7 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
                         call.argument<String>("format") ?: "srt",
                         call.argument<String>("title"),
                         call.argument<String>("language"),
+                        call.argument<List<String>>("fonts").orEmpty(),
                     )
                     result.success(null)
                 }
@@ -281,6 +291,8 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
         layer.visibility = View.VISIBLE
         layer.addOnLayoutChangeListener(screenListener)
 
+        val ass = if (subtitleStyle["applyEmbeddedStyles"] as? Boolean == true) createAssHandler() else null
+
         val renderers = object : DefaultRenderersFactory(activity) {
             override fun buildVideoRenderers(
                 context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector,
@@ -303,6 +315,13 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
                 return Ac3EncodingAudioSink(sink, passthroughEncodings(passthrough), encodeAc3, { downmix }) { decodeAudio }
             }
 
+            override fun buildMiscellaneousRenderers(
+                context: Context, eventHandler: Handler, extensionRendererMode: Int, out: ArrayList<Renderer>,
+            ) {
+                super.buildMiscellaneousRenderers(context, eventHandler, extensionRendererMode, out)
+                if (ass != null) out.add(SubtitleDelayRenderer(AssRenderer(ass)) { subtitleDelayUs })
+            }
+
             override fun buildTextRenderers(
                 context: Context, output: TextOutput, outputLooper: Looper, extensionRendererMode: Int, out: ArrayList<Renderer>,
             ) {
@@ -317,8 +336,10 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(20_000)
+        val sources = DefaultMediaSourceFactory(DefaultDataSource.Factory(activity, http), ZerkExtractors(ass))
+        if (ass != null) sources.setSubtitleParserFactory(ZerkAssParserFactory(ass))
         val exo = ExoPlayer.Builder(activity, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(activity, http)))
+            .setMediaSourceFactory(sources)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
                 true,
@@ -328,6 +349,11 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
             .setSeekForwardIncrementMs(10_000)
             .build()
         exo.setVideoSurfaceView(surface)
+        if (ass != null) {
+            frame.addView(AssSubtitleView(activity, ass), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            ass.init(exo)
+        }
+        assHandler = ass
         exo.addListener(this)
         exo.addAnalyticsListener(EventLogger())
         exo.addAnalyticsListener(object : AnalyticsListener {
@@ -355,6 +381,14 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
         subtitlePadding = (subtitleStyle["bottomPaddingFraction"] as? Number)?.toFloat() ?: (40f / 720)
         this.player = exo
         main.post(ticker)
+    }
+
+    private fun createAssHandler(): AssHandler? = try {
+        AssHandler(AssRenderType.OVERLAY_OPEN_GL, AssHandlerConfig(maxRenderPixels = 1920 * 1080)).also { it.ass }
+    } catch (e: Throwable) {
+        Log.e(TAG, "libass unavailable", e)
+        logEvent("libass unavailable, using text subtitles: ${e.message}")
+        null
     }
 
     private val screenListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyScreen() }
@@ -430,6 +464,9 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
         subtitleDelayUs = 0L
         layer?.removeOnLayoutChangeListener(screenListener)
         videoAspect = 0f
+        assHandler?.release()
+        assHandler = null
+        assFonts.clear()
         player?.let {
             it.removeListener(this)
             it.release()
@@ -504,8 +541,9 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
         return builder.build()
     }
 
-    private fun addSubtitle(url: Uri, format: String, title: String?, language: String?) {
+    private fun addSubtitle(url: Uri, format: String, title: String?, language: String?, fonts: List<String>) {
         val exo = player ?: return
+        addFonts(fonts)
         val id = "zerkext:${externalSubs.size}"
         externalSubs += MediaItem.SubtitleConfiguration.Builder(url)
             .setId(id)
@@ -522,6 +560,22 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
         exo.setMediaItem(buildItem(), position)
         exo.prepare()
         exo.playWhenReady = playing
+    }
+
+    private fun addFonts(paths: List<String>) {
+        val ass = assHandler ?: return
+        var added = 0
+        for (path in paths) {
+            if (!assFonts.add(path)) continue
+            try {
+                val file = java.io.File(path)
+                synchronized(ass) { ass.ass.addFont(file.name, file.readBytes()) }
+                added++
+            } catch (e: Throwable) {
+                Log.e(TAG, "font $path failed", e)
+            }
+        }
+        if (paths.isNotEmpty()) logEvent("libass fonts: $added new of ${paths.size} handed over")
     }
 
     private fun selectTrack(type: String, id: String?) {
@@ -575,11 +629,20 @@ class ZerkPlayer(private val activity: Activity, messenger: BinaryMessenger) :
 
     private fun isExternal(format: Format) = format.id?.contains("zerkext:") == true
 
+    private fun isBroadcastCaption(format: Format): Boolean {
+        val mime = format.sampleMimeType ?: return false
+        return mime == MimeTypes.APPLICATION_CEA608 || mime == MimeTypes.APPLICATION_CEA708 ||
+            (mime == MimeTypes.APPLICATION_MEDIA3_CUES && format.codecs?.let { it == MimeTypes.APPLICATION_CEA608 || it == MimeTypes.APPLICATION_CEA708 } == true)
+    }
+
     private fun ownTracks(tracks: Tracks, type: Int): List<Pair<Int, Int>> {
         val own = mutableListOf<Pair<Int, Int>>()
         tracks.groups.forEachIndexed { g, group ->
             if (group.type != type) return@forEachIndexed
-            for (t in 0 until group.length) if (!isExternal(group.getTrackFormat(t))) own += g to t
+            for (t in 0 until group.length) {
+                val format = group.getTrackFormat(t)
+                if (!isExternal(format) && !isBroadcastCaption(format)) own += g to t
+            }
         }
         val numbers = own.map { (g, t) -> containerTrackNumber(tracks.groups[g].getTrackFormat(t)) }
         if (numbers.any { it == null }) return own

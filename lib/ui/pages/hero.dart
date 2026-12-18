@@ -41,6 +41,8 @@ class HeroInfo {
     this.progress,
     this.badge,
     this.eyebrow,
+    this.pill,
+    this.steps,
   });
 
   final String key;
@@ -57,6 +59,8 @@ class HeroInfo {
   final double? progress;
   final String? badge;
   final String? eyebrow;
+  final String? pill;
+  final (int, int)? steps;
 
   HeroInfo withEyebrow(String text) => HeroInfo(
         key: 'spotlight:$key',
@@ -167,6 +171,10 @@ class HeroPanel extends StatelessWidget {
                       style: Zt.caption.copyWith(color: Zc.accentLabel, fontWeight: FontWeight.w700, letterSpacing: 2)),
                   SizedBox(height: quarter ? 8 : 12),
                 ],
+                if (i.pill != null) ...[
+                  Pill(i.pill!.toUpperCase(), color: Zc.accent, textColor: Colors.white),
+                  SizedBox(height: quarter ? 8 : 12),
+                ],
                 if (i.request != null) ...[
                   i.media != null
                       ? RequestStateBuilder(media: i.media!, builder: (_, a, r) => _RequestBanner(a, release: r))
@@ -200,6 +208,10 @@ class HeroPanel extends StatelessWidget {
                     if (i.badge != null) ...[const SizedBox(width: 14), Text(i.badge!, style: Zt.caption.copyWith(color: Zc.textMuted))],
                   ]),
                 ],
+                if (i.steps != null && i.steps!.$2 > 1) ...[
+                  SizedBox(height: quarter ? 10 : 14),
+                  _Steps(done: i.steps!.$1, total: i.steps!.$2, label: context.l10n.animeWatchedOf(i.steps!.$1, i.steps!.$2)),
+                ],
                 if (i.overview != null) ...[
                   SizedBox(height: gap),
                   Text(i.overview!,
@@ -210,6 +222,31 @@ class HeroPanel extends StatelessWidget {
               ]),
             ),
     );
+  }
+}
+
+class _Steps extends StatelessWidget {
+  const _Steps({required this.done, required this.total, required this.label});
+
+  final int done;
+  final int total;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final dots = total.clamp(2, 12);
+    final lit = (done / total * dots).round().clamp(0, dots);
+    return Row(children: [
+      for (var i = 0; i < dots; i++)
+        Container(
+          width: 22,
+          height: 5,
+          margin: const EdgeInsets.only(right: 4),
+          decoration: BoxDecoration(color: i < lit ? Zc.accent : Colors.white24, borderRadius: BorderRadius.circular(3)),
+        ),
+      const SizedBox(width: 10),
+      Text(label, style: Zt.caption.copyWith(color: Zc.textMuted, fontWeight: FontWeight.w600)),
+    ]);
   }
 }
 

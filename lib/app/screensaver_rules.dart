@@ -38,6 +38,7 @@ final class IdleWatch extends ChangeNotifier {
   Timer? _guard;
   Timer? _release;
   bool _active = false;
+  bool _blocked = false;
   bool _handedBack = false;
   bool _disposed = false;
 
@@ -64,6 +65,7 @@ final class IdleWatch extends ChangeNotifier {
   void input() {
     final wasActive = _active, wasHandedBack = _handedBack;
     _stop();
+    _blocked = false;
     final d = _delay;
     if (d != null) _arm(d);
     if (wasActive || wasHandedBack) notifyListeners();
@@ -93,7 +95,13 @@ final class IdleWatch extends ChangeNotifier {
     _idle = null;
     if (_delay == null || _active) return;
     if (!allowed()) {
+      _blocked = true;
       _arm(recheck);
+      return;
+    }
+    if (_blocked) {
+      _blocked = false;
+      _arm(_delay!);
       return;
     }
     show();

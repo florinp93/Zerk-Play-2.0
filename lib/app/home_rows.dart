@@ -24,6 +24,7 @@ abstract final class HomeRowIds {
   static const latestMovies = 'latestMovies';
   static const moods = 'moods';
   static const latestShows = 'latestShows';
+  static const anime = 'animeEpisodes';
   static const trending = 'trending';
   static const forYou = 'forYou';
   static const collections = 'collections';
@@ -79,6 +80,7 @@ abstract final class HomeRowIds {
     bool moods = false,
     bool tags = false,
     bool liveTv = false,
+    bool anime = false,
     List<String> libraries = const [],
   }) =>
       [
@@ -86,6 +88,7 @@ abstract final class HomeRowIds {
         const HomeRowDef(nextUp, defaultOn: false),
         const HomeRowDef(latestMovies),
         const HomeRowDef(latestShows),
+        if (anime) const HomeRowDef(HomeRowIds.anime, defaultOn: false),
         for (final id in libraries) HomeRowDef(latestIn(id), defaultOn: false),
         const HomeRowDef(myMedia),
         if (liveTv) const HomeRowDef(liveChannels, defaultOn: false),

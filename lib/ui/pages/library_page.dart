@@ -6,8 +6,10 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
 import '../../core/emby/models/emby_item.dart';
+import '../../data/anime_rows.dart';
 import '../../data/catalog_api.dart' show CatalogApi, ServerLibrary;
 import '../../data/collection_index.dart';
+import '../../data/folders.dart';
 import '../../data/libraries.dart';
 import '../../l10n/l10n.dart';
 import '../core/age_rating.dart';
@@ -24,10 +26,11 @@ import '../widgets/media_row.dart';
 import '../widgets/net_image.dart';
 import '../widgets/side_panel.dart';
 import 'details_parts.dart';
+import 'folders_page.dart';
 import 'music_pages.dart';
 import 'routes.dart';
 
-enum LibraryKind { movies, shows, folder }
+enum LibraryKind { movies, shows, folder, anime }
 
 bool opensAsFolder(EmbyItem item) => item.isFolder && !item.isSeries && !item.isSeason && !item.isCollection;
 
@@ -36,6 +39,13 @@ void openFolder(BuildContext context, String id, String title) => Navigator.of(c
 
 void openLibrary(BuildContext context, ServerLibrary library) {
   if (Libraries.isMusic(library) || Libraries.isAudiobooks(library)) return openMusicLibrary(context, library);
+  final folderServices = AppServicesScope.read(context);
+  if (folderServices.settings.foldersView &&
+      folderServices.isSignedIn &&
+      FolderPrefs.isDefault(folderServices.settings.folderDefaults, folderServices.janus.session.userId, library.id)) {
+    Navigator.of(context).push(foldersRoute(library.id, library.name, replaceable: true));
+    return;
+  }
   final kind = Libraries.isMovies(library)
       ? LibraryKind.movies
       : Libraries.isShows(library)
@@ -71,9 +81,13 @@ enum _Sort {
 enum _Watched { all, unwatched, watched, favorites }
 
 class LibraryPage extends StatefulWidget {
-  const LibraryPage({super.key, required this.kind, this.parentId, this.title});
+  const LibraryPage({super.key, required this.kind, this.parentId, this.title, this.types, this.animeFilter = const AnimeFilter()});
 
   final LibraryKind kind;
+
+  final AnimeFilter animeFilter;
+
+  final List<String>? types;
 
   final String? parentId;
   final String? title;
@@ -121,6 +135,8 @@ class _LibraryPageState extends State<LibraryPage> {
 
   bool get _unscoped => _libraryIds.isEmpty;
 
+  bool get _anime => widget.kind == LibraryKind.anime;
+
   String get _sizeKey => widget.parentId != null ? 'library:${widget.parentId}' : widget.kind.name;
 
   PosterSize _sizeOf(AppServices s) =>
@@ -133,6 +149,7 @@ class _LibraryPageState extends State<LibraryPage> {
         LibraryKind.movies => const ['Movie'],
         LibraryKind.shows => const ['Series'],
         LibraryKind.folder => null,
+        LibraryKind.anime => widget.types ?? const ['Movie', 'Series'],
       };
 
   String? get _filters => switch (_watched) {
@@ -162,7 +179,7 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> _loadGenres() async {
-    if (widget.kind == LibraryKind.folder) return;
+    if (widget.kind == LibraryKind.folder || _anime) return;
     final ids = _libraryIds;
     try {
       final lists = await Future.wait([
@@ -238,6 +255,7 @@ class _LibraryPageState extends State<LibraryPage> {
     _loading = true;
     final generation = _generation;
     final settings = _services.settings;
+    if (_anime) return _loadAnime(generation);
     if (_multi || _grouped(settings)) return _loadAll(generation, grouped: _grouped(settings));
     try {
       final catalog = _services.catalog;
@@ -313,21 +331,7 @@ class _LibraryPageState extends State<LibraryPage> {
       ];
       final items = grouped ? await _withTmdbCollections(merged) : merged;
       if (!mounted || generation != _generation) return;
-      int newest(DateTime? a, DateTime? b) => (b ?? DateTime(1900)).compareTo(a ?? DateTime(1900));
-      switch (_sort) {
-        case _Sort.name:
-          if (pages.length > 1) items.sort((a, b) => _nameKey(a.name).compareTo(_nameKey(b.name)));
-        case _Sort.added:
-          items.sort((a, b) => newest(a.dateCreated, b.dateCreated));
-        case _Sort.released:
-          items.sort((a, b) => newest(a.premiereDate, b.premiereDate));
-        case _Sort.rating:
-          items.sort((a, b) => (b.communityRating ?? 0).compareTo(a.communityRating ?? 0));
-        case _Sort.played:
-          items.sort((a, b) => newest(a.lastPlayedDate, b.lastPlayedDate));
-        case _Sort.random:
-          items.shuffle();
-      }
+      _order(items, byName: pages.length > 1);
       setState(() {
         _items
           ..clear()
@@ -339,6 +343,52 @@ class _LibraryPageState extends State<LibraryPage> {
       debugPrint('[library] grouped: $e');
     } finally {
       _loading = false;
+    }
+  }
+
+  void _order(List<EmbyItem> items, {bool byName = true}) {
+    int newest(DateTime? a, DateTime? b) => (b ?? DateTime(1900)).compareTo(a ?? DateTime(1900));
+    switch (_sort) {
+      case _Sort.name:
+        if (byName) items.sort((a, b) => _nameKey(a.name).compareTo(_nameKey(b.name)));
+      case _Sort.added:
+        items.sort((a, b) => newest(a.dateCreated, b.dateCreated));
+      case _Sort.released:
+        items.sort((a, b) => newest(a.premiereDate, b.premiereDate));
+      case _Sort.rating:
+        items.sort((a, b) => (b.communityRating ?? 0).compareTo(a.communityRating ?? 0));
+      case _Sort.played:
+        items.sort((a, b) => newest(a.lastPlayedDate, b.lastPlayedDate));
+      case _Sort.random:
+        items.shuffle();
+    }
+  }
+
+  Future<void> _loadAnime(int generation) async {
+    try {
+      final index = _services.anime;
+      final ids = [
+        if (_types!.contains('Series')) ...index.series,
+        if (_types!.contains('Movie')) ...index.movies,
+      ];
+      final plain = _genre == null && _watched == _Watched.all;
+      final fetched = await _services.catalog
+          .byIds(ids, genres: _genre == null ? null : [_genre!], filters: _filters, fields: AnimeShelf.fields);
+      if (!mounted || generation != _generation) return;
+      final items = [for (final i in fetched) if (widget.animeFilter.matches(i)) i];
+      _order(items);
+      setState(() {
+        if (plain) _genres = AnimeShelf.genresOf(items);
+        _items
+          ..clear()
+          ..addAll(items);
+        _total = items.length;
+        _offset = _serverTotal = items.length;
+      });
+    } catch (e) {
+      debugPrint('[library] anime: $e');
+    } finally {
+      if (generation == _generation) _loading = false;
     }
   }
 
@@ -487,6 +537,7 @@ class _LibraryPageState extends State<LibraryPage> {
           LibraryKind.movies => l10n.movies,
           LibraryKind.shows => l10n.shows,
           LibraryKind.folder => l10n.libraries,
+          LibraryKind.anime => l10n.anime,
         };
     final view = services.settings.libraryView;
     final size = _sizeOf(services);
@@ -501,6 +552,17 @@ class _LibraryPageState extends State<LibraryPage> {
           FocusZone(
             debugLabel: 'library-toolbar',
             child: Row(children: [
+              if (services.settings.foldersView &&
+                  widget.parentId != null &&
+                  !_anime &&
+                  services.knownLibraries.any((l) => l.id == widget.parentId)) ...[
+                TvButton(
+                  label: l10n.foldersButton,
+                  icon: Icons.folder_open_rounded,
+                  onSelect: () => openFolders(context, widget.parentId!, widget.title ?? ''),
+                ),
+                const SizedBox(width: 14),
+              ],
               if (choices.length > 1 || _picked != null) ...[
                 TvButton(
                   label: _short(pickedName ?? l10n.allLibraries),

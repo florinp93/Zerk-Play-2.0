@@ -943,9 +943,9 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
           const SizedBox(width: 28),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(model.title, style: Zt.display.copyWith(fontSize: 46), maxLines: 1, overflow: TextOverflow.ellipsis),
+              _OsdTitle(title: model.title, logo: model.logo),
               if (model.subtitle.isNotEmpty) ...[
-                const SizedBox(height: 6),
+                SizedBox(height: model.logo == null ? 6 : 12),
                 Text(model.subtitle, style: Zt.title.copyWith(color: Zc.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ]),
@@ -1728,3 +1728,27 @@ class _VolumeBadge extends StatelessWidget {
 
 IconData _volumeIcon(double volume) =>
     volume == 0 ? Icons.volume_off_rounded : (volume < 50 ? Icons.volume_down_rounded : Icons.volume_up_rounded);
+
+class _OsdTitle extends StatelessWidget {
+  const _OsdTitle({required this.title, required this.logo});
+
+  final String title;
+  final Uri? logo;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(title, style: Zt.display.copyWith(fontSize: 46), maxLines: 1, overflow: TextOverflow.ellipsis);
+    final logo = this.logo;
+    if (logo == null) return text;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 460, maxHeight: 96),
+      child: Image(
+        image: NetImageProvider(logo, decodeWidth: 960),
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+        frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : Opacity(opacity: 0, child: text),
+        errorBuilder: (_, _, _) => text,
+      ),
+    );
+  }
+}

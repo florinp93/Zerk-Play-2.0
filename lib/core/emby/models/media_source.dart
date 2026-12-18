@@ -38,6 +38,9 @@ final class MediaStream {
     this.extendedVideoSubType,
     this.extendedVideoSubTypeDescription,
     this.isInterlaced = false,
+    this.isAttachment = false,
+    this.mimeType,
+    this.path,
   });
 
   final int index;
@@ -72,6 +75,9 @@ final class MediaStream {
   final String? extendedVideoSubType;
   final String? extendedVideoSubTypeDescription;
   final bool isInterlaced;
+  final bool isAttachment;
+  final String? mimeType;
+  final String? path;
 
   String get codecLower => (codec ?? '').toLowerCase();
 
@@ -122,6 +128,9 @@ final class MediaStream {
       extendedVideoSubType: _str(j['ExtendedVideoSubType']) ?? _jellyfinDovi(j),
       extendedVideoSubTypeDescription: _str(j['ExtendedVideoSubTypeDescription']),
       isInterlaced: _bool(j['IsInterlaced']),
+      isAttachment: j['Type'] == 'Attachment',
+      mimeType: _str(j['MimeType']),
+      path: _str(j['Path']),
     );
   }
 }

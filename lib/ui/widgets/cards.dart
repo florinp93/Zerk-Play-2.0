@@ -25,6 +25,7 @@ class PosterCard extends StatelessWidget {
     this.autofocus = false,
     this.width = Zs.posterWidth,
     this.marked,
+    this.chip,
     this.focusNode,
   });
 
@@ -35,6 +36,7 @@ class PosterCard extends StatelessWidget {
   final bool autofocus;
   final double width;
 
+  final String? chip;
   final String? marked;
   final FocusNode? focusNode;
 
@@ -68,6 +70,8 @@ class PosterCard extends StatelessWidget {
                 ),
                 _StatusBadge(item: item),
                 if (item.isFavorite && CardMarks.favorites) const _FavoriteBadge(),
+                if (chip != null && marked == null)
+                  Positioned(left: 8, bottom: item.progress != null ? 14 : 8, child: CardChip(chip!)),
                 if (marked != null)
                   Positioned(
                     left: 0,
@@ -155,6 +159,19 @@ class AlbumCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class CardChip extends StatelessWidget {
+  const CardChip(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(color: const Color(0xCC0B0B12), borderRadius: BorderRadius.circular(6)),
+        child: Text(text, maxLines: 1, style: Zt.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+      );
 }
 
 class _Sheets extends StatelessWidget {
@@ -316,8 +333,10 @@ class LandscapeCard extends StatelessWidget {
     this.preferEpisodeStill = true,
     this.focusNode,
     this.onPlay,
+    this.chip,
   });
 
+  final String? chip;
   final EmbyItem item;
   final String? title;
   final String? subtitle;
@@ -383,6 +402,7 @@ class LandscapeCard extends StatelessWidget {
                 ],
                 _StatusBadge(item: item),
                 if (item.isFavorite && CardMarks.favorites) const _FavoriteBadge(),
+                if (chip != null) Positioned(right: 10, top: 10, child: CardChip(chip!)),
                 if (missing)
                   Center(child: Pill(item.premiereDate != null && item.premiereDate!.isAfter(DateTime.now()) ? context.l10n.upcoming : context.l10n.missing)),
                 if (focused && !missing && onSelect != null)

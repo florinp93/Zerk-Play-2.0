@@ -234,6 +234,8 @@
   "subtitleDownloading": "Untertitel wird heruntergeladen…",
   "subtitleAdded": "Untertitel hinzugefügt",
   "subtitleNotPickedUp": "Heruntergeladen, aber der Server hat ihn noch nicht hinzugefügt. Versuche es gleich noch einmal.",
+  "subtitleLoading": "Untertitel werden geladen…",
+  "subtitleLoadFailed": "Diese Untertitel konnten nicht geladen werden",
   "subtitleExactMatch": "Exakte Übereinstimmung",
   "subtitleDownloadCount": "{count} Downloads",
   "sizeTiny": "Winzig",
@@ -780,6 +782,32 @@
   "mpvConfOnlyHint": "Überlässt die Bild-, Dekodierungs- und Audiooptionen oben deiner mpv.conf. Gibt es noch keine, wird sie aus deinen aktuellen Einstellungen erstellt; danach zählt nur die Datei.",
   "fullSynopsis": "Handlung",
   "libraryViewSetting": "Bibliothekslayout",
+  "foldersView": "Ordneransicht",
+  "foldersViewHint": "Fügt Bibliotheken eine Schaltfläche „Ordner“ hinzu, um die Ordner des Servers Schritt für Schritt zu durchsuchen, und zeigt Extras auf Filmseiten",
+  "foldersButton": "Ordner",
+  "foldersDefault": "Standardmäßig Ordner",
+  "foldersStandardView": "Standardansicht",
+  "foldersSortUnwatched": "Ungesehene zuerst",
+  "foldersAdded": "Hinzugefügt am {date}",
+  "@foldersAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersOpen": "Ordner öffnen",
+  "foldersPlayNext": "Nächstes Ungesehenes abspielen",
+  "foldersDetails": "Details",
+  "foldersExtras": "Extras",
+  "foldersItems": "{count, plural, =1{1 Element} other{{count} Elemente}}",
+  "@foldersItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "viewPosters": "Poster",
   "viewCards": "Karten",
   "viewList": "Liste",
@@ -1084,6 +1112,10 @@
   "sideMenuItemsIntro": "Wähle, welche Einträge im Seitenmenü erscheinen. Startseite und Einstellungen sind immer sichtbar.",
   "roundedCorners": "Abgerundete Ecken bei Bildern",
   "roundedCornersHint": "Die Ecken von Postern, Karten und Sammlungscovern abrunden. Aus für eckige Kanten.",
+  "roundCast": "Runde Fotos der Besetzung",
+  "roundCastHint": "Zeigt Fotos von Besetzung und Crew als Kreise. Ausschalten für rechteckige Porträts wie bei den anderen Covern.",
+  "seasonPosters": "Staffelposter",
+  "seasonPostersHint": "Zeigt auf der Seite einer Serie das Poster jeder Staffel statt der Reihe mit Staffelnamen.",
   "serverDownKnown": "Der Server ist gerade nicht erreichbar. Der Betreiber weiß Bescheid.",
   "serverDownMessage": "Der Server ist gerade nicht erreichbar. Nachricht vom Betreiber: {message}",
   "serverMaintenance": "Wartung",
@@ -1103,5 +1135,25 @@
   "subtitlesLoading": "Untertitel werden geladen… Beim ersten Mal kann das einige Minuten dauern.",
   "webNetworkError": "Netzwerkfehler bei der Wiedergabe.",
   "webDecodeError": "Das Video konnte nicht dekodiert werden.",
-  "webUnsupported": "Dieser Browser kann dieses Video nicht abspielen."
+  "webUnsupported": "Dieser Browser kann dieses Video nicht abspielen.",
+  "anime": "Anime",
+  "animeNewEpisodes": "Neue Folgen",
+  "animeAiring": "Läuft gerade",
+  "animeRecentlyAdded": "Zuletzt hinzugefügt",
+  "animeFilms": "Anime-Filme",
+  "animeFilmsShort": "Filme",
+  "animeSeries": "Anime-Serien",
+  "animeTopRated": "Bestbewertete Anime",
+  "animeBrowseAll": "Alle Anime",
+  "homeRowAnime": "Neue Anime-Folgen",
+  "animeChipAiring": "Läuft",
+  "animeChipEpisodes": "{count, plural, =1{1 Folge} other{{count} Folgen}}",
+  "animeWatchedOf": "{done} von {total} gesehen",
+  "animeFromStudio": "Von {studio}",
+  "animeFromYear": "Aus {year}",
+  "animeAiringFilter": "Läuft",
+  "animeStudios": "Studios",
+  "animeSeasons": "Jahre",
+  "animeAllFilter": "Alle",
+  "animePopular": "Beliebte Anime"
 }

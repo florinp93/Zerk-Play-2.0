@@ -330,6 +330,8 @@
   "subtitleDownloading": "Downloading subtitle…",
   "subtitleAdded": "Subtitle added",
   "subtitleNotPickedUp": "Downloaded, but the server hasn't added it yet. Try again in a moment.",
+  "subtitleLoading": "Loading subtitles…",
+  "subtitleLoadFailed": "Couldn't load these subtitles",
   "subtitleExactMatch": "Exact match",
   "subtitleDownloadCount": "{count} downloads",
   "@subtitleDownloadCount": {
@@ -1549,6 +1551,32 @@
   "mpvConfOnlyHint": "Hands the picture, decoding and audio options above to your mpv.conf. If you don't have one yet, it's created from your current settings; after that, only the file counts.",
   "fullSynopsis": "Synopsis",
   "libraryViewSetting": "Library layout",
+  "foldersView": "Folders view",
+  "foldersViewHint": "Adds a Folders button to libraries, to browse the server's own folders step by step, and shows extras on movie pages",
+  "foldersButton": "Folders",
+  "foldersDefault": "Folders by default",
+  "foldersStandardView": "Standard view",
+  "foldersSortUnwatched": "Unwatched first",
+  "foldersAdded": "Added {date}",
+  "@foldersAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersOpen": "Open folder",
+  "foldersPlayNext": "Play next unwatched",
+  "foldersDetails": "Details",
+  "foldersExtras": "Extras",
+  "foldersItems": "{count, plural, =1{1 item} other{{count} items}}",
+  "@foldersItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "viewPosters": "Posters",
   "viewCards": "Cards",
   "viewList": "List",
@@ -2045,6 +2073,10 @@
   "sideMenuItemsIntro": "Choose which items appear in the side menu. Home and Settings are always shown.",
   "roundedCorners": "Rounded corners on artwork",
   "roundedCornersHint": "Round the corners of posters, cards and collection covers. Turn off for square edges.",
+  "roundCast": "Round cast photos",
+  "roundCastHint": "Show cast and crew photos as circles. Turn off for rectangular portraits like the other covers.",
+  "seasonPosters": "Season posters",
+  "seasonPostersHint": "Show each season's poster on a show's page instead of the row of season names.",
   "serverDownKnown": "The server is down right now. The owner knows and is on it.",
   "serverDownMessage": "The server is down right now. A note from the owner: {message}",
   "@serverDownMessage": {
@@ -2092,5 +2124,46 @@
   "subtitlesLoading": "Loading subtitles… The first time can take a few minutes.",
   "webNetworkError": "Network error while playing.",
   "webDecodeError": "The video could not be decoded.",
-  "webUnsupported": "This browser can't play this video."
+  "webUnsupported": "This browser can't play this video.",
+  "anime": "Anime",
+  "animeNewEpisodes": "New episodes",
+  "animeAiring": "Airing now",
+  "animeRecentlyAdded": "Recently added",
+  "animeFilms": "Anime films",
+  "animeFilmsShort": "Films",
+  "animeSeries": "Anime series",
+  "animeTopRated": "Top rated anime",
+  "animeBrowseAll": "All anime",
+  "homeRowAnime": "New anime episodes",
+  "animeChipAiring": "Airing",
+  "animeChipEpisodes": "{count, plural, =1{1 ep} other{{count} ep}}",
+  "@animeChipEpisodes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "animeWatchedOf": "{done} of {total} watched",
+  "@animeWatchedOf": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "animeFromStudio": "From {studio}",
+  "@animeFromStudio": {
+    "placeholders": {
+      "studio": {"type": "String"}
+    }
+  },
+  "animeFromYear": "From {year}",
+  "@animeFromYear": {
+    "placeholders": {
+      "year": {"type": "String"}
+    }
+  },
+  "animeAiringFilter": "Airing",
+  "animeStudios": "Studios",
+  "animeSeasons": "Years",
+  "animeAllFilter": "All",
+  "animePopular": "Popular anime"
 }

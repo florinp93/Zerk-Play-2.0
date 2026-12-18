@@ -18,21 +18,25 @@ import '../widgets/trailer.dart';
 import 'hero.dart';
 
 final class MixedRowSpec {
-  const MixedRowSpec(this.title, this.items, {this.style = CardStyle.poster});
+  const MixedRowSpec(this.title, this.items, {this.style = CardStyle.poster, this.chip});
 
   final String Function(L10n) title;
   final Future<MixedItems> items;
   final CardStyle style;
+
+  final String? Function(L10n, EmbyItem)? chip;
 }
 
 class MixedRowsView extends StatefulWidget {
-  const MixedRowsView({super.key, required this.rows, this.left = contentLeft, this.header});
+  const MixedRowsView({super.key, required this.rows, this.left = contentLeft, this.header, this.hero});
 
   final List<MixedRowSpec> rows;
 
   final double left;
 
   final Widget? header;
+
+  final HeroInfo Function(L10n, AppServices, EmbyItem)? hero;
 
   @override
   State<MixedRowsView> createState() => _MixedRowsViewState();
@@ -55,8 +59,9 @@ class _MixedRowsViewState extends State<MixedRowsView> {
 
   void _focus(Object data) {
     final l10n = context.l10n;
+    final services = AppServicesScope.read(context);
     _hero.set(data is EmbyItem
-        ? HeroInfo.fromItem(l10n, AppServicesScope.read(context), data)
+        ? (widget.hero ?? HeroInfo.fromItem)(l10n, services, data)
         : HeroInfo.fromRequest(l10n, data as SeerrMedia));
   }
 
@@ -139,7 +144,11 @@ class _MixedRowsViewState extends State<MixedRowsView> {
             itemBuilder: (context, j) => Padding(
               padding: const EdgeInsets.only(top: 14),
               child: mixedCard(context, items[j],
-                  style: row.style, rank: j + 1, autofocus: autofocus && j == 0, onFocus: () => _focus(items[j])),
+                  style: row.style,
+                  rank: j + 1,
+                  autofocus: autofocus && j == 0,
+                  chip: items[j] is EmbyItem ? row.chip?.call(context.l10n, items[j] as EmbyItem) : null,
+                  onFocus: () => _focus(items[j])),
             ),
           ),
         );

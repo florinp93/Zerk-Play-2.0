@@ -234,6 +234,8 @@
   "subtitleDownloading": "Descargando subtítulo…",
   "subtitleAdded": "Subtítulo añadido",
   "subtitleNotPickedUp": "Descargado, pero el servidor aún no lo ha añadido. Vuelve a intentarlo en un momento.",
+  "subtitleLoading": "Cargando subtítulos…",
+  "subtitleLoadFailed": "No se han podido cargar estos subtítulos",
   "subtitleExactMatch": "Coincidencia exacta",
   "subtitleDownloadCount": "{count} descargas",
   "sizeTiny": "Diminuto",
@@ -780,6 +782,32 @@
   "mpvConfOnlyHint": "Deja las opciones de imagen, decodificación y audio de arriba a tu mpv.conf. Si aún no tienes uno, se crea con tus ajustes actuales; a partir de ahí solo cuenta el archivo.",
   "fullSynopsis": "Sinopsis",
   "libraryViewSetting": "Diseño de la biblioteca",
+  "foldersView": "Vista de carpetas",
+  "foldersViewHint": "Añade un botón Carpetas a las bibliotecas para explorar paso a paso las carpetas del servidor, y muestra los extras en la página de la película",
+  "foldersButton": "Carpetas",
+  "foldersDefault": "Carpetas por defecto",
+  "foldersStandardView": "Vista estándar",
+  "foldersSortUnwatched": "No vistos primero",
+  "foldersAdded": "Añadido el {date}",
+  "@foldersAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersOpen": "Abrir carpeta",
+  "foldersPlayNext": "Reproducir el siguiente no visto",
+  "foldersDetails": "Detalles",
+  "foldersExtras": "Extras",
+  "foldersItems": "{count, plural, =1{1 elemento} other{{count} elementos}}",
+  "@foldersItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "viewPosters": "Pósteres",
   "viewCards": "Tarjetas",
   "viewList": "Lista",
@@ -1084,6 +1112,10 @@
   "sideMenuItemsIntro": "Elige qué elementos aparecen en el menú lateral. Inicio y Ajustes siempre se muestran.",
   "roundedCorners": "Esquinas redondeadas en las imágenes",
   "roundedCornersHint": "Redondea las esquinas de pósteres, tarjetas y portadas de colecciones. Desactívalo para bordes rectos.",
+  "roundCast": "Fotos del reparto redondas",
+  "roundCastHint": "Muestra las fotos del reparto y el equipo como círculos. Desactívalo para retratos rectangulares como el resto de carátulas.",
+  "seasonPosters": "Pósteres de temporadas",
+  "seasonPostersHint": "Muestra el póster de cada temporada en la página de una serie en lugar de la fila con los nombres.",
   "serverDownKnown": "El servidor no funciona ahora mismo. El propietario lo sabe y está en ello.",
   "serverDownMessage": "El servidor no funciona ahora mismo. Nota del propietario: {message}",
   "serverMaintenance": "Mantenimiento",
@@ -1103,5 +1135,25 @@
   "subtitlesLoading": "Cargando subtítulos… La primera vez puede tardar unos minutos.",
   "webNetworkError": "Error de red durante la reproducción.",
   "webDecodeError": "No se pudo decodificar el vídeo.",
-  "webUnsupported": "Este navegador no puede reproducir este vídeo."
+  "webUnsupported": "Este navegador no puede reproducir este vídeo.",
+  "anime": "Anime",
+  "animeNewEpisodes": "Nuevos episodios",
+  "animeAiring": "En emisión",
+  "animeRecentlyAdded": "Añadidos recientemente",
+  "animeFilms": "Películas de anime",
+  "animeFilmsShort": "Películas",
+  "animeSeries": "Series de anime",
+  "animeTopRated": "Anime mejor valorado",
+  "animeBrowseAll": "Todo el anime",
+  "homeRowAnime": "Nuevos episodios de anime",
+  "animeChipAiring": "En emisión",
+  "animeChipEpisodes": "{count, plural, =1{1 ep.} other{{count} ep.}}",
+  "animeWatchedOf": "{done} de {total} vistos",
+  "animeFromStudio": "De {studio}",
+  "animeFromYear": "De {year}",
+  "animeAiringFilter": "En emisión",
+  "animeStudios": "Estudios",
+  "animeSeasons": "Años",
+  "animeAllFilter": "Todo",
+  "animePopular": "Anime popular"
 }

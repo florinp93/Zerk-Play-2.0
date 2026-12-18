@@ -22,6 +22,7 @@ import '../core/tv_home.dart';
 import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
+import '../pages/anime_page.dart';
 import '../pages/calendar_page.dart';
 import '../pages/collections_page.dart';
 import '../pages/discover_page.dart';
@@ -39,6 +40,7 @@ import '../pages/settings_page.dart';
 import '../pages/notifications_page.dart';
 import '../pages/together_page.dart';
 import '../theme/tokens.dart';
+import '../widgets/event_look.dart';
 import '../widgets/exit_app.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/wall_clock.dart';
@@ -55,6 +57,7 @@ enum ShellTab {
   myList(Icons.bookmarks_rounded),
   movies(Icons.movie_rounded),
   shows(Icons.tv_rounded),
+  anime(Icons.auto_awesome_rounded),
   collections(Icons.collections_bookmark_rounded),
   libraries(Icons.folder_copy_rounded),
   discover(Icons.explore_rounded),
@@ -83,6 +86,7 @@ enum ShellTab {
         myList => l10n.myList,
         movies => l10n.movies,
         shows => l10n.shows,
+        anime => l10n.anime,
         collections => l10n.collections,
         libraries => l10n.libraries,
         discover => l10n.discover,
@@ -104,6 +108,7 @@ bool tabCanHide(ShellTab t) => !_fixedTabs.contains(t);
 List<ShellTab> shellTabs(AppServices s, {bool respectHidden = true}) => [
   for (final t in ShellTab.values)
     if ((t != ShellTab.discover || s.seerr != null) && (t != ShellTab.calendar || s.tmdb != null || s.seerr != null) &&
+        (t != ShellTab.anime || s.anime.shown) &&
         (t != ShellTab.liveTv || s.liveTvAvailable || s.embyTvAvailable) &&
         (t != ShellTab.together || s.together.available || _tabPromoShown(s, t)) &&
         (t != ShellTab.notifications || HubLink.linked) &&
@@ -377,6 +382,7 @@ class _ShellState extends State<Shell> {
     if (!tabs.contains(_tab)) _tab = ShellTab.home;
     final layout = services.settings.menuLayout;
     final clock = services.settings.homeClock && _tab == ShellTab.home;
+    final effect = activeEventEffect(services);
 
     final pages = Stack(children: [
       for (final t in tabs)
@@ -389,6 +395,7 @@ class _ShellState extends State<Shell> {
               child: ExcludeFocus(excluding: t != _tab, child: _page(t)),
             ),
           ),
+      if (effect != null) Positioned.fill(child: EventEffectLayer(effect: effect)),
       if (clock && layout != MenuLayout.top)
         const Positioned(top: 44, right: 72, child: IgnorePointer(child: WallClock(shadow: true))),
       Positioned(
@@ -558,6 +565,7 @@ class _ShellState extends State<Shell> {
     ShellTab.search => const SearchPage(),
     ShellTab.movies => const LibraryPage(kind: LibraryKind.movies),
     ShellTab.shows => const LibraryPage(kind: LibraryKind.shows),
+    ShellTab.anime => const AnimePage(),
     ShellTab.favorites => const FavoritesPage(),
     ShellTab.collections => const CollectionsPage(),
     ShellTab.libraries => const LibrariesPage(),
@@ -573,7 +581,7 @@ class _ShellState extends State<Shell> {
 }
 
 enum _Group {
-  library(Icons.video_library_rounded, [ShellTab.movies, ShellTab.shows, ShellTab.collections, ShellTab.libraries]),
+  library(Icons.video_library_rounded, [ShellTab.movies, ShellTab.shows, ShellTab.anime, ShellTab.collections, ShellTab.libraries]),
   explore(Icons.explore_rounded, [ShellTab.discover, ShellTab.calendar]);
 
   const _Group(this.icon, this.tabs);
@@ -1145,13 +1153,18 @@ class BrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final logo = HubLink.config?.branding.logo;
-    if (logo == null) return ZerkLogo(size: size);
-    return SizedBox.square(
-      dimension: size,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.22),
-        child: NetImage(url: logo, width: size, height: size, fit: BoxFit.contain, fallback: ZerkLogo(size: size)),
-      ),
+    return EventBadge(
+      badge: activeEventBadge(AppServicesScope.of(context)),
+      size: size,
+      child: logo == null
+          ? ZerkLogo(size: size)
+          : SizedBox.square(
+              dimension: size,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(size * 0.22),
+                child: NetImage(url: logo, width: size, height: size, fit: BoxFit.contain, fallback: ZerkLogo(size: size)),
+              ),
+            ),
     );
   }
 }

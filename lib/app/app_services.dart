@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +13,7 @@ import '../core/storage/shared_preferences_store.dart';
 import '../core/emby/emby_api_exception.dart';
 import '../core/emby/models/emby_item.dart';
 import '../core/emby/server_kind.dart';
+import '../data/anime.dart';
 import '../data/catalog_api.dart';
 import '../data/collection_index.dart';
 import '../data/metadata_localizer.dart';
@@ -40,6 +43,7 @@ import '../ui/core/ui_sounds.dart';
 import '../ui/focus/reveal_scrolling.dart';
 import 'app_settings.dart';
 import 'hub_link.dart';
+import 'interface_defaults.dart';
 import 'notifications.dart';
 import 'promo.dart';
 
@@ -242,6 +246,7 @@ final class AppServices extends ChangeNotifier {
           final before = [for (final l in knownLibraries) '${l.id}:${l.name}'].join('|');
           _libraries = views;
           if (before != [for (final l in views) '${l.id}:${l.name}'].join('|')) notifyListeners();
+          unawaited(refreshAnime());
           return views;
         } catch (e) {
           debugPrint('[libraries] $e');
@@ -254,6 +259,73 @@ final class AppServices extends ChangeNotifier {
     _libraries = null;
     _librariesLoad = null;
     _syncHidden();
+  }
+
+  AnimeIndex _anime = AnimeIndex.empty;
+  String _animeOwner = '';
+  DateTime? _animeAt;
+  Future<void>? _animeLoad;
+
+  static const _animeIndexKey = 'anime.index.v1';
+  static const _animeTmdbKey = 'anime.tmdb.v2';
+
+  AnimeIndex get anime => isSignedIn && _animeOwner == _animeOwnerNow ? _anime : AnimeIndex.empty;
+
+  String get _animeOwnerNow => isSignedIn ? '${janus.session.serverUrl}|${janus.session.userId}' : '';
+
+  Future<void> _restoreAnime() async {
+    if (!isSignedIn) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = jsonDecode(prefs.getString(_animeIndexKey) ?? 'null');
+      if (raw is! Map || raw['owner'] != _animeOwnerNow) return;
+      _anime = AnimeIndex.fromJson(raw);
+      _animeOwner = _animeOwnerNow;
+    } catch (e) {
+      debugPrint('[anime] restore: $e');
+    }
+  }
+
+  Future<void> refreshAnime({bool force = false}) {
+    if (!isSignedIn) return Future.value();
+    final owner = _animeOwnerNow;
+    final at = _animeAt;
+    final fresh = _animeOwner == owner && at != null && DateTime.now().difference(at) < const Duration(minutes: 10);
+    if (fresh && !force) return Future.value();
+    return _animeLoad ??= _findAnime(owner).whenComplete(() => _animeLoad = null);
+  }
+
+  Future<void> _findAnime(String owner) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = jsonDecode(prefs.getString(_animeTmdbKey) ?? '{}');
+      final t = tmdb;
+      final finder = AnimeFinder(
+        scan: catalog.animeScan,
+        tmdbDetails: t == null
+            ? null
+            : (series, id) => t.get('/${series ? 'tv' : 'movie'}/$id', query: const {'append_to_response': 'keywords'}),
+        known: {
+          if (stored is Map)
+            for (final e in stored.entries)
+              if (e.value is bool) '${e.key}': e.value as bool,
+        },
+      );
+      final libraries = _libraries ?? await catalog.views();
+      final found = await finder.find(Libraries.visible(libraries, hiddenLibraries));
+      if (_animeOwnerNow != owner) return;
+      if (finder.looked > 0) await prefs.setString(_animeTmdbKey, jsonEncode(finder.known));
+      debugPrint('[anime] ${found.series.length} series, ${found.movies.length} films, ${finder.looked} TMDB lookups');
+      _animeAt = DateTime.now();
+      final changed = _animeOwner != owner || found != _anime;
+      _anime = found;
+      _animeOwner = owner;
+      if (!changed) return;
+      await prefs.setString(_animeIndexKey, jsonEncode({'owner': owner, ...found.toJson()}));
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[anime] $e');
+    }
   }
 
   SeerrApi? get seerr => _seerr;
@@ -315,6 +387,11 @@ final class AppServices extends ChangeNotifier {
     final hadSettings = await AppSettings.exist();
     var settings = await AppSettings.load();
     await HubLink.load();
+    if (HubLink.config case final hub?) {
+      final followed = InterfaceDefaults.apply(settings, hub.interfaceDefaults);
+      if (!mapEquals(followed.hubInterface, settings.hubInterface)) await followed.save();
+      settings = followed;
+    }
     await loadRepairedCertificates();
     setAcceptInvalidCertificates(settings.acceptInvalidCertificates);
     UiSounds.enabled = settings.sounds;
@@ -324,6 +401,7 @@ final class AppServices extends ChangeNotifier {
     CardMarks.favorites = settings.favoriteBadge;
     CardMarks.collectionFrame = settings.collectionFrame;
     CardMarks.rounded = settings.roundedCorners;
+    CardMarks.roundCast = settings.roundCast;
     RevealScrolling.edges = settings.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = settings.frameRateLimit;
     InterfaceRefresh.setTarget(settings.interfaceRefreshRate);
@@ -354,6 +432,7 @@ final class AppServices extends ChangeNotifier {
       settings: settings,
     );
     services._detectHub();
+    await services._restoreAnime();
     if (janus.isAuthenticated) {
       unawaited(services.playback.registerCapabilities().catchError((Object e) {
         debugPrint('[emby] capabilities: $e');
@@ -522,6 +601,7 @@ final class AppServices extends ChangeNotifier {
     CardMarks.favorites = next.favoriteBadge;
     CardMarks.collectionFrame = next.collectionFrame;
     CardMarks.rounded = next.roundedCorners;
+    CardMarks.roundCast = next.roundCast;
     RevealScrolling.edges = next.rowScrolling == RowScrolling.edges;
     if (Host.isDesktop) ZerkBinding.maxFps = next.frameRateLimit;
     InterfaceRefresh.setTarget(next.interfaceRefreshRate);
@@ -536,6 +616,7 @@ final class AppServices extends ChangeNotifier {
     if (xtreamChanged) unawaited(_detectEmbyTv());
     final hiddenNow = hiddenLibraries;
     final hiddenChanged = hiddenNow.length != hiddenBefore.length || !hiddenNow.containsAll(hiddenBefore);
+    if (hiddenChanged) _animeAt = null;
     if (metadataChanged || recommendationsChanged || hiddenChanged) markLibraryChanged();
   }
 
@@ -582,7 +663,7 @@ final class AppServices extends ChangeNotifier {
       debugPrint('[hub] link dropped: ${e.code}');
       HubLink.droppedMessage = e.message;
       applyHubLook();
-      await updateSettings(_settings.copyWith(
+      await updateSettings(InterfaceDefaults.apply(_settings, const {}).copyWith(
         seerrUrl: '',
         seerrApiKey: '',
         tmdbApiKey: '',
@@ -645,7 +726,8 @@ final class AppServices extends ChangeNotifier {
     await HubLink.unlink();
     HubNotices.clear();
     applyHubLook();
-    if (wasRelay) await updateSettings(_settings.copyWith(seerrUrl: '', seerrApiKey: ''));
+    final own = InterfaceDefaults.apply(_settings, const {});
+    await updateSettings(wasRelay ? own.copyWith(seerrUrl: '', seerrApiKey: '') : own);
     notifyListeners();
   }
 

@@ -107,7 +107,8 @@ abstract interface class PlayerBackend {
 
   void selectTrack(String type, String? id);
 
-  void addSubtitle(Uri url, {required String format, required String title, String? language});
+  void addSubtitle(Uri url,
+      {required String format, required String title, String? language, List<String> fonts = const []});
 
   void osd(String command, Object? data);
 

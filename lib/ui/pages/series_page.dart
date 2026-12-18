@@ -20,6 +20,7 @@ import '../widgets/backdrop.dart';
 import '../widgets/cards.dart';
 import '../widgets/common.dart';
 import '../widgets/media_row.dart';
+import '../widgets/net_image.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/report_problem.dart';
 import '../widgets/rows_scroll_view.dart';
@@ -374,10 +375,12 @@ class _SeriesPageState extends State<SeriesPage> {
   }
 
   Widget _seasonStrip() {
+    final services = AppServicesScope.of(context);
+    final posters = services.settings.seasonPosters;
     return Padding(
       padding: const EdgeInsets.only(bottom: 26),
       child: SizedBox(
-        height: 64,
+        height: posters ? _seasonPosterWidth * 1.5 + 70 : 64,
         child: FocusZone(
           debugLabel: 'seasons',
           preferredEntry: () => _seasonId == null ? null : _seasonNodes[_seasonId!],
@@ -386,11 +389,58 @@ class _SeriesPageState extends State<SeriesPage> {
             clipBehavior: Clip.none,
             padding: const EdgeInsets.symmetric(horizontal: pageLeft),
             itemCount: _seasons.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            separatorBuilder: (_, _) => SizedBox(width: posters ? 22 : 12),
             itemBuilder: (context, i) {
               final season = _seasons[i];
               final selected = season.id == _seasonId;
               final unwatched = season.unplayedItemCount ?? 0;
+              if (posters) {
+                final name = season.indexNumber == 0 ? context.l10n.specials : season.name;
+                return TvFocusable(
+                  focusNode: _seasonNode(season.id),
+                  onFocusChange: (f) => f && !InputMode.isPointer ? _selectSeason(season.id) : null,
+                  onSelect: () => InputMode.isPointer
+                      ? _selectSeason(season.id)
+                      : ZoneNavigator.move(TraversalDirection.down),
+                  selectSound: InputMode.isPointer ? UiSound.select : null,
+                  builder: (context, focused) => SizedBox(
+                    width: _seasonPosterWidth,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const SizedBox(height: 10),
+                      FocusFrame(
+                        focused: focused,
+
+                        child: Opacity(
+                          opacity: focused || selected ? 1 : 0.6,
+                          child: SizedBox(
+                            width: _seasonPosterWidth,
+                            height: _seasonPosterWidth * 1.5,
+                            child: NetImage(
+                              url: services.catalog.poster(season, width: _seasonPosterWidth),
+                              width: _seasonPosterWidth,
+                              fallback: TitleArt(title: name),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Flexible(
+                          child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: Zt.label.copyWith(fontSize: 19, color: focused || selected ? Zc.text : Zc.textMuted)),
+                        ),
+                        if (season.isPlayed) ...[
+                          const SizedBox(width: 8),
+                          Icon(Icons.check_rounded, size: 20, color: Zc.accentSoft),
+                        ] else if (unwatched > 0) ...[
+                          const SizedBox(width: 8),
+                          Text('$unwatched', style: Zt.caption.copyWith(color: Zc.accentSoft, fontWeight: FontWeight.w800)),
+                        ],
+                      ]),
+                    ]),
+                  ),
+                );
+              }
               return TvFocusable(
                 focusNode: _seasonNode(season.id),
                 onFocusChange: (f) => f && !InputMode.isPointer ? _selectSeason(season.id) : null,
@@ -426,6 +476,8 @@ class _SeriesPageState extends State<SeriesPage> {
       ),
     );
   }
+
+  static const _seasonPosterWidth = 132.0;
 
   static String _seasonLabel(L10n l10n, EmbyItem season) {
     final name = season.indexNumber == 0 ? l10n.specials : season.name;

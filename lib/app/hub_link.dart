@@ -11,6 +11,7 @@ import '../core/host.dart';
 import '../data/season_events.dart';
 import '../playback/player_settings.dart';
 import 'app_settings.dart';
+import 'interface_defaults.dart';
 import 'release.dart';
 
 final class HubFeatures {
@@ -167,6 +168,8 @@ final class HubConfig {
 
   String get displayName => branding.name.isNotEmpty ? branding.name : serverName;
 
+  Map<Object?, Object?> get interfaceDefaults => _map('interface');
+
   Map<String, Object?> get playerDefaults => json['player'] is Map ? Map<String, Object?>.from(json['player'] as Map) : const {};
 
   List<Map<String, Object?>> get fixes => [
@@ -187,7 +190,7 @@ final class HubConfig {
     ];
     final language = _text('metadataLanguage');
     final following = s.metadataLanguage == (s.hubMetadataLanguage ?? previousLanguage ?? '');
-    return s.copyWith(
+    return InterfaceDefaults.apply(s, interfaceDefaults).copyWith(
       tmdbApiKey: _text('tmdbApiKey'),
       mdblistApiKey: _text('mdblistApiKey'),
       metadataLanguage: following ? language : null,

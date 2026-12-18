@@ -538,6 +538,55 @@ final class CatalogApi {
     return page.items.firstOrNull;
   }
 
+  Future<List<Map<String, dynamic>>> animeScan(String libraryId) async {
+    final json = await _janus.client.getJson('/Users/$_userId/Items', queryParameters: {
+      'ParentId': libraryId,
+      'IncludeItemTypes': 'Movie,Series',
+      'Recursive': 'true',
+      'Fields': 'Genres,Tags,ProviderIds,ProductionLocations,Path',
+      'EnableImages': 'false',
+      'EnableUserData': 'false',
+      'EnableTotalRecordCount': 'false',
+    });
+    return [
+      for (final raw in (json['Items'] as List? ?? const []))
+        if (raw is Map) raw.cast<String, dynamic>(),
+    ];
+  }
+
+  static List<List<String>> idChunks(Iterable<String> ids, {int budget = 3000}) {
+    final chunks = <List<String>>[];
+    var size = 0;
+    for (final id in ids) {
+      if (chunks.isEmpty || size + id.length + 1 > budget) {
+        chunks.add([]);
+        size = 0;
+      }
+      chunks.last.add(id);
+      size += id.length + 1;
+    }
+    return chunks;
+  }
+
+  Future<List<EmbyItem>> byIds(
+    Iterable<String> ids, {
+    List<String>? types,
+    List<String>? genres,
+    String? filters,
+    String fields = '$cardFields,DateCreated',
+  }) async {
+    final pages = await Future.wait([
+      for (final chunk in idChunks(ids))
+        query(ids: chunk, types: types, genres: genres, filters: filters, limit: chunk.length, fields: fields),
+    ]);
+    final seen = <String>{};
+    return [
+      for (final page in pages)
+        for (final item in page.items)
+          if (seen.add(item.id)) item,
+    ];
+  }
+
   Future<List<String>> genres({String? parentId, List<String>? types}) async {
     final json = await _janus.client.getJson('/Genres', queryParameters: {
       'UserId': _userId,

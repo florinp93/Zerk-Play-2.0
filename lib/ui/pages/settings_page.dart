@@ -714,6 +714,12 @@ class _SettingsPageState extends State<SettingsPage> {
             options: {LibraryView.posters: l10n.viewPosters, LibraryView.cards: l10n.viewCards, LibraryView.list: l10n.viewList},
             onChanged: (v) => services.updateSettings(app.copyWith(libraryView: v)),
           ),
+          SettingToggleRow(
+            title: l10n.foldersView,
+            subtitle: l10n.foldersViewHint,
+            value: app.foldersView,
+            onChanged: (v) => services.updateSettings(app.copyWith(foldersView: v)),
+          ),
           SettingChoiceRow<PosterSize>(
             title: l10n.posterSize,
             subtitle: l10n.posterSizeHint,
@@ -813,6 +819,18 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: l10n.roundedCornersHint,
             value: app.roundedCorners,
             onChanged: (v) => services.updateSettings(app.copyWith(roundedCorners: v)),
+          ),
+          SettingToggleRow(
+            title: l10n.roundCast,
+            subtitle: l10n.roundCastHint,
+            value: app.roundCast,
+            onChanged: (v) => services.updateSettings(app.copyWith(roundCast: v)),
+          ),
+          SettingToggleRow(
+            title: l10n.seasonPosters,
+            subtitle: l10n.seasonPostersHint,
+            value: app.seasonPosters,
+            onChanged: (v) => services.updateSettings(app.copyWith(seasonPosters: v)),
           ),
           SettingToggleRow(
             title: l10n.groupCollections,

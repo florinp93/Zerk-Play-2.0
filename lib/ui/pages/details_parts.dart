@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../playback/versions.dart';
 import '../core/age_rating.dart';
 import '../core/artwork.dart';
+import '../core/card_marks.dart';
 import '../core/clock_format.dart';
 import '../core/input_mode.dart';
 import '../focus/focus_zone.dart';
@@ -102,10 +103,12 @@ class CastRow extends StatelessWidget {
     final shown = [...directors.take(1), ...cast];
     if (shown.isEmpty) return const SizedBox.shrink();
     final catalog = AppServicesScope.read(context).catalog;
+    final round = CardMarks.roundCast;
+    final photoHeight = round ? 140.0 : 210.0;
     return MediaRow(
       left: left,
       title: context.l10n.castAndCrew,
-      height: 260,
+      height: photoHeight + 120,
       itemCount: shown.length,
       itemBuilder: (context, i) {
         final p = shown[i];
@@ -120,16 +123,22 @@ class CastRow extends StatelessWidget {
                 curve: Curves.easeOutBack,
                 child: Container(
                   width: 140,
-                  height: 140,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                  height: photoHeight,
+                  foregroundDecoration: BoxDecoration(
+                    shape: round ? BoxShape.circle : BoxShape.rectangle,
+                    borderRadius: round ? null : BorderRadius.circular(CardMarks.rounded ? Zs.radius : 0),
                     border: Border.all(color: focused ? Colors.white : Colors.transparent, width: 3),
+                  ),
+                  decoration: BoxDecoration(
+                    shape: round ? BoxShape.circle : BoxShape.rectangle,
+                    borderRadius: round ? null : BorderRadius.circular(CardMarks.rounded ? Zs.radius : 0),
                     color: Zc.surfaceHigh,
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: NetImage(
                     url: catalog.personPhoto(p),
                     width: 140,
+                    height: photoHeight,
                     fallback: Center(child: Text(_initials(p.name), style: Zt.headline.copyWith(color: Zc.textFaint))),
                   ),
                 ),
