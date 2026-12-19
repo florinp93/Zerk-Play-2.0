@@ -301,7 +301,7 @@ final class PlaybackSession {
             audio: item.isAudio,
             skipAddresses: skipAddresses);
       }
-      await _prepareHdr(VersionInfo(source).hdr != null);
+      await _prepareHdr(VersionInfo(source).hdr != null || (Host.isWindows && !_settings.confOnly && _settings.rtxVideoHdr && !item.isAudio));
       if (_finishing) return;
 
       _current = _Current(

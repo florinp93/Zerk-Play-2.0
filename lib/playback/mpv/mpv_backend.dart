@@ -63,6 +63,8 @@ final class MpvBackend implements PlayerBackend {
 
   bool _framed = false;
   String? _softDeint;
+  String? _rtxFilter;
+  bool _rtxBusy = false;
   bool _confOnly = false;
 
   @override
@@ -353,6 +355,44 @@ final class MpvBackend implements PlayerBackend {
     osd('deinterlacer', {'filter': want, 'mode': _settings.deinterlace});
   }
 
+  Future<void> _matchRtxVideo() async {
+    if (_rtxBusy || !wantsRtxVideo(_settings, linux: Host.isLinux)) return;
+    _rtxBusy = true;
+    try {
+      final hwdec = _mpv.getString('hwdec-current') ?? '';
+      final params = _mpv.state.value.videoParams;
+      final w = (params['w'] as num?)?.toInt() ?? 0;
+      final h = (params['h'] as num?)?.toInt() ?? 0;
+      final gamma = params['gamma'] as String?;
+      String? want;
+      String? skipped;
+      if (hwdec != 'd3d11va') {
+        skipped = 'needs d3d11va hardware decoding, decoder is ${hwdec.isEmpty ? 'unknown' : hwdec}';
+      } else if (w > 0 && h > 0) {
+        var scale = 1.0;
+        if (_settings.rtxSuperResolution) {
+          final screens = await NativeWindow.monitors();
+          final screen = screens.where((m) => m.current).firstOrNull ?? screens.where((m) => m.primary).firstOrNull;
+          if (screen != null) {
+            scale = rtxUpscaleFactor(videoW: w, videoH: h, screenW: screen.width, screenH: screen.height);
+          }
+        }
+        final sdr = gamma != 'pq' && gamma != 'hlg';
+        final trueHdr = _settings.rtxVideoHdr && _settings.hdrPassthrough && sdr && (await NativeWindow.hdrStatus()).enabled;
+        want = rtxVideoFilter(scale: scale, trueHdr: trueHdr);
+        if (want == null) skipped = 'nothing to do for ${w}x$h ${gamma ?? ''}';
+      }
+      if (_route == null || want == _rtxFilter) return;
+      if (_rtxFilter != null) _mpv.command(['vf', 'remove', '@zrtx']);
+      if (want != null) _mpv.command(['vf', 'add', want]);
+      _rtxFilter = want;
+      debugPrint('[mpv] RTX Video: ${want ?? 'off ($skipped)'}');
+      osd('rtx', want == null ? null : {'vsr': want.contains('scaling-mode=nvidia'), 'hdr': want.contains('nvidia-true-hdr')});
+    } finally {
+      _rtxBusy = false;
+    }
+  }
+
   void _onEvent(MpvEvent e) {
     switch (e) {
       case MpvFileLoaded():
@@ -363,6 +403,7 @@ final class MpvBackend implements PlayerBackend {
         if (!_framed) debugPrint('[mpv] first frame (hwdec ${_mpv.getString('hwdec-current')})');
         _framed = true;
         _matchDeinterlacer();
+        unawaited(_matchRtxVideo());
         if (_curtain.phase == 'playing') unawaited(_showVideo(true));
       case MpvEndFile(:final reason, :final error) when reason == MpvEndFileReason.error:
         debugPrint('[mpv] end of file: ERROR $error');

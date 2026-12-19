@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../core/host.dart';
 import '../dialogue_downmix.dart';
 import '../player_settings.dart';
@@ -46,6 +48,7 @@ Map<String, String> buildMpvOptions({
     if (!linux) 'gpu-api': 'd3d11',
     if (!linux && own && settings.gpuAdapter.isNotEmpty) 'd3d11-adapter': settings.gpuAdapter,
     if (!linux) 'target-colorspace-hint': settings.hdrPassthrough ? 'yes' : 'no',
+    if (!linux && settings.hdrPassthrough && !(own && customDisplayTarget(settings))) 'target-colorspace-hint-mode': 'source',
     if (!linux && !settings.hdrPassthrough && !(own && hdrTargets.contains(settings.targetTrc))) 'd3d11-output-csp': 'srgb',
     'hwdec': 'auto-safe',
     'hwdec-codecs': 'all',
@@ -123,6 +126,27 @@ Map<String, String> pictureOptions(PlayerSettings settings, {required bool linux
 }
 
 const hdrTargets = {'pq', 'hlg'};
+
+bool customDisplayTarget(PlayerSettings s) => s.targetPeak > 0 || s.targetTrc != 'auto' || s.targetPrim != 'auto';
+
+bool wantsRtxVideo(PlayerSettings s, {required bool linux}) =>
+    !linux && !s.confOnly && (s.rtxSuperResolution || s.rtxVideoHdr);
+
+String? rtxVideoFilter({required double scale, required bool trueHdr}) {
+  final upscale = scale > 1.01;
+  if (!upscale && !trueHdr) return null;
+  final opts = [
+    if (upscale) ...['scale=${scale.toStringAsFixed(4)}', 'scaling-mode=nvidia'],
+    if (trueHdr) 'nvidia-true-hdr=yes',
+  ];
+  return '@zrtx:d3d11vpp=${opts.join(':')}';
+}
+
+double rtxUpscaleFactor({required int videoW, required int videoH, required int screenW, required int screenH}) {
+  if (videoW <= 0 || videoH <= 0 || screenW <= 0 || screenH <= 0) return 1;
+  final fit = math.min(screenW / videoW, screenH / videoH);
+  return fit.clamp(1.0, 4.0);
+}
 
 bool hdrPeakDetection(PlayerSettings s) =>
     s.hdrComputePeak == 'yes' || (s.hdrComputePeak == 'auto' && s.videoQuality != VideoQuality.fast);

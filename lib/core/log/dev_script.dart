@@ -85,6 +85,8 @@ abstract final class DevScript {
             scopeScreen: shape.scope,
             anamorphic: shape.anamorphic,
             deinterlacer: parts.length > 2 ? parts[2] : 'auto',
+            rtxSuperResolution: parts.length > 3 && parts[3].contains('vsr'),
+            rtxVideoHdr: parts.length > 3 && parts[3].contains('rtxhdr'),
           );
           final player = _test = MpvBackend(navigator: nav, settings: settings, l10n: lookupL10n(const Locale('en')));
           await player.open();
@@ -93,9 +95,9 @@ abstract final class DevScript {
           });
           player.osd('config', {'scope': shape.scope, 'anamorphic': shape.anamorphic, 'autoCrop': true});
           player.osd('state', {'phase': 'loading', 'title': 'Test clip', 'subtitle': ''});
-          player.load(arg.isEmpty
+          player.load(arg.isEmpty || arg == '-'
               ? Uri.parse('https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4')
-              : Uri.file(arg));
+              : arg.startsWith('http') ? Uri.parse(arg) : Uri.file(arg));
           await _wait(2500);
           player.osd('state', {'phase': 'playing', 'title': 'Test clip', 'subtitle': ''});
           player.osd('crop', {'crop': 0, 'interval': 2});

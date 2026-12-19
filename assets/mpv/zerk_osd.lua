@@ -109,7 +109,7 @@ local S = {
   versions_title = nil,
   quality = nil,
   downmix = nil,
-  deint_filter = nil, deint_mode = "auto",
+  deint_filter = nil, deint_mode = "auto", rtx = nil,
   trick = nil, trick_img = nil, trick_req = nil,
   trick_filmstrip = false, trick_size = 17, trick_distance = 10, trick_follow = true, trick_pause = false,
   scrub_paused = false,
@@ -359,6 +359,17 @@ local function set_deinterlace(mode)
   end
 end
 
+local function rtx_info()
+  local parts = {}
+  if S.rtx.vsr then
+    local w, h = prop("video-params/w", 0), prop("video-params/h", 0)
+    local ow, oh = prop("video-out-params/w", 0), prop("video-out-params/h", 0)
+    parts[#parts + 1] = ow > 0 and string.format("Super Resolution  ·  %d×%d → %d×%d", w, h, ow, oh) or "Super Resolution"
+  end
+  if S.rtx.hdr then parts[#parts + 1] = "HDR" end
+  return table.concat(parts, "  ·  ")
+end
+
 local function deinterlace_info()
   local mode = deinterlace_mode()
   if mode == "no" then return tr("off") end
@@ -578,7 +589,8 @@ apply_crop = function()
   set_once("video-aspect-override", plain_override(S.aspect))
   set_once("panscan", S.aspect == "zoom" and "1" or "0")
   local c = S.crop
-  local vw, vh = prop("video-params/w", 0), prop("video-params/h", 0)
+  local vw, vh = prop("video-out-params/w", 0), prop("video-out-params/h", 0)
+  if vw == 0 then vw, vh = prop("video-params/w", 0), prop("video-params/h", 0) end
   if not S.autocrop or not c or vw == 0 or (S.aspect ~= "auto" and S.aspect ~= "zoom") then
     if S.crop_applied then mp.set_property("video-crop", ""); S.crop_applied = nil; S.crop_box = nil end
     return
@@ -744,6 +756,7 @@ local function info_items()
     if hw == "" or hw == "no" then add(tr("info_video_decoder"), tr("info_software"))
     else add(tr("info_video_decoder"), tr("info_hardware") .. "  ·  " .. hw) end
     add(tr("deinterlace"), deinterlace_info())
+    if S.rtx then add("NVIDIA RTX Video", rtx_info()) end
     add(tr("video_scaler"), prop("scale", ""))
     add(tr("chroma_scaler"), prop("cscale", ""))
     local shaders = shader_names()
@@ -1921,6 +1934,10 @@ end)
 
 mp.register_script_message("downmix", function(raw)
   S.downmix = json(raw)
+end)
+
+mp.register_script_message("rtx", function(raw)
+  S.rtx = json(raw)
 end)
 
 mp.register_script_message("deinterlacer", function(raw)

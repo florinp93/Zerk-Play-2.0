@@ -499,6 +499,20 @@ class _SettingsPageState extends State<SettingsPage> {
                 options: {'': l10n.gpuAdapterDefault, for (final g in {..._gpus, if (p.gpuAdapter.isNotEmpty) p.gpuAdapter}) g: g},
                 onChanged: (v) => _savePlayer(p.copyWith(gpuAdapter: v)),
               ),
+            if (Host.isWindows && _gpus.any((g) => g.toUpperCase().contains('NVIDIA'))) ...[
+              SettingToggleRow(
+                title: l10n.rtxSuperResolution,
+                subtitle: l10n.rtxSuperResolutionHint,
+                value: p.rtxSuperResolution, enabled: !p.confOnly,
+                onChanged: (v) => _savePlayer(p.copyWith(rtxSuperResolution: v)),
+              ),
+              SettingToggleRow(
+                title: l10n.rtxVideoHdr,
+                subtitle: l10n.rtxVideoHdrHint,
+                value: p.rtxVideoHdr, enabled: !p.confOnly && p.hdrPassthrough,
+                onChanged: (v) => _savePlayer(p.copyWith(rtxVideoHdr: v)),
+              ),
+            ],
             const SizedBox(height: 16),
             SettingActionRow(
               title: l10n.advancedVideo,

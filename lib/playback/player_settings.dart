@@ -95,6 +95,8 @@ final class PlayerSettings {
     this.hdrPeakPercentile = 0,
     this.hdrContrastRecovery = -1,
     this.deband = false,
+    this.rtxSuperResolution = false,
+    this.rtxVideoHdr = false,
     this.videoOutput = 'gpu-next',
     this.detailedLog = true,
     this.scopeScreen = 0,
@@ -181,6 +183,8 @@ final class PlayerSettings {
   final double hdrPeakPercentile;
   final double hdrContrastRecovery;
   final bool deband;
+  final bool rtxSuperResolution;
+  final bool rtxVideoHdr;
 
   final String videoOutput;
 
@@ -275,6 +279,8 @@ final class PlayerSettings {
     double? hdrPeakPercentile,
     double? hdrContrastRecovery,
     bool? deband,
+    bool? rtxSuperResolution,
+    bool? rtxVideoHdr,
     String? videoOutput,
     bool? detailedLog,
     double? scopeScreen,
@@ -342,6 +348,8 @@ final class PlayerSettings {
       hdrPeakPercentile: hdrPeakPercentile ?? this.hdrPeakPercentile,
       hdrContrastRecovery: hdrContrastRecovery ?? this.hdrContrastRecovery,
       deband: deband ?? this.deband,
+      rtxSuperResolution: rtxSuperResolution ?? this.rtxSuperResolution,
+      rtxVideoHdr: rtxVideoHdr ?? this.rtxVideoHdr,
       videoOutput: videoOutput ?? this.videoOutput,
       detailedLog: detailedLog ?? this.detailedLog,
       scopeScreen: scopeScreen ?? this.scopeScreen,
@@ -411,6 +419,8 @@ final class PlayerSettings {
         'hdrPercentile': hdrPeakPercentile,
         'hdrContrast': hdrContrastRecovery,
         'deband': deband,
+        'rtxVsr': rtxSuperResolution,
+        'rtxHdr': rtxVideoHdr,
         'vo': videoOutput,
         'detailedLog': detailedLog,
         'scope': scopeScreen,
@@ -495,6 +505,8 @@ final class PlayerSettings {
       hdrPeakPercentile: pick('hdrPercentile', d.hdrPeakPercentile),
       hdrContrastRecovery: pick('hdrContrast', d.hdrContrastRecovery),
       deband: pick('deband', d.deband),
+      rtxSuperResolution: pick('rtxVsr', d.rtxSuperResolution),
+      rtxVideoHdr: pick('rtxHdr', d.rtxVideoHdr),
       videoOutput: pick('vo', d.videoOutput),
       detailedLog: pick('detailedLog', d.detailedLog),
       scopeScreen: pick('scope', d.scopeScreen),
