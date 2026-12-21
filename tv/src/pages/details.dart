@@ -5,6 +5,8 @@ import '../../../lib/app/app_settings.dart';
 import '../../../lib/core/emby/models/emby_item.dart';
 import '../../../lib/core/emby/models/media_source.dart';
 import '../../../lib/data/details_model.dart';
+import '../../../lib/data/title_text.dart';
+import '../../../lib/data/folders.dart';
 import '../../../lib/data/seerr_api.dart';
 import '../../../lib/l10n/app_localizations.dart';
 import '../../../lib/playback/track_labels.dart';
@@ -39,7 +41,7 @@ class DetailsPage extends TitlePage {
   final DetailsModel _m;
 
   @override
-  List<String> get order => const ['actions', 'siblings', 'collection-button', 'collection-films', 'chapters', 'cast', 'tags', 'similar'];
+  List<String> get order => const ['actions', 'siblings', 'collection-button', 'collection-films', 'chapters', 'cast', 'extras', 'tags', 'similar'];
 
   bool _disposed = false;
 
@@ -92,7 +94,8 @@ class DetailsPage extends TitlePage {
     if (_m.chapters.length > 1 && _m.chapters.any((c) => c.isNamed || c.imageTag != null)) {
       put('chapters', '${item.id}|${_m.chapters.length}', (z) => _chapters(item, z));
     }
-    put('cast', '${item.id}|${item.people.length}', (z) => castRow(item.people, z));
+    put('cast', '${item.id}|${item.people.length}|${s.settings.roundCast}', (z) => castRow(item.people, z));
+    if (_m.specials.isNotEmpty) put('extras', '${item.id}|${_m.specials.length}', (z) => _extras(z));
     if (_m.tags.isNotEmpty) put('tags', '${_m.tags.length}', (z) => tagsRow(_m.tags, z));
     if (_m.similar.isNotEmpty) put('similar', '${_m.similar.length}', (z) => similarRow(_m.similar, z));
     if (source != null && !techUnder) put('tech', source.id, (_) => _techInfo(source));
@@ -202,12 +205,32 @@ class DetailsPage extends TitlePage {
         build: (data, i) {
           final e = data as EmbyItem;
           return cards.landscape(e,
-              title: '${e.indexNumber ?? ''}. ${e.name}', subtitle: e.id == item.id ? l10n.nowShowing : formatRuntime(l10n, e.runtime))
+              title: episodeListTitle(l10n, e, marksSpecials: _m.siblings.any((o) => o.parentIndexNumber != 0)), subtitle: e.id == item.id ? l10n.nowShowing : formatRuntime(l10n, e.runtime))
             ..px('top', 12);
         },
         onActivateItem: (data) {
           final e = data as EmbyItem;
           if (e.id != item.id && !e.isVirtual) actions.replace(e);
+        },
+      ),
+      zones);
+
+  web.HTMLElement _extras(Zones zones) => row(
+      'extras',
+      MediaRowZone(
+        title: l10n.foldersExtras,
+        items: _m.specials,
+        cardWidth: landscapeWidth,
+        areaHeight: landscapeWidth * 9 / 16 + 90,
+        left: pageLeft,
+        build: (data, i) {
+          final e = data as EmbyItem;
+          return cards.landscape(e, title: displayName(e), subtitle: formatRuntime(l10n, e.runtime))..px('top', 12);
+        },
+        onActivateItem: (data) {
+          final e = data as EmbyItem;
+          UiSounds.play(UiSound.select);
+          actions.play(e, start: e.resumePosition);
         },
       ),
       zones);

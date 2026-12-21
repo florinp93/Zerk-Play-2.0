@@ -14,21 +14,21 @@ import '../../../lib/data/home_rows.dart';
 import '../../../lib/data/recommendations.dart';
 import '../../../lib/data/season_events.dart';
 import '../../../lib/data/seerr_api.dart';
+import '../../../lib/ui/core/artwork.dart';
 import '../../../lib/data/spotlight.dart';
 import '../../../lib/data/moods.dart';
 import '../../../lib/data/mood_labels.dart';
 import '../../../lib/l10n/app_localizations.dart';
-import '../../../lib/ui/core/artwork.dart';
 import '../../../lib/ui/core/ui_sounds.dart';
 import '../cards.dart';
 import '../dom.dart';
 import '../events.dart';
 import '../hero.dart';
+import '../library_art.dart';
 import '../icons.dart';
 import '../media_row.dart';
 import '../nav.dart';
 import '../widgets.dart';
-import 'libraries.dart';
 
 const double _rowsTop = 24;
 const double _anchor = 64;
@@ -83,10 +83,12 @@ class _SpotZone extends ElementsZone {
 }
 
 final class _MoodPreview {
-  const _MoodPreview(this.titles, this.inLibrary);
+  const _MoodPreview(this.titles, this.inLibrary, {this.backdrop, this.posters = const []});
 
   final List<String> titles;
   final int inLibrary;
+  final Uri? backdrop;
+  final List<Uri> posters;
 }
 
 String _mix(int a, int b, double t, {double alpha = 1}) {
@@ -127,6 +129,7 @@ class HomePage extends Page {
       ..appendChild(_fade);
     _applyHero();
     s.addListener(_settingsChanged);
+    s.libraryChanged.addListener(_libraryChanged);
     _rowsKey = HomeRows.layoutKey(s);
     _track.appendChild(_spot);
     _spotReady = s.isSignedIn && s.settings.heroSize != HeroSize.off
@@ -163,6 +166,8 @@ class HomePage extends Page {
   bool _heroSet = false;
   bool _disposed = false;
   Timer? _heroTimer;
+  Timer? _liveTimer;
+  List<(MediaRowZone, bool)> _later = const [];
   final _moodLoads = <String, Future<_MoodPreview>>{};
   final _moodPreviews = <String, _MoodPreview>{};
   final _spot = div('spotlight');
@@ -306,6 +311,21 @@ class HomePage extends Page {
     });
   }
 
+  void _libraryChanged() {
+    if (_disposed || !_loaded) return;
+    _recipe.forgetTaste();
+    _started.clear();
+    if (s.isSignedIn && s.settings.heroSize != HeroSize.off) {
+      unawaited(SpotlightEntry.load(s).then((entries) {
+        if (_disposed || entries.isEmpty) return;
+        if (current == _spotZone) return _setSpotlight(entries);
+        _entries = entries;
+        _renderSpot();
+      }, onError: (Object e) => AppLog.write('[home] spotlight: $e')));
+    }
+    _pump();
+  }
+
   void _pump() {
     if (!_loaded || _disposed) return;
     for (final slot in _slots) {
@@ -401,11 +421,7 @@ class HomePage extends Page {
   }
 
   web.HTMLElement _libraryTile(ServerLibrary library) => div('card landscape', [
-        _cards.frame([
-          netImage(library.imageTag == null ? null : s.catalog.image(library.id, ImageKind.primary, tag: library.imageTag, width: 640),
-              titleArt(library.name, iconCode: libraryIcon(library))),
-        ]),
-        _cards.caption(library.name, null, always: true),
+        _cards.frame([libraryArtTile(s, l10n, library)]),
       ]);
 
   web.HTMLElement _channelTile(TvChannel channel) {
@@ -444,9 +460,31 @@ class HomePage extends Page {
     final color = mood.color;
     final pillHost = div('mood-pill');
     final line = div('mood-line', [web.Text(labels.tagline)]);
+    final artHost = div('mood-art-host', [_moodArt(mood.backdropUrl())]);
+    final fan = div('mood-fan');
+    final content = div('mood-content', [
+      div('mood-head', [div('mood-icon', [icon(_moodIcon(mood.id))])..style.background = _mix(color, color, 0), pillHost]),
+      div('mood-title', [web.Text(labels.title)]),
+      line,
+    ]);
     void show(_MoodPreview p) {
       if (p.inLibrary > 0) pillHost.appendChild(pill(l10n.moodInLibrary(p.inLibrary), color: 'rgba(0, 0, 0, .55)'));
       if (p.titles.isNotEmpty) line.textContent = p.titles.join(' · ');
+      if (p.backdrop != null && p.backdrop != mood.backdropUrl()) {
+        artHost
+          ..clear()
+          ..appendChild(_moodArt(p.backdrop));
+      }
+      if (p.posters.isNotEmpty) {
+        content.classList.add('with-fan');
+        final n = p.posters.length;
+        for (var i = n - 1; i >= 0; i--) {
+          fan.appendChild(img(p.posters[i], cls: 'mood-fan-poster')
+            ..style.right = '${((n - 1 - i) * 79 * 0.62).round()}px'
+            ..style.bottom = i == 0 ? '0' : '6px'
+            ..style.transform = 'rotate(${((i - (n - 1) / 2) * 3.4).toStringAsFixed(1)}deg)');
+        }
+      }
     }
 
     final shown = _moodPreviews[mood.id];
@@ -455,9 +493,15 @@ class HomePage extends Page {
     } else {
       _moodLoads.putIfAbsent(mood.id, () async {
         final items = await mood.items(s.recommender, tv: mood.movie == null, pages: 1);
+        final c = s.catalog;
+        Uri? backdrop(Object i) => i is EmbyItem ? c.backdrop(i, width: 1280) : (i as SeerrMedia).backdrop(width: 1280);
+        Uri? poster(Object i) => i is EmbyItem ? c.poster(i, width: 120) : (i as SeerrMedia).poster(width: 185);
+        final ordered = [...items.whereType<EmbyItem>(), ...items.whereType<SeerrMedia>()];
         return _MoodPreview(
-          [for (final i in items.take(3)) i is EmbyItem ? i.name : (i as SeerrMedia).title],
+          [for (final i in ordered.take(3)) i is EmbyItem ? i.name : (i as SeerrMedia).title],
           items.whereType<EmbyItem>().length,
+          backdrop: ordered.map(backdrop).nonNulls.firstOrNull,
+          posters: ordered.map(poster).nonNulls.take(3).toList(),
         );
       }).then((p) {
         _moodPreviews[mood.id] = p;
@@ -466,23 +510,19 @@ class HomePage extends Page {
     }
     final frame = _cards.frame([
       div('mood-base')..style.background = _mix(color, 0xFF0B0B12, 0.55),
-      _moodArt(mood),
+      artHost,
       div('mood-shade')
         ..style.setProperty('--mood-dark', _mix(color, 0xFF000000, 0.55, alpha: 0.95))
         ..style.setProperty('--mood-tint', _mix(color, color, 0, alpha: 0.45))
         ..style.setProperty('--mood-tint-focus', _mix(color, color, 0, alpha: 0.15)),
-      div('mood-content', [
-        div('mood-head', [div('mood-icon', [icon(_moodIcon(mood.id))])..style.background = _mix(color, color, 0), pillHost]),
-        div('mood-title', [web.Text(labels.title)]),
-        line,
-      ]),
+      fan,
+      content,
     ], cls: 'mood-frame');
     frame.style.setProperty('--mood-glow', _mix(color, color, 0, alpha: 0.55));
     return div('card landscape mood', [frame]);
   }
 
-  web.HTMLElement _moodArt(Mood mood) {
-    final url = mood.backdropUrl();
+  web.HTMLElement _moodArt(Uri? url) {
     if (url == null) return div('mood-art');
     late final web.HTMLImageElement image;
     image = img(url, cls: 'mood-art', onError: () => image.remove());
@@ -548,7 +588,8 @@ class HomePage extends Page {
     final event = content.event;
     final next = content.next;
     final upNext = content.upNext();
-    final rowWidth = screenWidth - (contentLeft - 24) - 48 - 468;
+    const inset = 40.0;
+    final rowWidth = screenWidth - (contentLeft - 24) - 48 - 468 + inset;
     final buttons = [
       tvButton(EventIc.autoAwesome, l10n.openEvent, primary: true)..style.background = eventAccent(event),
       if (next != null) tvButton(Ic.play, l10n.watchNext),
@@ -566,7 +607,7 @@ class HomePage extends Page {
       items: upNext,
       cardWidth: posterWidth,
       areaHeight: cardAreaHeight(CardStyle.poster),
-      left: 0,
+      left: inset,
       viewWidth: rowWidth,
       build: (data, i) => _cards.mixed(data, CardStyle.poster, i + 1)..px('top', 14),
       onFocusItem: _focusData,
@@ -634,10 +675,7 @@ class HomePage extends Page {
               overview: data.event.spotlight?.text,
               meta: [data.event.name, countdownLabel(l10n, data.event.spotlight, DateTime.now())])
           : data is ServerLibrary
-          ? HeroInfo(
-              key: 'library:${data.id}',
-              title: data.name,
-              backdrop: data.imageTag == null ? null : s.catalog.image(data.id, ImageKind.primary, tag: data.imageTag, width: 1280))
+          ? HeroInfo(key: 'library:${data.id}', title: data.name)
           : data is TvChannel
           ? _channelHero(data)
           : data is Mood
@@ -645,13 +683,19 @@ class HomePage extends Page {
               key: data.id,
               title: moodLabels(l10n, data).title,
               overview: moodLabels(l10n, data).tagline,
-              backdrop: data.backdropUrl(width: 1280),
+              backdrop: preview?.backdrop ?? data.backdropUrl(width: 1280),
               meta: [if (preview != null && preview.titles.isNotEmpty) preview.titles.join(' · ')])
           : HeroInfo.of(l10n, s, data);
       _hero.show(info);
       _backdrop.show(info.backdrop);
       _heroKey = info.key;
       _runSpot();
+      if (data is ServerLibrary) {
+        TvLibraryArt.of(s, data).then((art) {
+          if (_disposed || _heroKey != info.key || art.backdrop == null) return;
+          _backdrop.show(art.backdrop);
+        });
+      }
     }
 
     if (immediate) {
@@ -677,11 +721,28 @@ class HomePage extends Page {
     }
     final scroll = focusIndex < 0 || current == _spotZone ? 0.0 : math.max(0.0, focusTop + rowTitleHeight + 14 - _anchor);
     final view = 1080 - (_viewport.offsetTop > 0 ? _viewport.offsetTop : 497);
+    final later = <(MediaRowZone, bool)>[];
     for (var i = 0; i < _slots.length; i++) {
       final slot = _slots[i];
+      final zone = slot.zone;
+      if (zone == null) continue;
       final top = tops[i] - scroll, bottom = top + slot.height;
-      slot.zone?.live = bottom > -600 && top < view + 300;
+      final onScreen = bottom > -60 && top < view + 60;
+      final near = bottom > -900 && top < view + 900;
+      if (onScreen) {
+        zone.live = true;
+      } else {
+        later.add((zone, near));
+      }
     }
+    _later = later;
+    _liveTimer ??= Timer(const Duration(milliseconds: 320), () {
+      _liveTimer = null;
+      if (_disposed) return;
+      for (final (zone, near) in _later) {
+        zone.live = near;
+      }
+    });
     _track.moveTo(0, -scroll);
     _fade.toggle('on', scroll > 0);
   }
@@ -699,8 +760,10 @@ class HomePage extends Page {
   void dispose() {
     _disposed = true;
     _heroTimer?.cancel();
+    _liveTimer?.cancel();
     _spotTimer?.cancel();
     s.removeListener(_settingsChanged);
+    s.libraryChanged.removeListener(_libraryChanged);
     for (final slot in _slots) { slot.zone?.live = false; }
   }
 }

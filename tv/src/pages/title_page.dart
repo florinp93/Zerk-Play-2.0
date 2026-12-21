@@ -13,6 +13,7 @@ import '../../../lib/data/tag_titles.dart';
 import '../../../lib/data/title_ratings.dart';
 import '../../../lib/data/title_tags.dart';
 import '../../../lib/l10n/app_localizations.dart';
+import '../../../lib/playback/live_session.dart';
 import '../../../lib/playback/versions.dart';
 import '../../../lib/ui/core/artwork.dart';
 import '../../../lib/ui/core/ui_sounds.dart';
@@ -38,7 +39,14 @@ bool overviewIsLong(String? text) => text != null && text.length > 260;
 
 class PageActions {
   const PageActions(
-      {required this.open, required this.openSeries, required this.replace, required this.push, required this.toast, required this.pop, required this.play});
+      {required this.open,
+      required this.openSeries,
+      required this.replace,
+      required this.push,
+      required this.toast,
+      required this.pop,
+      required this.play,
+      required this.playLive});
 
   final void Function(Object data) open;
   final void Function(String seriesId, String focusEpisodeId) openSeries;
@@ -48,6 +56,7 @@ class PageActions {
   final void Function() pop;
   final Future<EmbyItem?> Function(EmbyItem item,
       {Duration? start, String? mediaSourceId, int? audioIndex, int? subtitleIndex, List<EmbyItem> queue}) play;
+  final Future<void> Function(LiveShare share, {ZapList? zap, int channel}) playLive;
 }
 
 typedef Zones = List<(String, Zone)>;
@@ -165,14 +174,13 @@ abstract class TitlePage extends Page {
   web.HTMLElement errorView(Zones zones, String title, Object error, void Function() retry) {
     final button = tvButton(Ic.refresh, l10n.tryAgain);
     zones.add(('actions', ElementsZone([button], onActivate: (_) => retry())));
-    return div('details-error', [el('h2', cls: 'headline', text: title), el('p', cls: 'body', text: '$error'), button]);
+    return div('details-error', [el('h2', cls: 'headline', text: title), el('p', cls: 'body', text: '$error'), supportLine(l10n), button]);
   }
 
   web.HTMLElement titleBlock(EmbyItem item, {required List<String?> meta, TitleRatings? ratings, VersionInfo? version}) {
     final title = item.isEpisode ? (item.seriesName ?? item.name) : item.name;
     final logo = s.catalog.logo(item);
     final titleText = el('div', cls: 'details-title', text: title);
-    final critics = ratings?.critics, audience = ratings?.audience;
     return div('title-block', [
       logo == null ? titleText : netImage(logo, titleText, cls: 'details-logo'),
       if (item.isEpisode) el('div', cls: 'episode-line', text: [item.episodeCode, item.name].whereType<String>().join('  ·  ')),
@@ -263,19 +271,20 @@ abstract class TitlePage extends Page {
     final directors = people.where((p) => p.type == 'Director').toList();
     final shown = [...directors.take(1), ...cast];
     if (shown.isEmpty) return div('');
+    final round = s.settings.roundCast;
     return row(
         'cast',
         MediaRowZone(
           title: l10n.castAndCrew,
           items: shown,
           cardWidth: 150,
-          areaHeight: 260,
+          areaHeight: round ? 260 : 330,
           left: pageLeft,
           build: (data, i) {
             final p = data as Person;
             final initials = p.name.split(' ').where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
             return div('card person', [
-              div('frame round', [netImage(s.catalog.personPhoto(p), div('initials', [el('span', text: initials)]))]),
+              div(round ? 'frame round' : 'frame portrait', [netImage(s.catalog.personPhoto(p), div('initials', [el('span', text: initials)]))]),
               el('div', cls: 'person-name', text: p.name),
               el('div', cls: 'person-role', text: p.type == 'Director' ? l10n.director : (p.role ?? '')),
             ]);

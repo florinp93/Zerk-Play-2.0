@@ -4,6 +4,7 @@ import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/release_info.dart';
+import '../../data/title_text.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/age_rating.dart';
@@ -12,6 +13,8 @@ import '../theme/tokens.dart';
 import '../widgets/cards.dart';
 import '../widgets/common.dart';
 import '../widgets/net_image.dart';
+
+export '../../data/title_text.dart';
 
 @immutable
 class LogoHeroTag {
@@ -110,18 +113,6 @@ class HeroInfo {
         request: RequestStatuses.of(m),
         media: m,
       );
-}
-
-String? formatRuntime(L10n l10n, Duration? d) {
-  if (d == null || d.inMinutes <= 0) return null;
-  final h = d.inHours, m = d.inMinutes % 60;
-  return h > 0 ? (m > 0 ? l10n.runtimeHoursMinutes(h, m) : l10n.runtimeHours(h)) : l10n.runtimeMinutes(m);
-}
-
-String episodeListTitle(L10n l10n, EmbyItem e, {bool marksSpecials = false}) {
-  if (marksSpecials && e.parentIndexNumber == 0) return '${l10n.specialEpisode} - ${e.name}';
-  final end = e.indexNumberEnd != null && e.indexNumberEnd != e.indexNumber ? '-${e.indexNumberEnd}' : '';
-  return '${e.indexNumber ?? '•'}$end. ${e.name}';
 }
 
 double heroHeightOf(HeroSize size, double screenHeight, {required double full}) => switch (size) {

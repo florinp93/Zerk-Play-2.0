@@ -1160,5 +1160,18 @@
   "animeStudios": "Studiouri",
   "animeSeasons": "Ani",
   "animeAllFilter": "Toate",
-  "animePopular": "Anime populare"
+  "animePopular": "Anime populare",
+  "connectionLost": "Fără conexiune la internet",
+  "connectionLostHint": "Verifică rețeaua televizorului. Zerk Play continuă singur când revine conexiunea.",
+  "supportContact": "Ai nevoie de ajutor? Scrie la {email}",
+  "privacyPolicy": "Politica de confidențialitate",
+  "privacyPolicyHint": "Ce păstrează și ce trimite aplicația, și cum le ștergi",
+  "privacyQrHint": "Citește-o pe telefon: {url}",
+  "privacyDeleteData": "Ca să ștergi datele tale de pe acest televizor, deconectează-te din Setări → Cont. Deconectarea șterge tokenul de autentificare și setările tale personale. Dezinstalarea aplicației șterge tot restul.",
+  "privacyNoticeTitle": "Înainte să te conectezi",
+  "privacyNoticeBody": "Zerk Play păstrează pe acest televizor adresa serverului, numele de utilizator, tokenul de autentificare și setările, și trimite ce urmărești și progresul redării către propriul tău server media. Dacă folosești un cod de sincronizare, schimbă și date de sincronizare cu hubul Zerk Play de pe zerk.digital. Nu există reclame și nici statistici. Datele rămân pe televizor până te deconectezi sau dezinstalezi aplicația; deconectarea le șterge.",
+  "privacyAgree": "Sunt de acord",
+  "privacyDecline": "Refuz",
+  "privacyDeclined": "Zerk Play nu te poate conecta fără acordul tău, pentru că trebuie să păstreze adresa serverului și tokenul de autentificare. Nu s-a salvat nimic. Îți poți da acordul oricând.",
+  "privacyView": "Vezi politica de confidențialitate"
 }

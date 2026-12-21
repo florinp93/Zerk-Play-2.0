@@ -1,0 +1,311 @@
+[
+{
+"t": "h1",
+"text": "Politica de confidențialitate"
+},
+{
+"t": "p",
+"text": "Pe scurt. Zerk Play este o aplicație client pentru propriul tău server Emby sau Jellyfin. Nu ofer un serviciu media, aplicația nu are reclame și nici analiză de utilizare, iar eu nu vând date. Aplicația comunică cu serverele pe care le configurezi tu: serverul media și, opțional, Seerr, un serviciu de metadate și un furnizor IPTV. Îmi trimite ceva doar dacă alegi să-mi trimiți jurnalele sau dacă proprietarul serverului tău a legat aplicația de un hub Zerk Play printr-un cod de sincronizare sau o invitație. Totul este explicat mai jos."
+},
+{
+"t": "h2",
+"text": "1. Cine sunt"
+},
+{
+"t": "p",
+"text": "„Eu” înseamnă Zerk Digital, dezvoltatorul independent al Zerk Play (Android, Android TV și Google TV, plus versiunile pentru Windows și Linux distribuite în afara Google Play). Pentru întrebări sau cereri privind datele tale, scrie-mi la admin@zerk.digital. Aplicația nu are conturi proprii la mine."
+},
+{
+"t": "h2",
+"text": "2. Ce rămâne pe dispozitivul tău"
+},
+{
+"t": "li",
+"text": "Adresa serverului media, ID-ul tău de utilizator și tokenul de acces pe care serverul l-a dat aplicației după ce te-ai conectat. Parola este trimisă serverului tău pentru conectare și nu este păstrată de aplicație."
+},
+{
+"t": "li",
+"text": "Setările tale, inclusiv cheile și adresele opționale pe care le introduci (cheia de metadate, cheia de evaluări, adresa și cheia Seerr, contul de TV live, adresa webhookului de redare). Acestea sunt păstrate în spațiul de stocare privat al aplicației pe dispozitiv."
+},
+{
+"t": "li",
+"text": "Un ID aleatoriu de dispozitiv, generat la prima pornire, care identifică această instalare în fața serverului tău."
+},
+{
+"t": "li",
+"text": "Imagini din cache, o listă de canale din cache și fișiere jurnal. Jurnalele conțin evenimente tehnice: adresele și căile cererilor făcute de aplicație (cheile și tokenurile din adrese sunt mascate), ecranele deschise, erorile și informații de bază despre dispozitiv (sistemul de operare, numărul de procesoare, dimensiunea și rata de reîmprospătare a ecranului, limba)."
+},
+{
+"t": "p",
+"text": "Dezinstalarea aplicației sau ștergerea datelor ei elimină toate acestea de pe dispozitiv."
+},
+{
+"t": "h2",
+"text": "3. Ce pleacă de pe dispozitiv și unde ajunge"
+},
+{
+"t": "p",
+"text": "Aplicația nu are reclame, analiză de utilizare, serviciu de raportare a erorilor sau SDK-uri de urmărire. Tabelul enumeră fiecare tip de conexiune externă. Care dintre ele au loc depinde de ce configurezi."
+},
+{
+"t": "table",
+"rows": [
+[
+"Destinatar",
+"Ce se trimite",
+"De ce",
+"Când"
+],
+[
+"Serverul tău Emby sau Jellyfin (adresa pe care o introduci)",
+"Numele de utilizator și parola (doar la conectare), apoi tokenul de acces cu fiecare cerere; căutările în bibliotecă; ce redai, pui pe pauză și oprești și poziția de redare; marcajele de vizionat și favorit; căutările de subtitrări; ID-ul aleatoriu și numele dispozitivului.",
+"Navigarea și redarea bibliotecii și păstrarea progresului de vizionare. Aceasta este funcția de bază a aplicației.",
+"Mereu, după ce te conectezi."
+],
+[
+"Seerr (adresa pe care o introduci sau releul hubului, vezi secțiunea 4)",
+"Cheia ta API Seerr (sau, cu hubul, tokenul serverului media, ca releul să-ți găsească utilizatorul Seerr); apelurile de căutare, descoperire și cerere; cererile pe care le faci.",
+"Afișarea titlurilor pe care nu le ai și cererea lor.",
+"Doar dacă Seerr este configurat."
+],
+[
+"The Movie Database (TMDB): api.themoviedb.org, image.tmdb.org",
+"Cu o cheie TMDB (a ta sau cea setată de proprietarul serverului): ID-urile și titlurile pe care le răsfoiești, cuvintele căutate și limba metadatelor. Imaginile se încarcă de pe serverul de imagini TMDB, care vede adresa ta IP și ce imagini încarci.",
+"Descrieri, imagini, etichete, colecții și recomandări în limba ta.",
+"Cererile de imagini au loc pe măsură ce răsfoiești. Cererile cu cheie, doar dacă e setată o cheie."
+],
+[
+"MDBList: api.mdblist.com",
+"Cheia MDBList și ID-ul TMDB al titlului pe care îl deschizi.",
+"Evaluările criticilor și ale publicului.",
+"Doar dacă e setată o cheie."
+],
+[
+"YouTube (Google)",
+"Aplicația caută pe YouTube un trailer folosind titlul, anul și cuvântul „trailer” (în limba aleasă pentru trailere) sau folosește un ID de trailer furnizat de TMDB sau Seerr, apoi redă videoclipul de pe serverele YouTube pe dispozitiv. YouTube și Google văd adresa ta IP și tipul dispozitivului, ca la orice altă cerere video. Aplicația nu se conectează la Google.",
+"Trailere pe paginile cu detalii.",
+"Doar când rulează un trailer. În Settings > Content & trailers poți seta trailerele „on request” (la cerere) sau „off” (oprite)."
+],
+[
+"Furnizorul tău IPTV (adresa serverului Xtream sau a playlistului pe care o introduci)",
+"Numele de utilizator și parola contului IPTV, cum cere furnizorul, și canalul pe care îl deschizi.",
+"Ghidul TV și canalele live.",
+"Doar dacă configurezi TV live."
+],
+[
+"Baza de date publică de canale iptv-org (iptv-org.github.io, găzduită pe GitHub Pages)",
+"O simplă descărcare a unui fișier public. GitHub vede adresa ta IP și cererea, ca la orice pagină web.",
+"Numele și siglele canalelor pentru TV live.",
+"Doar dacă folosești TV live. Fișierul este păstrat în cache pe dispozitiv."
+],
+[
+"O adresă de webhook pe care o introduci",
+"Evenimente (redare, pauză, reluare, oprire) cu titlul, numele serialului, anul, ID-ul elementului și poziția.",
+"Propria ta automatizare a casei.",
+"Doar dacă introduci o adresă în Settings > Automation. Datele ajung la adresa aleasă de tine, nu la mine."
+],
+[
+"Hubul Zerk Digital (zerk.digital, administrat de mine)",
+"Vezi secțiunea 4.",
+"Vezi secțiunea 4.",
+"Doar dacă apeși „Send logs” sau legi aplicația cu un cod de sincronizare."
+]
+]
+},
+{
+"t": "p",
+"text": "Actualizări automate. Versiunile Zerk Play descărcate de pe GitHub verifică pagina publică de versiuni de pe GitHub pentru o versiune mai nouă și pot descărca un program de instalare. Versiunea din Google Play nu conține această funcție, nu contactează GitHub și se actualizează doar prin Google Play."
+},
+{
+"t": "p",
+"text": "Configurarea de pe telefon. Configurarea prin „scanează codul QR” pornește un mic server web pe televizor, în rețeaua ta de acasă, cât timp ecranul de configurare este deschis. Ce scrii pe telefon (adresa serverului, datele de conectare, cheile) ajunge prin rețeaua locală doar la televizor, protejat de un cod unic din șase cifre. Nu ajunge la mine și nici pe internet. Fiind o conexiune locală, nu este criptată, așa că folosește-o într-o rețea în care ai încredere."
+},
+{
+"t": "p",
+"text": "Servere locale și certificate. Serverele de acasă sunt adesea accesate prin HTTP simplu. Aplicația permite asta ca să poată comunica cu un server din rețeaua ta. Există o setare, oprită implicit, pentru acceptarea certificatelor autosemnate. Dacă o pornești, aplicația acceptă orice certificat pentru serverele pe care le folosești."
+},
+{
+"t": "h2",
+"text": "4. Datele trimise către hubul Zerk Digital"
+},
+{
+"t": "p",
+"text": "Hubul de la zerk.digital este un mic serviciu pe care îl administrez eu. Are două utilizări pentru cei care folosesc aplicația, ambele opționale."
+},
+{
+"t": "h3",
+"text": "4.1 Trimiterea jurnalelor (Settings > Diagnostics > Send logs)"
+},
+{
+"t": "p",
+"text": "Nu se trimite nimic până nu alegi asta. Atunci aplicația încarcă finalul jurnalului sesiunii curente și al celei anterioare (până la aproximativ 700 KB fiecare), versiunea aplicației, platforma (Android TV, Windows sau Linux) și nota pe care o scrii, dacă scrii una. Așa cum am descris în secțiunea 2, jurnalele conțin adresele cererilor (cu cheile și tokenurile mascate), numele ecranelor, erorile și informații despre dispozitiv. Pot conține numele de gazdă al serverului tău media și numele sau ID-urile titlurilor deschise. Nu conțin parola ta. Primești un cod scurt pe care să-l menționezi când mă contactezi."
+},
+{
+"t": "p",
+"text": "Jurnalul este păstrat ca fișier text pe serverul hubului și îl citesc doar ca să rezolv problema raportată. Hubul păstrează cele mai recente 300 de jurnale încărcate și le șterge pe cele mai vechi când sosește unul nou. Limitatorul de cereri al hubului ține adresa ta IP în memorie aproximativ un minut și nu o păstrează împreună cu jurnalul. Serverul web din fața hubului păstrează un jurnal de acces (adresa IP, ora, adresa cerută și numele browserului sau al aplicației) aproximativ patru zile, pentru ca serviciul să rămână sigur și funcțional, apoi îl șterge. Ca să ștergi un jurnal mai devreme, trimite-mi codul lui la admin@zerk.digital."
+},
+{
+"t": "h3",
+"text": "4.2 Legarea aplicației cu un cod de sincronizare"
+},
+{
+"t": "p",
+"text": "Unii oameni au un cont pe hub pentru serverul lor media și le dau utilizatorilor un cod de sincronizare, astfel încât configurarea să fie un singur cod în loc de multe câmpuri. Dacă nu ai un cod, aplicația nu contactează niciodată hubul în acest scop. Dacă introduci unul:"
+},
+{
+"t": "li",
+"text": "Se trimite hubului: codul, un ID aleatoriu de dispozitiv, un nume de dispozitiv („Android TV”), platforma și versiunea aplicației. Aplicația repetă asta aproximativ o dată pe oră ca să-și actualizeze setările. Hubul păstrează o înregistrare a dispozitivului legat (un hash al ID-ului, numele, platforma, versiunea aplicației, prima și ultima dată când a fost văzut), ca proprietarul serverului să poată vedea și elimina dispozitivele. Păstrez această înregistrare până când proprietarul serverului elimină dispozitivul, codul sau serverul ori își șterge contul."
+},
+{
+"t": "li",
+"text": "Se trimite aplicației tale: configurarea făcută de proprietar: adresa serverului media, cheile opționale TMDB și MDBList alese de proprietar, detaliile opționale de TV live și adresa releului."
+},
+{
+"t": "p",
+"text": "Când aplicația este legată, unele funcții trec prin releul proprietarului de pe hub. Releul verifică tokenul tău la serverul tău media, așa că îl pot folosi doar cei care se pot conecta la acel server. În funcție de ce a pornit proprietarul:"
+},
+{
+"t": "li",
+"text": "Cereri (Seerr): aplicația trimite apelurile Seerr, împreună cu tokenul serverului media și ID-ul tău de utilizator, către releu. Releul îți găsește utilizatorul Seerr și transmite apelul cu cheia Seerr a proprietarului, care nu ajunge niciodată pe dispozitivul tău. Cererile în sine sunt păstrate de Seerr, conform politicii proprietarului lui."
+},
+{
+"t": "li",
+"text": "Watch together (vizionare împreună): se deschide o conexiune live. Hubul primește numele tău afișat de pe serverul media, ID-ul de utilizator, numele dispozitivului, ID-ul și numele titlului pe care îl urmărești și starea redării (redare, pauză, poziție). Camerele există doar în memoria hubului și sunt eliminate după ce pleacă ultimul membru (o cameră goală este ștearsă după aproximativ zece minute). Nu sunt scrise pe disc."
+},
+{
+"t": "li",
+"text": "Profiluri și My list: hubul păstrează, pentru fiecare utilizator, un nume afișat, o poză de profil (din biblioteca integrată sau una încărcată de tine) și lista ta My list (ID-urile și titlurile pe care le adaugi). Acestea sunt păstrate pe discul hubului, la serverul căruia îi aparțin, până când tu sau proprietarul serverului îmi cereți să le șterg. O poză de profil nouă o înlocuiește pe cea veche."
+},
+{
+"t": "li",
+"text": "Raportarea unei probleme / redescărcare: dacă proprietarul a pornit funcția, ID-ul TMDB și sezonul titlului raportat."
+},
+{
+"t": "li",
+"text": "Probleme de redare: când un videoclip nu pornește sau trebuie convertit, aplicația trimite releului un scurt raport: titlul și ID-ul lui, numele tău de utilizator, numele dispozitivului și versiunea aplicației, eroarea, metoda și motivele de redare și detaliile tehnice ale fișierului (container, format video, audio și de subtitrare, bitrate, rezoluție). Proprietarul serverului vede aceste rapoarte în dashboardul lui ca să te poată ajuta și poate trimite dispozitivului tău o corecție de setări. Hubul păstrează cele mai recente 300 de rapoarte pentru fiecare server."
+},
+{
+"t": "li",
+"text": "Identitatea vizuală a serverului: numele, sigla și culoarea setate de proprietar sunt descărcate de pe hub."
+},
+{
+"t": "p",
+"text": "Releul scrie o linie de jurnal operațional pentru fiecare apel, cu ID-ul serverului, metoda, calea, starea și ora. Nu înregistrează tokenul tău și nici conținutul cererii. Acest jurnal are o mărime limitată (30 MB); cele mai vechi linii sunt șterse pe măsură ce apar altele noi."
+},
+{
+"t": "h3",
+"text": "4.3 Invitații și emailuri către utilizatori"
+},
+{
+"t": "p",
+"text": "Dacă proprietarul serverului îți trimite un link de invitație, pagina invitației trimite hubului numele de utilizator și parola pe care le alegi și, dacă o dai, o adresă de email. Hubul îți creează contul pe serverul Emby sau Jellyfin al proprietarului cu o cheie API pe care proprietarul a păstrat-o pe hub în acest scop. Parola ta este transmisă serverului media și nu este păstrată de hub. Hubul păstrează numele tău de utilizator, adresa de email și data la care se termină accesul, ca proprietarul să vadă cine s-a alăturat și hubul să poată dezactiva contul când spune invitația. Dacă ai dat o adresă de email, primești un singur memento cu câteva zile înainte să-ți expire accesul."
+},
+{
+"t": "p",
+"text": "Dacă proprietarul pornește emailul săptămânal „New on your server” (noutăți pe serverul tău), hubul citește adresele de email ale utilizatorilor serverului din Seerr-ul proprietarului și le trimite, prin Resend, o listă cu ce s-a adăugat în acea săptămână. Fiecare email are un link de dezabonare; după aceea hubul păstrează un hash unidirecțional al adresei tale, ca să nu-ți mai trimită emailuri."
+},
+{
+"t": "h3",
+"text": "4.4 Conturile de hub ale proprietarilor de servere"
+},
+{
+"t": "p",
+"text": "Dacă îți creezi un cont în dashboardul hubului ca să administrezi un hub pentru propriul server, păstrez adresa ta de email, numele și un hash cu sare al parolei, detaliile serverului pe care le introduci (inclusiv adresa serverului și cheile pe care le dai hubului pentru Seerr, TMDB, MDBList și TV live și, doar dacă pornești invitațiile sau emailul săptămânal, o cheie API pentru serverul media), codurile de sincronizare și dispozitivele legate. Acolo unde planurile plătite sunt active, plățile sunt procesate de Stripe, care păstrează datele de plată; eu păstrez doar starea planului. Hubul mai păstrează sigla pe care o încarci pentru identitatea vizuală, anunțurile tale și rapoartele de redare de la dispozitivele tale, verifică la fiecare cinci minute dacă serverul tău media răspunde (și îți trimite un email când cade, dacă lași opțiunea pornită) și notează când ai folosit ultima dată dashboardul, ca să văd ce conturi sunt active. Dacă ai venit dintr-un link cu o etichetă de sursă (de exemplu ?src=reddit), eticheta este salvată împreună cu contul tău. Cheile sunt păstrate pe serverul hubului așa cum sunt, fără criptare suplimentară, și nu sunt niciodată afișate înapoi în întregime. Dashboardul te menține conectat cu un singur cookie esențial (zh_session, 30 de zile, doar pentru dashboard). Dacă alegi Link Discord pe pagina Account, Discord îi comunică hubului ID-ul tău de utilizator Discord și numele afișat, pe care le păstrez împreună cu contul tău; hubul folosește această permisiune unică pentru a te adăuga pe serverul de Discord Zerk Play (dacă nu ești deja acolo) și pentru a-ți da rolul Dashboard. Nu îți păstrează autentificarea Discord și nu îți poate citi mesajele sau lista de servere. Dezlegarea contului sau ștergerea lui elimină rolul și ID-ul salvat. Emailurile contului (confirmare, resetarea parolei, alerte de disponibilitate) sunt trimise prin Resend. Îți poți șterge contul din dashboard: mai întâi se anulează orice abonament, apoi se elimină serverele, codurile, invitațiile, dispozitivele legate și profilurile, pozele, listele My list și rapoartele de redare păstrate pentru utilizatorii tăi. Stripe își păstrează propria evidență a plăților anterioare, așa cum cere legea. Această secțiune se aplică doar celor care au un cont de dashboard, nu celor care doar folosesc aplicația."
+},
+{
+"t": "h3",
+"text": "4.5 Vizitarea zerk.digital"
+},
+{
+"t": "p",
+"text": "Ca să știu câți oameni vizitează site-ul, hubul numără afișările de pagină pe zi, ce pagini au fost deschise și domeniul site-ului care a trimis la el (de exemplu reddit.com, niciodată adresa completă). Ca să numere fiecare vizitator o singură dată pe zi, păstrează un hash unidirecțional al adresei tale IP și al numelui browserului, făcut cu o cheie aleatorie care se schimbă zilnic; cheia este aruncată la sfârșitul zilei, așa că vizitele nu pot fi legate între zile, iar hashul nu poate fi transformat înapoi în adresa ta IP. Mai numără, pe zi, pagina pe care a început o vizită, eticheta de campanie din link, dacă există (de exemplu utm_source=reddit), și clicurile pe butoanele de descărcare și de perioadă de probă gratuită. Vizitele administratorului hubului și cele din adrese de rețea privată nu sunt numărate. Nu există cookie-uri de urmărire, scripturi de urmărire sau servicii externe de analiză. Se păstrează doar totalurile zilnice, aproximativ 13 luni."
+},
+{
+"t": "h2",
+"text": "5. Cum folosesc datele și cu cine le împart"
+},
+{
+"t": "p",
+"text": "Folosesc datele din secțiunea 4 doar pentru a face să funcționeze aceste funcții și pentru a rezolva probleme. Nu le vând, nu le folosesc pentru publicitate și nu le împart cu nimeni, cu excepția furnizorilor de servicii numiți aici (găzduirea hubului, Stripe pentru plăți, Discord dacă îți legi contul Discord și Resend pentru emailurile contului, alertele de disponibilitate și emailul săptămânal opțional). Pot divulga date dacă legea o cere."
+},
+{
+"t": "p",
+"text": "Ceilalți destinatari din secțiunea 3 (serverul tău media, Seerr, TMDB, MDBList, YouTube, furnizorul tău IPTV) primesc datele direct de la dispozitivul tău. Au propriile politici de confidențialitate, iar eu nu primesc acele date."
+},
+{
+"t": "h2",
+"text": "6. Securitate"
+},
+{
+"t": "p",
+"text": "Hubul este servit prin HTTPS. Aplicația folosește HTTPS ori de câte ori adresa serverului pe care o introduci îl suportă. HTTP simplu către un server din propria rețea este permis intenționat. Cheile pe care le introduci sunt păstrate în spațiul de stocare privat al aplicației pe dispozitiv: pe Android este separat de celelalte aplicații, pe Windows și Linux se află în profilul tău de utilizator. Te rog să-ți păstrezi cheile private."
+},
+{
+"t": "h2",
+"text": "7. Păstrare și ștergere"
+},
+{
+"t": "li",
+"text": "Pe dispozitivul tău: le elimini deconectându-te din Settings, ștergând datele aplicației sau dezinstalând-o."
+},
+{
+"t": "li",
+"text": "Jurnalele trimise: păstrate până le înlocuiesc încărcări mai noi (hubul le păstrează pe ultimele 300). Șterg unul mai devreme dacă îmi trimiți codul lui."
+},
+{
+"t": "li",
+"text": "Înregistrarea dispozitivului legat: eliminată de proprietarul serverului sau de mine, la cerere."
+},
+{
+"t": "li",
+"text": "Rapoartele de redare: hubul păstrează cele mai recente 300 pentru fiecare server; se șterg odată cu serverul."
+},
+{
+"t": "li",
+"text": "Înregistrările invitațiilor și dezabonările de la email: păstrate până când proprietarul serverului șterge invitația sau serverul."
+},
+{
+"t": "li",
+"text": "Datele de profil și My list de pe hub: păstrate până când tu sau proprietarul serverului îmi cereți să le șterg."
+},
+{
+"t": "li",
+"text": "Camerele Watch together: nu sunt păstrate."
+},
+{
+"t": "p",
+"text": "Ca să ceri ștergerea datelor pe care le dețin sau ca să afli ce date am despre tine, scrie-mi la admin@zerk.digital și spune-mi serverul la care se referă sau codul jurnalului. Datele deținute de serverul tău media, Seerr, TMDB, YouTube sau furnizorul tău IPTV trebuie cerute de la aceștia."
+},
+{
+"t": "h2",
+"text": "8. Copii"
+},
+{
+"t": "p",
+"text": "Zerk Play nu se adresează copiilor sub 13 ani (sau sub vârsta mai mare cerută în țara ta) și nu colectez cu bună știință date de la copii. Este un instrument pentru conectarea la propriul server, iar conținutul pe care îl poți accesa depinde de ce a pus proprietarul acelui server pe el."
+},
+{
+"t": "h2",
+"text": "9. Drepturile tale"
+},
+{
+"t": "p",
+"text": "În funcție de locul în care trăiești (de exemplu în Spațiul Economic European sau în Regatul Unit), poți avea dreptul să accesezi, să rectifici, să ștergi sau să restricționezi utilizarea datelor tale personale, să te opui utilizării lor și să depui o plângere la autoritatea de protecție a datelor (în România, ANSPDCP). Contactează-mă la admin@zerk.digital și îți răspund în 30 de zile. Temeiul legal al prelucrării din secțiunea 4 este faptul că este necesară pentru a-ți oferi funcția pe care ai cerut-o, precum și interesul meu legitim de a remedia defecțiunile și de a menține serviciul sigur."
+},
+{
+"t": "h2",
+"text": "10. Modificări"
+},
+{
+"t": "p",
+"text": "Dacă schimb ce face aplicația sau hubul cu datele, voi actualiza această pagină și data ei. Pentru schimbările importante voi spune asta și în notele de lansare."
+},
+{
+"t": "h2",
+"text": "11. Contact"
+},
+{
+"t": "p",
+"text": "Zerk Digital · admin@zerk.digital · zerk.digital"
+}
+]

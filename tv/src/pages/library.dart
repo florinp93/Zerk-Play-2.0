@@ -6,6 +6,7 @@ import '../../../lib/ui/core/age_rating.dart';
 import '../../../lib/app/app_services.dart';
 import '../../../lib/app/app_settings.dart';
 import '../../../lib/core/emby/models/emby_item.dart';
+import '../../../lib/data/anime_rows.dart';
 import '../../../lib/data/catalog_api.dart' show ServerLibrary;
 import '../../../lib/data/libraries.dart';
 import '../../../lib/data/library_model.dart';
@@ -19,6 +20,7 @@ import '../media_row.dart';
 import '../nav.dart';
 import '../widgets.dart';
 import 'details.dart';
+import 'folders.dart';
 import 'title_page.dart';
 
 const double _gridTop = 160;
@@ -117,8 +119,9 @@ class VirtualGridZone extends Zone {
 }
 
 class LibraryPage extends Page {
-  LibraryPage(this.s, this.l10n, this.kind, this.actions, {this.parentId, String? title})
-      : _m = LibraryModel(s, kind, parentId: parentId),
+  LibraryPage(this.s, this.l10n, this.kind, this.actions,
+      {this.parentId, this.title, List<String>? animeTypes, AnimeFilter animeFilter = const AnimeFilter()})
+      : _m = LibraryModel(s, kind, parentId: parentId, animeTypes: animeTypes, animeFilter: animeFilter),
         _cards = Cards(s, l10n),
         super(div('page library')) {
     _title.textContent = title ??
@@ -126,6 +129,7 @@ class LibraryPage extends Page {
           LibraryKind.movies => l10n.movies,
           LibraryKind.shows => l10n.shows,
           LibraryKind.folder => l10n.libraries,
+          LibraryKind.anime => l10n.anime,
         };
     if (_pickable && s.isSignedIn) _m.picked = s.settings.libraryPickOf(s.janus.session.userId, kind.name);
     s.libraryChanged.addListener(_onLibraryChanged);
@@ -144,6 +148,7 @@ class LibraryPage extends Page {
   final L10n l10n;
   final LibraryKind kind;
   final String? parentId;
+  final String? title;
   final PageActions actions;
   final LibraryModel _m;
   final Cards _cards;
@@ -157,12 +162,19 @@ class LibraryPage extends Page {
   int _generation = -1;
   bool _focusGrid = true;
   LibraryView? _view;
+  PosterSize? _size;
 
   @override
   List<Zone> get zones => [?_toolbar, _grid];
 
   @override
-  bool get hasRail => parentId == null;
+  bool get hasRail => parentId == null && kind != LibraryKind.anime;
+
+  String get _sizeKey => parentId != null ? 'library:$parentId' : kind.name;
+
+  PosterSize get _posterSize => s.isSignedIn ? s.settings.posterSizeOf(s.janus.session.userId, _sizeKey) : s.settings.posterSize;
+
+  bool get _sizeOverridden => s.isSignedIn && s.settings.posterSizeOverrideOf(s.janus.session.userId, _sizeKey) != null;
 
   @override
   void dispose() {
@@ -209,9 +221,10 @@ class LibraryPage extends Page {
 
   void _buildGrid() {
     final view = _view = _currentView;
+    final size = _size = _posterSize;
     final columns = switch (view) {
-      LibraryView.posters => s.settings.posterSize.columns,
-      LibraryView.cards => (s.settings.posterSize.columns / 2).ceil(),
+      LibraryView.posters => size.columns,
+      LibraryView.cards => (size.columns / 1.75).floor().clamp(1, 24),
       LibraryView.list => 1,
     };
     final cellW = view == LibraryView.list
@@ -263,10 +276,19 @@ class LibraryPage extends Page {
     final choices = _choices;
     final picked = _m.picked;
     final pickedName = [for (final l in choices) if (l.id == picked) l.name].firstOrNull;
+    final parent = parentId;
     final buttons = <(web.HTMLElement, void Function())>[
+      if (s.settings.foldersView && parent != null && kind != LibraryKind.anime && s.knownLibraries.any((l) => l.id == parent))
+        (
+          tvButton(Ic.folderOpen, l10n.foldersButton),
+          () {
+            UiSounds.play(UiSound.select);
+            actions.push(foldersPage(s, l10n, actions, parent, title ?? ''));
+          },
+        ),
       if (choices.length > 1 || picked != null)
         (tvButton(Ic.videoLibraryOutlined, _short(pickedName ?? l10n.allLibraries), primary: picked != null), _pickLibrary),
-      (tvButton(Ic.sort, _m.sort.label(l10n)), () => _pick(l10n.sortBy, {for (final x in LibrarySort.values) x: x.label(l10n)}, _m.sort, _m.setSort)),
+      (tvButton(Ic.sort, _m.sort.label(l10n)), () => _pick(l10n.sortBy, {for (final x in _m.sorts) x: x.label(l10n)}, _m.sort, _m.setSort)),
       if (kind != LibraryKind.folder)
         (
           tvButton(Ic.category, _m.genre ?? l10n.allGenres),
@@ -276,6 +298,13 @@ class LibraryPage extends Page {
         tvButton(Ic.filter, _m.filter.label(l10n)),
         () => _pick(l10n.filterShow, {for (final f in LibraryFilter.values) f: f.option(l10n)}, _m.filter, _m.setFilter),
       ),
+      if (kind == LibraryKind.movies)
+        (
+          tvButton(s.settings.groupCollections ? Ic.collections : Ic.collectionsOutlined, l10n.groupCollections,
+              collapsed: true, primary: s.settings.groupCollections),
+          _toggleGrouping,
+        ),
+      if (view != LibraryView.list) (tvButton(Ic.photoSize, _sizeLabel(_posterSize), collapsed: true, primary: _sizeOverridden), _pickSize),
       (tvButton(_viewIcon(view), _viewLabel(view), collapsed: true), _pickView),
     ];
     final old = _toolbar;
@@ -303,6 +332,33 @@ class LibraryPage extends Page {
       actions.pop();
       if (value != current) apply(value);
     }));
+  }
+
+  Future<void> _toggleGrouping() async {
+    UiSounds.play(UiSound.select);
+    await s.updateSettings(s.settings.copyWith(groupCollections: !s.settings.groupCollections));
+    _m.reload();
+  }
+
+  String _sizeLabel(PosterSize v) => switch (v) {
+        PosterSize.tiny => l10n.sizeTiny,
+        PosterSize.small => l10n.sizeSmall,
+        PosterSize.medium => l10n.sizeNormal,
+        PosterSize.large => l10n.sizeLarge,
+      };
+
+  void _pickSize() {
+    if (!s.isSignedIn) return;
+    final global = s.settings.posterSize;
+    final override = s.settings.posterSizeOverrideOf(s.janus.session.userId, _sizeKey);
+    _pick<String>(l10n.posterSize, {
+      '': '${l10n.sizeDefault} (${_sizeLabel(global)})',
+      for (final v in PosterSize.values) v.name: _sizeLabel(v),
+    }, override?.name ?? '', (chosen) async {
+      await s.updateSettings(s.settings.withPosterSizeOverride(s.janus.session.userId, _sizeKey, PosterSize.values.asNameMap()[chosen]));
+      _buildGrid();
+      _changed();
+    });
   }
 
   String _viewLabel(LibraryView v) => switch (v) {
@@ -337,7 +393,7 @@ class LibraryPage extends Page {
       ..textContent = l10n.nothingWithFilters
       ..hide(_m.total != 0);
     _buildToolbar();
-    if (_view != _currentView) _buildGrid();
+    if (_view != _currentView || _size != _posterSize) _buildGrid();
     final reset = _m.generation != _generation;
     _generation = _m.generation;
     if (reset) {

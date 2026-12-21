@@ -4,6 +4,7 @@ import '../../../lib/app/app_services.dart';
 import '../../../lib/core/emby/models/emby_item.dart';
 import '../../../lib/data/audiobooks.dart';
 import '../../../lib/data/catalog_api.dart';
+import '../../../lib/data/folders.dart';
 import '../../../lib/data/libraries.dart';
 import '../../../lib/data/library_model.dart';
 import '../../../lib/l10n/app_localizations.dart';
@@ -16,6 +17,8 @@ import '../media_row.dart';
 import '../nav.dart';
 import '../settings_rows.dart';
 import '../widgets.dart';
+import '../library_art.dart';
+import 'folders.dart';
 import 'library.dart';
 import 'title_page.dart';
 
@@ -37,6 +40,10 @@ void openLibrary(AppServices s, L10n l10n, PageActions actions, ServerLibrary li
   UiSounds.play(UiSound.select);
   if (Libraries.isMusic(library) || Libraries.isAudiobooks(library)) {
     actions.push(MusicLibraryPage(s, l10n, actions, library));
+    return;
+  }
+  if (s.settings.foldersView && s.isSignedIn && FolderPrefs.isDefault(s.settings.folderDefaults, s.janus.session.userId, library.id)) {
+    actions.push(foldersPage(s, l10n, actions, library.id, library.name, replaceable: true));
     return;
   }
   final kind = Libraries.isMovies(library)
@@ -85,11 +92,7 @@ class LibrariesPage extends Page {
     final tiles = [
       for (final l in libraries)
         el('button', cls: 'card library-tile', children: [
-          div('frame', [
-            netImage(l.imageTag == null ? null : s.catalog.image(l.id, ImageKind.primary, tag: l.imageTag, width: 640),
-                titleArt(l.name, iconCode: libraryIcon(l))),
-          ]),
-          div('tile-caption', [icon(libraryIcon(l)), span('label', l.name)]),
+          div('frame', [libraryArtTile(s, l10n, l)]),
         ])
           ..tabIndex = -1,
     ];

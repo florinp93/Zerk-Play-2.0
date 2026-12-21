@@ -1160,5 +1160,18 @@
   "animeStudios": "Studios",
   "animeSeasons": "Années",
   "animeAllFilter": "Tous",
-  "animePopular": "Anime populaires"
+  "animePopular": "Anime populaires",
+  "connectionLost": "Pas de connexion internet",
+  "connectionLostHint": "Vérifie le réseau du téléviseur. Zerk Play reprend tout seul dès son retour.",
+  "supportContact": "Besoin d'aide ? Écris à {email}",
+  "privacyPolicy": "Politique de confidentialité",
+  "privacyPolicyHint": "Ce que l'app conserve et envoie, et comment le supprimer",
+  "privacyQrHint": "À lire sur ton téléphone : {url}",
+  "privacyDeleteData": "Pour supprimer tes données de ce téléviseur, déconnecte-toi dans Réglages → Compte. La déconnexion efface ton jeton de connexion et tes réglages personnels. Désinstaller l'app efface tout le reste.",
+  "privacyNoticeTitle": "Avant de te connecter",
+  "privacyNoticeBody": "Zerk Play conserve sur ce téléviseur l'adresse du serveur, le nom d'utilisateur, le jeton de connexion et les réglages, et envoie ce que tu regardes et ta progression de lecture à ton propre serveur multimédia. Avec un code de synchronisation, l'app échange aussi des données de synchronisation avec le hub Zerk Play sur zerk.digital. Il n'y a ni publicité ni statistiques. Les données restent sur le téléviseur jusqu'à ce que tu te déconnectes ou désinstalles l'app ; la déconnexion les efface.",
+  "privacyAgree": "J'accepte",
+  "privacyDecline": "Refuser",
+  "privacyDeclined": "Sans ton accord, Zerk Play ne peut pas te connecter, car il doit conserver l'adresse du serveur et le jeton de connexion. Rien n'a été enregistré. Tu peux accepter à tout moment.",
+  "privacyView": "Voir la politique de confidentialité"
 }

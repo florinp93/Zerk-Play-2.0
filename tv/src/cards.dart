@@ -10,12 +10,15 @@ import '../../lib/data/card_style.dart';
 import '../../lib/data/release_info.dart';
 import '../../lib/data/seerr_api.dart';
 import '../../lib/data/title_ratings.dart';
+import '../../lib/data/title_text.dart';
 import '../../lib/l10n/app_localizations.dart';
 import '../../lib/playback/versions.dart';
 import '../../lib/ui/core/artwork.dart';
 import 'assets.dart';
 import 'dom.dart';
 import 'icons.dart';
+
+export '../../lib/data/title_text.dart' show formatRuntime;
 
 const double posterWidth = 200;
 const double landscapeWidth = 380;
@@ -36,16 +39,10 @@ double cardAreaHeight(CardStyle style) => switch (style) {
       CardStyle.spotlight => spotlightWidth * 9 / 16 + 44,
     };
 
-String? formatRuntime(L10n l10n, Duration? d) {
-  if (d == null || d.inMinutes <= 0) return null;
-  final h = d.inHours, m = d.inMinutes % 60;
-  return h > 0 ? (m > 0 ? l10n.runtimeHoursMinutes(h, m) : l10n.runtimeHours(h)) : l10n.runtimeMinutes(m);
-}
-
 (String, String) requestStatusLabel(L10n l10n, Availability a, {ReleaseInfo? release}) => switch (a) {
       Availability.pending || Availability.processing when release?.notOut ?? false => (l10n.statusAwaitingRelease, 'var(--cinema)'),
       Availability.none => (l10n.statusRequest, 'var(--request)'),
-      Availability.pending || Availability.processing => (l10n.statusRequested, '#b9b4ff'),
+      Availability.pending || Availability.processing => (l10n.statusRequested, 'var(--accent-label)'),
       Availability.downloading => (l10n.statusDownloading, '#7fd8ff'),
       Availability.partial => (l10n.statusPartial, 'var(--request)'),
       Availability.available => (l10n.statusAvailable, 'var(--success)'),
@@ -133,20 +130,45 @@ class Cards {
     return card;
   }
 
-  web.HTMLElement poster(EmbyItem item, {double width = posterWidth, String? marked}) => sized(
-      div('card poster', [
-        frame([
-          netImage(s.catalog.poster(item, width: width),
-              titleArt(item.name, subtitle: item.productionYear?.toString(), iconCode: item.isSeries ? Ic.tv : Ic.movieOutlined)),
-          statusBadge(item),
-          if (marked != null)
-            el('div', cls: 'marked', text: marked)
-          else if (item.progress != null)
-            progress(item.progress!),
+  web.HTMLElement? favoriteBadge(EmbyItem item) =>
+      item.isFavorite && s.settings.favoriteBadge ? div('fav-badge', [icon(Ic.favorite)]) : null;
+
+  web.HTMLElement chipMark(String text) => div('card-chip', [el('span', text: text)]);
+
+  web.HTMLElement poster(EmbyItem item, {double width = posterWidth, String? marked, String? chip}) {
+    final stacked = item.isCollection && s.settings.collectionFrame;
+    final count = item.childCount ?? item.recursiveItemCount ?? 0;
+    final lift = stacked ? (width * 0.11).clamp(14.0, 26.0) : 0.0;
+    final card = sized(
+        div('card poster${stacked ? ' stacked' : ''}', [
+          if (stacked)
+            div('sheets', [
+              div('sheet back')..style.margin = '0 ${width * 0.13}px',
+              div('sheet front')..style.margin = '0 ${width * 0.065}px',
+            ])
+              ..px('height', lift),
+          frame([
+            netImage(s.catalog.poster(item, width: width),
+                titleArt(item.name,
+                    subtitle: item.productionYear?.toString(),
+                    iconCode: item.isSeries ? Ic.tv : item.isCollection ? Ic.collectionsOutlined : Ic.movieOutlined)),
+            statusBadge(item),
+            favoriteBadge(item),
+            if (chip != null && marked == null) chipMark(chip),
+            if (marked != null)
+              el('div', cls: 'marked', text: marked)
+            else if (item.progress != null)
+              progress(item.progress!)
+            else if (stacked)
+              div('coll-strip${width < 180 ? ' compact' : ''}',
+                  [icon(Ic.collections), el('span', text: count > 0 ? l10n.filmCount(count) : l10n.collectionTitle)]),
+          ]),
+          caption(item.name, item.isCollection ? l10n.collectionTitle : _posterSubtitle(item)),
         ]),
-        caption(item.name, _posterSubtitle(item)),
-      ]),
-      width);
+        width);
+    if (stacked) (card.querySelector('.frame') as web.HTMLElement).px('height', width * 1.5 - lift);
+    return card;
+  }
 
   web.HTMLElement requestPoster(SeerrMedia m, {double width = posterWidth}) {
     final availability = RequestStatuses.of(m);
@@ -168,9 +190,10 @@ class Cards {
     ]), width);
   }
 
-  web.HTMLElement landscape(EmbyItem item, {String? title, String? subtitle, bool preferEpisodeStill = true, double width = landscapeWidth}) {
+  web.HTMLElement landscape(EmbyItem item,
+      {String? title, String? subtitle, bool preferEpisodeStill = true, double width = landscapeWidth, String? chip}) {
     final missing = item.isVirtual;
-    final card = _landscape(item, title: title, subtitle: subtitle, preferEpisodeStill: preferEpisodeStill, missing: missing);
+    final card = _landscape(item, title: title, subtitle: subtitle, preferEpisodeStill: preferEpisodeStill, missing: missing, chip: chip);
     if (width == landscapeWidth) return card;
     final height = width * 9 / 16;
     (card.querySelector('.frame') as web.HTMLElement)
@@ -185,12 +208,15 @@ class Cards {
     return card;
   }
 
-  web.HTMLElement _landscape(EmbyItem item, {String? title, String? subtitle, required bool preferEpisodeStill, required bool missing}) {
+  web.HTMLElement _landscape(EmbyItem item,
+      {String? title, String? subtitle, required bool preferEpisodeStill, required bool missing, String? chip}) {
     return div('card landscape', [
       frame([
         netImage(s.catalog.landscape(item, width: landscapeWidth, preferEpisodeStill: preferEpisodeStill),
             titleArt(item.seriesName ?? item.name, subtitle: item.episodeCode, iconCode: Ic.play), cls: missing ? 'missing' : ''),
         statusBadge(item),
+        favoriteBadge(item),
+        if (chip != null) chipMark(chip),
         if (missing)
           div('center', [
             pill(item.premiereDate != null && item.premiereDate!.isAfter(DateTime.now()) ? l10n.upcoming : l10n.missing),
@@ -269,7 +295,7 @@ class Cards {
     ]);
   }
 
-  web.HTMLElement mixed(Object data, CardStyle style, int rank) {
+  web.HTMLElement mixed(Object data, CardStyle style, int rank, {String? chip}) {
     if (data is SeerrMedia) {
       return switch (style) {
         CardStyle.poster => requestPoster(data),
@@ -286,14 +312,15 @@ class Cards {
     if (data is! EmbyItem) return div('card landscape');
     final item = data;
     return switch (style) {
-      CardStyle.poster => poster(item),
-      CardStyle.ranked => ranked(poster(item), rank),
-      CardStyle.landscape when item.isEpisode =>
-        landscape(item, title: item.seriesName ?? item.name, subtitle: [item.episodeCode, item.name].whereType<String>().join('  ')),
+      CardStyle.poster => poster(item, chip: chip),
+      CardStyle.ranked => ranked(poster(item, chip: chip), rank),
+      CardStyle.landscape when item.isEpisode => landscape(item,
+          title: item.seriesName ?? item.name, subtitle: [item.episodeCode, item.name].whereType<String>().join('  '), chip: chip),
       CardStyle.landscape => landscape(item,
           title: item.name,
           subtitle: [item.productionYear?.toString(), item.genres.firstOrNull].nonNulls.join('  ·  '),
-          preferEpisodeStill: false),
+          preferEpisodeStill: false,
+          chip: chip),
       CardStyle.spotlight => spotlight(
           title: item.name,
           backdrop: s.catalog.backdrop(item, width: 1280) ?? s.catalog.landscape(item, width: 1280),

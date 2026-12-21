@@ -4,6 +4,9 @@ import 'dom.dart';
 
 abstract final class Ic {
   static const home = 0xf7f5;
+  static const privacy = 0xe4ed;
+  static const backspace = 0xeeb5;
+  static const capsLock = 0xe358;
   static const search = 0xf013d;
   static const movie = 0xf8e7;
   static const tv = 0xf025d;
@@ -49,9 +52,19 @@ abstract final class Ic {
   static const category = 0xef37;
   static const notes = 0xf0023;
   static const add = 0xf537;
+  static const campaign = 0xf614;
+  static const downloadDone = 0xf6dd;
+  static const fiberNew = 0xf742;
+  static const animeSpark = 0xf596;
+  static const notifications = 0xf002a;
+  static const power = 0xf00b8;
   static const refresh = 0xf00e9;
   static const people = 0xf005c;
   static const close = 0xf647;
+  static const outbox = 0xf0039;
+  static const cloudOff = 0xf64e;
+  static const wifiOff = 0xe6eb;
+  static const record = 0xf741;
   static const restart = 0xf0106;
   static const bookmark = 0xf5cf;
   static const person = 0xf0071;
@@ -97,6 +110,9 @@ abstract final class Ic {
   static const photoLibrary = 0xf008f;
   static const playlistPlay = 0xf00a9;
   static const folder = 0xf77e;
+  static const folderOutlined = 0xf091;
+  static const folderOpen = 0xf77d;
+  static const photoSize = 0xf0092;
   static const videoLibraryOutlined = 0xf488;
   static const album = 0xf554;
   static const shuffle = 0xf0177;

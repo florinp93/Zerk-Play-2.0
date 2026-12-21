@@ -7,10 +7,12 @@ import '../app/hub_link.dart';
 import '../core/emby/models/emby_item.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/core/artwork.dart';
+import 'anime_rows.dart';
 import 'card_style.dart';
 import 'catalog_api.dart';
 import 'libraries.dart';
 import 'recommendations.dart';
+import 'season_events.dart';
 import 'seerr_api.dart';
 import 'tag_titles.dart';
 import 'taste_profile.dart';
@@ -22,13 +24,23 @@ List<HomeRowDef> homeRowDefaults(AppServices s) {
     moods: s.tmdb != null,
     tags: s.tmdb != null,
     liveTv: s.serverTvAvailable,
+    anime: s.anime.shown,
     libraries: [for (final l in s.visibleLibraries) if (Libraries.hasLatest(l)) l.id],
   );
   final at = defaults.indexWhere((d) => d.id == HomeRowIds.nextUp) + 1;
-  return [
+  final owner = HubLink.config?.home;
+  final all = [
     ...defaults.take(at),
     for (final e in s.activeEvents) HomeRowDef(HomeRowIds.event(e.id)),
+    for (final r in owner?.rows ?? const <({String id, EventRow row})>[]) HomeRowDef(HomeRowIds.custom(r.id)),
     ...defaults.skip(at),
+  ];
+  if (owner == null || owner.isEmpty) return all;
+  return [
+    for (final d in HomeRowLayout(order: owner.order).arrange(all))
+      owner.order.contains(d.id) || owner.hidden.contains(d.id)
+          ? HomeRowDef(d.id, defaultOn: !owner.hidden.contains(d.id))
+          : d,
   ];
 }
 
@@ -144,6 +156,8 @@ final class HomeRows {
             '${d.id}:${s.settings.collectionsOrder.name}:${Object.hashAll(HubLink.config?.collections.order ?? const [])}',
         HomeRowIds.myMedia => '${d.id}:${[for (final l in s.visibleLibraries) '${l.id}=${l.name}'].join(',')}',
         _ when HomeRowIds.libraryOf(d.id) != null => '${d.id}:${libraries[HomeRowIds.libraryOf(d.id)]?.name}',
+        _ when HomeRowIds.customOf(d.id) != null || HomeRowIds.eventOf(d.id) != null =>
+            '${d.id}:${identityHashCode(HubLink.config)}',
         _ => d.id,
       };
       rows.addAll(fresh[key] = _rowCache[key] ?? _rowsFor(d.id, nextUp: nextUp, libraries: libraries));
@@ -178,6 +192,12 @@ final class HomeRows {
           return content.total == 0 && content.target == null ? const [] : [content];
         }, kind: HomeRowKind.event, recommends: false),
       ];
+    }
+
+    if (HomeRowIds.customOf(id) case final custom?) {
+      final row = HubLink.config?.home.rows.where((r) => r.id == custom).firstOrNull?.row;
+      if (row == null) return const [];
+      return [HomeRow((l) => row.title, () => s.eventLoader.row(row), recommends: false)];
     }
 
     if (HomeRowIds.libraryOf(id) case final libraryId?) {
@@ -230,6 +250,9 @@ final class HomeRows {
       HomeRowIds.latestMovies => [HomeRow((l) => l.latestMovies, () => c.latest(types: ['Movie']), recommends: false)],
       HomeRowIds.moods => [
           if (r.tmdb != null) HomeRow((l) => l.moodShelfTitle, () async => const [], kind: HomeRowKind.moods, recommends: false),
+        ],
+      HomeRowIds.anime => [
+          HomeRow((l) => l.homeRowAnime, () => AnimeShelf(s).newEpisodes(), style: CardStyle.landscape, recommends: false),
         ],
       HomeRowIds.latestShows => [
           HomeRow((l) => l.latestShows, () => c.latest(types: ['Episode', 'Series']), style: CardStyle.landscape, recommends: false),

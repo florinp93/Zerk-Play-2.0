@@ -10,6 +10,7 @@ import 'package:web/web.dart' as web;
 import '../../../lib/core/emby/models/media_source.dart';
 import '../../../lib/core/windows/native_window.dart' show DisplayHdrStatus;
 import '../../../lib/l10n/app_localizations.dart';
+import '../tizen.dart';
 import '../../../lib/playback/media3/osd_model.dart';
 import '../../../lib/playback/player_backend.dart';
 import '../../../lib/playback/player_settings.dart';
@@ -133,7 +134,13 @@ final class AvPlayBackend implements PlayerBackend {
     web.document.body?.classList.add('avplay');
     final visibility = _visibility = ((web.Event _) {
       if (!_opened) return;
-      _safe(() => web.document.hidden ? _player.suspend() : _player.restore());
+      if (web.document.hidden) {
+        if (_prepared && !_paused) setPaused(true);
+        _safe(() => _player.suspend());
+      } else {
+        _safe(() => _player.restore());
+        _push();
+      }
     }).toJS;
     web.document.addEventListener('visibilitychange', visibility);
     final page = _page = PlayerPage(_osd, l10n, video: _surface, settings: _settings, actions: actions);
@@ -427,7 +434,8 @@ final class AvPlayBackend implements PlayerBackend {
   }
 
   @override
-  void addSubtitle(Uri url, {required String format, required String title, String? language}) {
+  void addSubtitle(Uri url,
+      {required String format, required String title, String? language, List<String> fonts = const []}) {
     final generation = _generation;
     final key = url.toString();
     _wantedSub = key;
@@ -532,6 +540,7 @@ final class AvPlayBackend implements PlayerBackend {
     if (visibility != null) web.document.removeEventListener('visibilitychange', visibility);
     web.document.documentElement?.classList.remove('avplay');
     web.document.body?.classList.remove('avplay');
+    allowSystemScreenSaver(true);
     final page = _page;
     _page = null;
     if (page != null) _remove(page);
@@ -593,6 +602,7 @@ final class AvPlayBackend implements PlayerBackend {
 
   void _push() {
     if (_events.isClosed) return;
+    allowSystemScreenSaver(!(_prepared && !_paused && !_ended));
     _state.value = PlayerState(
       position: _position,
       duration: _duration,

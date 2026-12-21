@@ -1,8 +1,7 @@
 import 'dart:math' as math;
 
-
-
 import '../../../lib/app/app_services.dart';
+import '../../../lib/app/app_settings.dart';
 import '../../../lib/core/emby/models/emby_item.dart';
 import '../../../lib/data/card_style.dart';
 import '../../../lib/data/recommendations.dart';
@@ -14,24 +13,56 @@ import '../../../lib/data/title_tags.dart';
 import '../../../lib/l10n/app_localizations.dart';
 import '../cards.dart';
 import '../dom.dart';
+import '../hero.dart';
 import '../keys.dart';
 import '../media_row.dart';
 import '../nav.dart';
 import 'title_page.dart';
 
 class BrowseRow {
-  BrowseRow(this.title, this.load, {this.style = CardStyle.poster});
+  BrowseRow(this.title, this.load, {this.style = CardStyle.poster, this.chip});
 
   final String title;
   final Future<MixedItems> Function() load;
   final CardStyle style;
+  final String? Function(L10n l10n, EmbyItem item)? chip;
 }
 
 class BrowsePage extends Page {
-  BrowsePage(this.s, this.l10n, this.actions, String title, {this.rail = true}) : super(div('page browse')) {
-    root.appendChild(div('browse-viewport', [track]));
+  BrowsePage(this.s, this.l10n, this.actions, String title, {this.rail = true, bool hero = false, this.heroOf})
+      : _hero = hero ? HeroPanel(l10n, s) : null,
+        super(div('page browse')) {
     header.appendChild(el('h1', cls: 'headline', text: title));
-    track..appendChild(header)..appendChild(rowsHost)..appendChild(message);
+    final panel = _hero;
+    if (panel == null) {
+      root.appendChild(div('browse-viewport', [track]));
+      track..appendChild(header)..appendChild(rowsHost)..appendChild(message);
+      return;
+    }
+    final size = s.settings.heroSize;
+    final top = size == HeroSize.off
+        ? 176.0
+        : math.max(switch (size) { HeroSize.full => 1080 * 0.42, HeroSize.half => 1080 * 0.34, _ => 1080 * 0.25 }, 340.0);
+    root
+      ..classList.add('with-hero')
+      ..appendChild(_backdrop.root)
+      ..appendChild(panel.root..px('height', top))
+      ..appendChild(header..classList.add('fixed'))
+      ..appendChild(div('browse-viewport', [track])..px('top', top));
+    panel.root.hide(size == HeroSize.off);
+    track..appendChild(rowsHost)..appendChild(message);
+  }
+
+  final HeroPanel? _hero;
+  final _backdrop = Backdrop();
+  final HeroInfo Function(Object data)? heroOf;
+
+  void _showHero(Object data) {
+    final panel = _hero;
+    if (panel == null) return;
+    final info = heroOf?.call(data) ?? HeroInfo.of(l10n, s, data);
+    panel.show(info);
+    _backdrop.show(info.backdrop);
   }
 
   final AppServices s;
@@ -63,7 +94,7 @@ class BrowsePage extends Page {
   @override
   List<Zone> get zones => [...headerZones, ...rows];
 
-  void setRows(List<(String, MixedItems, CardStyle)> values) {
+  void setRows(List<(String, MixedItems, CardStyle, String? Function(L10n, EmbyItem)?)> values) {
     final oldIndex = rows.indexWhere((row) => row == current);
     final oldTitle = oldIndex < 0 ? null : rows[oldIndex].title;
     final cardIndex = current?.index ?? 0;
@@ -72,10 +103,17 @@ class BrowsePage extends Page {
     rows.clear();
     rowsHost.clear();
     final cards = Cards(s, l10n);
-    for (final (title, items, style) in values) {
+    for (final (title, items, style, chip) in values) {
       if (items.isEmpty) continue;
-      final row = MediaRowZone(title: title, items: items, cardWidth: cardWidth(style), areaHeight: cardAreaHeight(style),
-          build: (data, i) => cards.mixed(data, style, i + 1)..px('top', 14), onActivateItem: actions.open);
+      final row = MediaRowZone(
+          title: title,
+          items: items,
+          cardWidth: cardWidth(style),
+          areaHeight: cardAreaHeight(style),
+          build: (data, i) => cards.mixed(data, style, i + 1, chip: data is EmbyItem ? chip?.call(l10n, data) : null)..px('top', 14),
+          onFocusItem: _hero == null ? null : _showHero,
+          onActivateItem: actions.open);
+      if (_hero != null && rows.isEmpty && _backdrop.root.childElementCount <= 1) _showHero(items.first);
       rows.add(row);
       rowsHost.appendChild(row.root);
     }
@@ -106,7 +144,10 @@ class BrowsePage extends Page {
           values[index] = const [];
         }
         if (disposed || generation != _generation) return;
-        setRows([for (var i = 0; i < specs.length; i++) if (values.containsKey(i)) (specs[i].title, values[i]!, specs[i].style)]);
+        setRows([
+          for (var i = 0; i < specs.length; i++)
+            if (values.containsKey(i)) (specs[i].title, values[i]!, specs[i].style, specs[i].chip),
+        ]);
       }
     }
     await Future.wait([for (var i = 0; i < math.min(3, specs.length); i++) worker()]);
@@ -133,7 +174,7 @@ class BrowsePage extends Page {
   @override
   void zoneFocused(Zone zone) {
     final top = _positions[zone];
-    _scroll = top == null ? 0 : math.max(0, rowsHost.offsetTop + top - 120);
+    _scroll = top == null ? 0 : math.max(0, rowsHost.offsetTop + top - (_hero == null ? 120 : 20));
     track.moveTo(0, -_scroll);
     final focus = rows.indexWhere((row) => row == zone);
     for (var i = 0; i < rows.length; i++) {
@@ -197,5 +238,31 @@ class MoodPage extends BrowsePage {
       if (mood.movie != null) BrowseRow(l10n.topRatedMovies, () => visible(mood.items(s.recommender, topRated: true))),
       if (mood.tv != null) BrowseRow(l10n.topRatedShows, () => visible(mood.items(s.recommender, tv: true, topRated: true))),
     ]);
+  }
+}
+
+class FavoritesPage extends BrowsePage {
+  FavoritesPage(AppServices s, L10n l10n, PageActions actions) : super(s, l10n, actions, l10n.favorites) {
+    s.libraryChanged.addListener(_reload);
+    _reload();
+  }
+
+  void _reload() {
+    final c = s.catalog;
+    Future<MixedItems> of(String type) => c.query(types: [type], filters: 'IsFavorite', limit: 300).then((p) => p.items);
+    final movies = of('Movie'), shows = of('Series'), episodes = of('Episode');
+    loadRows([
+      BrowseRow(l10n.movies, () => movies),
+      BrowseRow(l10n.shows, () => shows),
+      BrowseRow(l10n.episodes, () => episodes, style: CardStyle.landscape),
+    ]).then((_) {
+      if (!disposed && rows.isEmpty && message.textContent != l10n.errorUnreachable) message.textContent = l10n.favoritesEmpty;
+    });
+  }
+
+  @override
+  void dispose() {
+    s.libraryChanged.removeListener(_reload);
+    super.dispose();
   }
 }

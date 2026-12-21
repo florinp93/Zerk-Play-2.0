@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:js_interop';
 import 'dart:math' as math;
 
 import 'package:web/web.dart' as web;
@@ -52,7 +53,7 @@ class PlayerPage extends Page {
     _osd.appendChild(div('osd-gradient'));
     _osd.appendChild(div('osd-top', [
       _topBack,
-      div('osd-titles', [_title, _subtitle]),
+      div('osd-titles', [_osdLogo, _title, _subtitle]),
       _badge,
       div('osd-clock', [_clock, _endsAt]),
     ]));
@@ -83,6 +84,27 @@ class PlayerPage extends Page {
   final _spinner = div('player-spinner')..hide(true);
   final _osd = div('osd')..hide(true);
   final _title = el('div', cls: 'display osd-title');
+  final _osdLogo = web.HTMLImageElement()..className = 'osd-logo';
+  Uri? _osdLogoUrl;
+  bool _osdLogoOk = false;
+
+  void _syncLogo() {
+    final logo = model.logo;
+    if (logo == _osdLogoUrl) return;
+    _osdLogoUrl = logo;
+    _osdLogoOk = false;
+    if (logo == null) {
+      _osdLogo.removeAttribute('src');
+      return;
+    }
+    _osdLogo
+      ..onload = ((web.Event _) {
+        _osdLogoOk = true;
+        _osd.toggle('logo-on', state.paused);
+      }).toJS
+      ..onerror = ((web.Event _) => _osdLogoOk = false).toJS
+      ..src = logo.toString();
+  }
   final _subtitle = el('div', cls: 'osd-subtitle');
   final _badge = div('osd-badge')..hide(true);
   final _clock = el('div', cls: 'osd-time');
@@ -195,6 +217,7 @@ class PlayerPage extends Page {
     _renderLoading();
     _renderError();
     _title.textContent = model.title;
+    _syncLogo();
     _subtitle
       ..textContent = model.subtitle
       ..hide(model.subtitle.isEmpty);
@@ -253,6 +276,7 @@ class PlayerPage extends Page {
         icon(Ic.errorOutline, cls: 'player-error-icon'),
         el('div', cls: 'headline', text: model.title),
         el('p', cls: 'body', text: model.message ?? l10n.playbackFailed),
+        supportLine(l10n),
         div('actions', [back]),
       ]));
   }
@@ -315,6 +339,7 @@ class PlayerPage extends Page {
     if (nextUp && model.next!.autoplay && !_countdownStarted) _startCountdown();
     if (!nextUp && _countdownStarted) _stopCountdown();
     _spinner.hide(!(playing && s.buffering && !s.paused));
+    _osd.toggle('logo-on', s.paused && _osdLogoOk);
     final position = _seekTarget ?? s.position;
     if (_visible) {
       _seekBar.update(position, s.duration, seeking: _seekTarget != null);
@@ -412,7 +437,10 @@ class PlayerPage extends Page {
         model.send('back');
         return true;
       case Key.fastForward || Key.rewind:
-        if (playing) _seekBy(key == Key.fastForward ? model.seekForward : -model.seekBack);
+        if (playing && !model.zap) _seekBy(key == Key.fastForward ? model.seekForward : -model.seekBack);
+        return true;
+      case Key.channelUp || Key.channelDown:
+        if (model.zap) model.send('channel', key == Key.channelUp ? '+1' : '-1');
         return true;
       default:
     }
@@ -448,6 +476,8 @@ class PlayerPage extends Page {
           _playPause();
           _flashMini();
         }
+      case Key.up || Key.down when model.zap:
+        model.send('channel', key == Key.up ? '+1' : '-1');
       case Key.up || Key.down:
         _show();
       default:

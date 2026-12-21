@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:web/web.dart' as web;
 
 import '../../../lib/app/app_services.dart';
@@ -6,11 +9,12 @@ import '../../../lib/app/home_rows.dart';
 import '../../../lib/app/hub_link.dart';
 import '../../../lib/app/release.dart';
 import '../../../lib/core/emby/models/emby_item.dart';
-import '../../../lib/core/log/app_log.dart';
 import '../../../lib/data/catalog_api.dart' show CollectionsSource;
 import '../../../lib/data/home_row_labels.dart';
 import '../../../lib/data/home_rows.dart' show homeRowDefaults, homeRowLayout;
 import '../../../lib/data/metadata_localizer.dart';
+import '../../../lib/data/xtream/live_catalog.dart' show parseM3u;
+import '../../../lib/data/xtream/xtream.dart';
 import '../../../lib/l10n/app_localizations.dart';
 import '../../../lib/l10n/problems.dart';
 import '../../../lib/playback/language.dart';
@@ -21,9 +25,12 @@ import '../../../lib/ui/core/ui_sounds.dart';
 import '../dom.dart';
 import '../icons.dart';
 import '../nav.dart';
+import '../rail.dart';
 import '../settings_rows.dart';
+import '../tv_log.dart';
 import '../widgets.dart';
 import 'libraries.dart';
+import 'privacy.dart';
 import 'title_page.dart';
 
 enum _Section {
@@ -33,6 +40,7 @@ enum _Section {
   interface(Ic.tune),
   content(Ic.movieFilterOutlined),
   services(Ic.hubOutlined),
+  liveTv(Ic.liveTv),
   account(Ic.personOutline),
   diagnostics(Ic.bugReportOutlined);
 
@@ -49,6 +57,7 @@ enum _Section {
         interface => l10n.sectionInterface,
         content => l10n.sectionContent,
         services => l10n.sectionServices,
+        liveTv => l10n.sectionLiveTv,
         account => l10n.sectionAccount,
         diagnostics => l10n.sectionDiagnostics,
       };
@@ -110,6 +119,7 @@ class SettingsPage extends Page {
   void _update(AppSettings next) => s.updateSettings(next);
 
   void _rebuild({bool keepIndex = true}) {
+    if (!s.isSignedIn) return;
     final p = _player;
     if (p == null) return;
     final old = _list;
@@ -153,6 +163,47 @@ class SettingsPage extends Page {
 
   void _toast(String text) => actions.toast(text);
 
+  static void Function()? exitRequested;
+
+  bool _sendingLogs = false;
+
+  Future<void> _sendLogs() async {
+    if (_sendingLogs) return;
+    _sendingLogs = true;
+    _toast(l10n.sendLogsSending);
+    try {
+      final id = await TvLog.send();
+      UiSounds.play(UiSound.select);
+      actions.push(ConfirmPage(
+        iconCode: Ic.outbox,
+        title: l10n.sendLogsDoneTitle,
+        body: '${l10n.sendLogsDoneBody}  $id',
+        cancel: l10n.close,
+        confirm: l10n.close,
+        confirmIcon: Ic.check,
+        onDone: (_) => actions.pop(),
+      ));
+    } catch (e) {
+      UiSounds.play(UiSound.error);
+      _toast(l10n.sendLogsFailed('$e'));
+    } finally {
+      _sendingLogs = false;
+    }
+  }
+
+  void _setXtreamAccount(int i, {String? user, String? password}) {
+    final list = [...s.settings.xtreamAccounts];
+    final current = i < list.length ? list[i] : ('', '');
+    final next = (user ?? current.$1, password ?? current.$2);
+    if (i < list.length) {
+      list[i] = next;
+    } else {
+      list.add(next);
+    }
+    list.removeWhere((a) => a.$1.trim().isEmpty && a.$2.isEmpty);
+    _update(s.settings.copyWith(xtreamAccounts: list));
+  }
+
   void _push(Page page) {
     UiSounds.play(UiSound.select);
     actions.push(page);
@@ -184,6 +235,12 @@ class SettingsPage extends Page {
               value: p.skipIntro, options: skipModes, onChanged: (v) => _savePlayer(p.copyWith(skipIntro: v))),
           choiceSetting<SkipMode>(actions, l10n.skipCreditsSetting,
               subtitle: l10n.skipCreditsHint, value: p.skipCredits, options: skipModes, onChanged: (v) => _savePlayer(p.copyWith(skipCredits: v))),
+          settingHeader(l10n.settingsGroupScreen),
+          choiceSetting<String>(actions, l10n.defaultAspect,
+              subtitle: l10n.defaultAspectHint,
+              value: p.defaultAspect,
+              options: {'auto': l10n.aspectOriginal, 'zoom': l10n.aspectZoom, 'stretch': l10n.aspectStretch},
+              onChanged: (v) => _savePlayer(p.copyWith(defaultAspect: v))),
           settingHeader(l10n.settingsGroupSeeking),
           choiceSetting<int>(actions, l10n.seekForwardStep,
               value: p.seekForwardSeconds,
@@ -284,17 +341,36 @@ class SettingsPage extends Page {
               value: app.reduceEffects,
               options: {ReduceEffects.auto: l10n.reduceEffectsAuto, ReduceEffects.on: l10n.reduceEffectsOn, ReduceEffects.off: l10n.reduceEffectsOff},
               onChanged: (v) => _update(app.copyWith(reduceEffects: v))),
+          choiceSetting<int>(actions, l10n.screensaver,
+              subtitle: l10n.screensaverHint,
+              value: app.screensaverMinutes,
+              options: {for (final m in screensaverChoices) m: m == 0 ? l10n.skipModeOff : l10n.screensaverMinutes(m)},
+              onChanged: (v) => _update(app.copyWith(screensaverMinutes: v))),
           settingHeader(l10n.settingsGroupLayout),
+          choiceSetting<MenuLayout>(actions, l10n.menuLayout,
+              subtitle: l10n.menuLayoutHint,
+              value: app.menuLayout,
+              options: {MenuLayout.side: l10n.menuSide, MenuLayout.pinned: l10n.menuPinned, MenuLayout.top: l10n.menuTop},
+              onChanged: (v) => _update(app.copyWith(menuLayout: v))),
+          actionSetting(l10n.sideMenuItems, Ic.chevronRight, () => _push(SideMenuItemsPage(s, l10n)), subtitle: l10n.sideMenuItemsHint),
           choiceSetting<LibraryView>(actions, l10n.libraryViewSetting,
               value: app.libraryView,
               options: {LibraryView.posters: l10n.viewPosters, LibraryView.cards: l10n.viewCards, LibraryView.list: l10n.viewList},
               onChanged: (v) => _update(app.copyWith(libraryView: v))),
+          toggleSetting(l10n.foldersView, subtitle: l10n.foldersViewHint, value: app.foldersView, onChanged: (v) => _update(app.copyWith(foldersView: v))),
           choiceSetting<PosterSize>(actions, l10n.posterSize,
               subtitle: l10n.posterSizeHint,
               value: app.posterSize,
-              options: {PosterSize.small: l10n.sizeSmall, PosterSize.medium: l10n.sizeNormal, PosterSize.large: l10n.sizeLarge},
+              options: {
+                PosterSize.tiny: l10n.sizeTiny,
+                PosterSize.small: l10n.sizeSmall,
+                PosterSize.medium: l10n.sizeNormal,
+                PosterSize.large: l10n.sizeLarge,
+              },
               onChanged: (v) => _update(app.copyWith(posterSize: v))),
           toggleSetting(l10n.coverTitles, subtitle: l10n.coverTitlesHint, value: app.coverTitles, onChanged: (v) => _update(app.copyWith(coverTitles: v))),
+          toggleSetting(l10n.favoriteBadge,
+              subtitle: l10n.favoriteBadgeHint, value: app.favoriteBadge, onChanged: (v) => _update(app.copyWith(favoriteBadge: v))),
           toggleSetting(l10n.coverYears, subtitle: l10n.coverYearsHint, value: app.coverYears, onChanged: (v) => _update(app.copyWith(coverYears: v))),
           choiceSetting<HeroSize>(actions, l10n.heroSize,
               subtitle: l10n.heroSizeHint,
@@ -306,6 +382,11 @@ class SettingsPage extends Page {
               value: app.spotlightSeconds,
               options: {for (final n in spotlightChoices) n: n == 0 ? l10n.spotlightStill : l10n.spotlightSeconds(n)},
               onChanged: (v) => _update(app.copyWith(spotlightSeconds: v))),
+          choiceSetting<RowScrolling>(actions, l10n.rowScrolling,
+              subtitle: l10n.rowScrollingHint,
+              value: app.rowScrolling,
+              options: {RowScrolling.anchored: l10n.rowScrollingAnchored, RowScrolling.edges: l10n.rowScrollingEdges},
+              onChanged: (v) => _update(app.copyWith(rowScrolling: v))),
           choiceSetting<CollectionsSource>(actions, l10n.collectionsSource,
               subtitle: l10n.collectionsSourceHint,
               value: app.collectionsSource,
@@ -319,6 +400,24 @@ class SettingsPage extends Page {
               value: app.collectionsView,
               options: {CollectionsView.covers: l10n.viewCovers, CollectionsView.wide: l10n.viewWide},
               onChanged: (v) => _update(app.copyWith(collectionsView: v))),
+          choiceSetting<CollectionsOrder>(actions, l10n.collectionsOrder,
+              subtitle: l10n.collectionsOrderHint,
+              value: app.collectionsOrder,
+              options: {
+                CollectionsOrder.recent: l10n.sortRecentlyAdded,
+                CollectionsOrder.alphabetical: l10n.sortAToZ,
+                CollectionsOrder.random: l10n.sortRandom,
+              },
+              onChanged: (v) => _update(app.copyWith(collectionsOrder: v))),
+          toggleSetting(l10n.collectionFrame,
+              subtitle: l10n.collectionFrameHint, value: app.collectionFrame, onChanged: (v) => _update(app.copyWith(collectionFrame: v))),
+          toggleSetting(l10n.roundedCorners,
+              subtitle: l10n.roundedCornersHint, value: app.roundedCorners, onChanged: (v) => _update(app.copyWith(roundedCorners: v))),
+          toggleSetting(l10n.roundCast, subtitle: l10n.roundCastHint, value: app.roundCast, onChanged: (v) => _update(app.copyWith(roundCast: v))),
+          toggleSetting(l10n.seasonPosters,
+              subtitle: l10n.seasonPostersHint, value: app.seasonPosters, onChanged: (v) => _update(app.copyWith(seasonPosters: v))),
+          toggleSetting(l10n.groupCollections,
+              subtitle: l10n.groupCollectionsHint, value: app.groupCollections, onChanged: (v) => _update(app.copyWith(groupCollections: v))),
         ];
       case _Section.content:
         return [
@@ -339,6 +438,7 @@ class SettingsPage extends Page {
             actionSetting(l10n.homeCollections, Ic.chevronRight, () => _push(HomeCollectionsPage(s, l10n)),
                 subtitle: l10n.homeCollectionsCount(app.homeCollectionsOf(s.janus.session.userId).length)),
           toggleSetting(l10n.hideAnimation, subtitle: l10n.hideAnimationHint, value: app.hideAnimation, onChanged: (v) => _update(app.copyWith(hideAnimation: v))),
+          toggleSetting(l10n.homeClock, subtitle: l10n.homeClockHint, value: app.homeClock, onChanged: (v) => _update(app.copyWith(homeClock: v))),
           choiceSetting<ClockStyle>(actions, l10n.clockFormat,
               subtitle: l10n.clockFormatHint,
               value: app.clockStyle,
@@ -412,10 +512,63 @@ class SettingsPage extends Page {
             }),
           ],
         ];
+      case _Section.liveTv:
+        return [
+          settingIntro(l10n.liveTvIntro),
+          textSetting(actions, l10n, l10n.xtreamServer,
+              value: app.xtreamUrl, hint: 'http://provider.example:8080', onChanged: (v) => _update(app.copyWith(xtreamUrl: v))),
+          for (var i = 0; i <= app.xtreamAccounts.length; i++) ...[
+            textSetting(actions, l10n, l10n.xtreamAccountUser(i + 1),
+                value: i < app.xtreamAccounts.length ? app.xtreamAccounts[i].$1 : '', onChanged: (v) => _setXtreamAccount(i, user: v)),
+            if (i < app.xtreamAccounts.length)
+              textSetting(actions, l10n, l10n.xtreamAccountPassword(i + 1),
+                  value: app.xtreamAccounts[i].$2, obscure: true, onChanged: (v) => _setXtreamAccount(i, password: v)),
+          ],
+          actionSetting(l10n.testConnection, Ic.wifiTethering, () async {
+            final server = XtreamServer(app.xtreamUrl, [for (final (u, p) in app.xtreamAccounts) XtreamAccount(u, p)]);
+            final statuses = await server.statuses();
+            UiSounds.play(statuses.isNotEmpty && statuses.every((x) => x.usable) ? UiSound.select : UiSound.error);
+            _toast([
+              for (final x in statuses)
+                x.problem != null
+                    ? l10n.xtreamAccountProblem(x.number, x.problem!)
+                    : x.free
+                        ? l10n.xtreamAccountFree(x.number, x.active, x.max)
+                        : l10n.xtreamAccountBusy(x.number, x.active, x.max),
+            ].join('\n'));
+          }),
+          settingHeader(l10n.livePlaylist),
+          settingIntro(l10n.livePlaylistIntro),
+          textSetting(actions, l10n, l10n.livePlaylistUrl,
+              value: app.playlistUrl,
+              hint: 'http://192.168.1.10:8000/api/channels.m3u',
+              onChanged: (v) => _update(app.copyWith(playlistUrl: v))),
+          textSetting(actions, l10n, l10n.livePlaylistGuide,
+              value: app.playlistGuideUrl,
+              hint: 'http://192.168.1.10:8000/api/xmltv.xml',
+              onChanged: (v) => _update(app.copyWith(playlistGuideUrl: v))),
+          actionSetting(l10n.testConnection, Ic.wifiTethering, () async {
+            String message;
+            try {
+              final res = await http.get(Uri.parse(app.playlistUrl.trim())).timeout(const Duration(seconds: 12));
+              if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+              final found = parseM3u(utf8.decode(res.bodyBytes, allowMalformed: true), res.request!.url);
+              message = l10n.livePlaylistFound(found.channels.length);
+            } catch (e) {
+              message = l10n.livePlaylistProblem('$e');
+            }
+            _toast(message);
+          }),
+        ];
       case _Section.diagnostics:
         return [
           settingIntro(l10n.logsIntro),
           el('p', cls: 'title setting-version', text: l10n.appVersionLabel(Release.name)),
+          if (TvLog.available) actionSetting(l10n.sendLogs, Ic.outbox, _sendLogs, subtitle: l10n.sendLogsHint),
+          textSetting(actions, l10n, l10n.webhookUrl,
+              value: p.webhookUrl,
+              hint: 'http://homeassistant.local:8123/api/webhook/zerk_play',
+              onChanged: (v) => _savePlayer(p.copyWith(webhookUrl: v.trim()))),
         ];
       case _Section.account:
         return [
@@ -424,8 +577,33 @@ class SettingsPage extends Page {
           if (HubLink.linked)
             actionSetting(l10n.hubLinkedSetting, Ic.sync, () => s.refreshHub(),
                 subtitle: l10n.hubLinkedSettingValue(HubLink.code ?? '', HubLink.config!.serverName)),
-          actionSetting(l10n.signOut, Ic.logout, () => s.signOut()),
+          actionSetting(l10n.privacyPolicy, Ic.privacy, () => _push(PrivacyPage(l10n)), subtitle: l10n.privacyPolicyHint),
+          actionSetting(l10n.signOut, Ic.logout, _signOut, subtitle: l10n.privacyDeleteData),
+          actionSetting(l10n.exitApp, Ic.power, () => exitRequested?.call()),
         ];
+    }
+  }
+
+  Future<void> _signOut() async {
+    final userId = s.isSignedIn ? s.janus.session.userId : null;
+    if (userId != null) {
+      final a = s.settings;
+      bool mine(String key, Object? _) => key.startsWith('$userId/');
+      await s.updateSettings(a.copyWith(
+        homeRows: {...a.homeRows}..remove(userId),
+        hiddenLibraries: {...a.hiddenLibraries}..remove(userId),
+        homeCollections: {...a.homeCollections}..remove(userId),
+        libraryPicks: {...a.libraryPicks}..removeWhere(mine),
+        posterSizes: {...a.posterSizes}..removeWhere(mine),
+      ));
+    }
+    await s.signOut();
+    final storage = web.window.localStorage;
+    final keys = [for (var i = 0; i < storage.length; i++) ?storage.key(i)];
+    for (final key in keys) {
+      if (key == 'flutter.anime.index.v1' || key == 'flutter.playback.pendingStops.v1' || key.startsWith('flutter.tracks.')) {
+        storage.removeItem(key);
+      }
     }
   }
 
@@ -645,4 +823,54 @@ class HomeCollectionsPage extends Page {
     _zones.add(zone);
     if (active && old != null) Nav.focusZone(this, zone);
   }
+}
+
+class SideMenuItemsPage extends Page {
+  SideMenuItemsPage(this.s, this.l10n) : super(div('page settings-sub')) {
+    root.appendChild(div('settings-sub-viewport', [_track]));
+    s.addListener(_build);
+    _build();
+  }
+
+  final AppServices s;
+  final L10n l10n;
+  final _track = div('settings-track');
+  SettingsZone? _zone;
+
+  @override
+  List<Zone> get zones => [?_zone];
+
+  @override
+  bool get hasRail => false;
+
+  void _build() {
+    final hidden = s.settings.hiddenTabs;
+    final tabs = [for (final t in shellTabs(s, respectHidden: false)) if (tabCanHide(t)) t];
+    _track
+      ..clear()
+      ..appendChild(el('h1', cls: 'headline', text: l10n.sideMenuItems))
+      ..appendChild(el('p', cls: 'body setting-intro', text: l10n.sideMenuItemsIntro));
+    final settings = <Setting>[
+      for (final t in tabs)
+        toggleSetting(t.label(l10n), value: !hidden.contains(t.name), onChanged: (shown) {
+          final next = {...s.settings.hiddenTabs};
+          shown ? next.remove(t.name) : next.add(t.name);
+          s.updateSettings(s.settings.copyWith(hiddenTabs: next));
+        }),
+    ];
+    for (final x in settings) {
+      _track.appendChild(x.element);
+    }
+    final old = _zone;
+    final zone = _zone = SettingsZone.column(settings, track: _track, viewHeight: 1080 - 90);
+    if (old != null) {
+      zone
+        ..index = old.index.clamp(0, settings.isEmpty ? 0 : settings.length - 1)
+        ..visited = true;
+    }
+    if (active) Nav.refocus(this);
+  }
+
+  @override
+  void dispose() => s.removeListener(_build);
 }

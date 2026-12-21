@@ -5,7 +5,7 @@
 <h3 align="center">Your Emby or Jellyfin server, finally fun to browse.</h3>
 
 <p align="center">
-  A free, open-source app for <b>Windows</b>, <b>Android TV / Google TV</b> and <b>Linux</b>.<br>
+  A free, open-source app for <b>Windows</b>, <b>Android TV / Google TV</b>, <b>Samsung TVs</b> and <b>Linux</b>.<br>
   It helps you find something to watch, requests what's missing and feels at home on the couch.
 </p>
 
@@ -31,7 +31,7 @@ Most media server apps open on a grid of everything you own and leave the rest t
 
 It's free, it has no ads and no account to make, and it connects straight to your own server. Setting it up takes about two minutes:
 
-1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV or Linux, or get it from [Google Play](https://play.google.com/store/apps/details?id=com.zerkplay) or the [Microsoft Store](https://apps.microsoft.com/detail/9NMVM0C4F80G).
+1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV, Samsung TVs or Linux, or get it from [Google Play](https://play.google.com/store/apps/details?id=com.zerkplay) or the [Microsoft Store](https://apps.microsoft.com/detail/9NMVM0C4F80G).
 2. Sign in to your Emby or Jellyfin server.
 3. Optionally add a free TMDB key and your Seerr details, typed on your phone by scanning a QR code.
 
@@ -180,6 +180,20 @@ Grab the newest build from the [releases page](https://github.com/florinp93/Zerk
 | Windows 10/11 | `ZerkPlay-Public-Windows-setup.exe` | Run the installer |
 | Android TV / Google TV | `ZerkPlay-Public-Android.apk` | Sideload with Downloader, Send Files to TV or adb |
 | Linux x64 | `ZerkPlay-Public-Linux-x64.tar.gz` | Install mpv and GTK 3, extract, run `zerk-play/zerk_play`. On Arch, [`linux/packaging/PKGBUILD`](linux/packaging/PKGBUILD) builds a package |
+| Samsung TV (2019 or newer) | `ZerkPlay-Public-SamsungTV.wgt` | Install with Apps2Samsung, see [below](#samsung-tvs) |
+
+### Samsung TVs
+
+Samsung TVs only install apps from outside the store if they are signed for that TV, so the file can't be copied over like an APK. The free [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) tool does the signing and installing for you. It runs on Windows, macOS, Linux and Android. The TV needs Tizen 5.0 or newer, which means a 2019 model or later.
+
+1. **Turn on Developer Mode on the TV.** Open **Apps** on the home screen, then type **12345** with the remote's number keys (on remotes without numbers, use the on-screen **123** button). Switch **Developer mode** to **On**, enter the **IP address of the computer or phone** that runs Apps2Samsung, and restart the TV by holding the power button until it turns off and on again.
+2. **Install [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases)** on that computer or phone. The TV and the device have to be on the same network.
+3. **Pick your TV** in Apps2Samsung, choose to install your own app, and paste this link:
+   `https://github.com/florinp93/Zerk-Play-2.0/releases/latest/download/ZerkPlay-Public-SamsungTV.wgt`
+4. On newer TVs it asks you to sign in to a Samsung account once, to make a signing certificate for your TV. It reuses that certificate for later installs.
+5. Open **Zerk Play** from **Apps** on the TV.
+
+To update, install the newest file the same way. The Samsung version doesn't update itself.
 
 Then:
 
@@ -191,7 +205,7 @@ Then:
 
 - Zerk Play 2 is a full rewrite and still in beta. If something breaks, Settings → Diagnostics → **Send logs to the developer** gives you a short code to post on Discord or in an issue.
 - It was built against Emby. Jellyfin works, but it has had less testing, so reports are especially welcome.
-- Tested on Windows 11, Arch Linux and a Chromecast with Google TV 4K. Other Android TV boxes and Linux distros should work too.
+- Tested on Windows 11, Arch Linux, a Chromecast with Google TV 4K and a 2019 Samsung TV (UE50RU7102K). Other Android TV boxes, Samsung TVs and Linux distros should work too.
 - You bring your own server and keys. Nothing is hardcoded in this build.
 - Zerk Play is not affiliated with Emby, Jellyfin, Seerr or TMDB. The screenshots show a demo library with artwork from TMDB, Deezer and LibriVox.
 - The player's icons on Linux (`assets/mpv/fonts/MaterialIcons-Player.otf`) are a subset of Google's [Material Icons](https://github.com/google/material-design-icons), used under the Apache License 2.0.

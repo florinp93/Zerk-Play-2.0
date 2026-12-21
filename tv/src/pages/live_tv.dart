@@ -4,14 +4,24 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:web/web.dart' as web;
 
+import '../../../lib/app/app_services.dart';
+import '../../../lib/data/emby_live_tv.dart';
 import '../../../lib/data/xtream/live_catalog.dart';
 import '../../../lib/l10n/app_localizations.dart';
+import '../../../lib/playback/live_session.dart';
 import '../../../lib/ui/core/clock_format.dart';
 import '../../../lib/ui/core/ui_sounds.dart';
 import '../dom.dart';
+import '../icons.dart';
 import '../nav.dart';
+import '../widgets.dart';
+import 'title_page.dart';
 
 typedef _Group = ({String country, String category});
+
+const _favorites = ':favorites';
+const _batch = 30;
+const _span = Duration(hours: 25);
 
 const _countryOrder = ['RO', 'IE', 'UK', 'US'];
 
@@ -54,15 +64,33 @@ web.HTMLElement channelLogo(String name, String? logo, double width, double heig
 }
 
 class LiveTvPage extends Page {
-  LiveTvPage(this.l10n) : super(div('page live')) {
+  LiveTvPage(this.s, this.l10n, this.actions)
+      : _emby = !s.liveTvAvailable,
+        super(div('page live')) {
     root.appendChild(_body);
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) => _minute());
+    if (_emby) {
+      _catalogChanged();
+      unawaited(_loadEmby());
+      return;
+    }
     LiveTv.latest.addListener(_catalogChanged);
     LiveTv.error.addListener(_catalogChanged);
-    _tick = Timer.periodic(const Duration(minutes: 1), (_) => _minute());
     _catalogChanged();
   }
 
+  final AppServices s;
   final L10n l10n;
+  final PageActions actions;
+  final bool _emby;
+  final _embyChannels = <String, TvChannel>{};
+  final _embyGuide = <String, List<Programme>>{};
+  final _embyPrograms = Expando<TvProgram>();
+  final _batches = <int>{};
+  int _embyTotal = 0;
+  bool _loadingMore = false;
+  bool _disposed = false;
+  String? _embyError;
   final _body = div('live-body');
   final _preview = div('live-preview');
   final _groupTrack = div('live-groups-track');
@@ -93,9 +121,114 @@ class LiveTvPage extends Page {
 
   @override
   void dispose() {
+    _disposed = true;
     _tick?.cancel();
     LiveTv.latest.removeListener(_catalogChanged);
     LiveTv.error.removeListener(_catalogChanged);
+  }
+
+  EmbyLiveTv get _tv => s.embyLiveTv;
+
+  static Programme _programme(TvProgram p) =>
+      Programme(p.episodeTitle == null || p.episodeTitle == p.title ? p.title : '${p.title}: ${p.episodeTitle}', p.start, p.end, p.overview);
+
+  LiveChannel _liveChannel(TvChannel c) => LiveChannel(
+        name: c.name,
+        country: c.isFavorite ? _favorites : '',
+        category: '',
+        sources: const [],
+        logo: _tv.logo(c)?.toString(),
+        epgId: c.id,
+        number: int.tryParse(c.number ?? ''),
+      );
+
+  void _addEmby(List<TvChannel> channels) {
+    for (final c in channels) {
+      _embyChannels[c.id] = c;
+      final current = c.current;
+      if (current != null && !_embyGuide.containsKey(c.id)) {
+        final p = _programme(current);
+        _embyPrograms[p] = current;
+        _embyGuide[c.id] = [p];
+      }
+    }
+  }
+
+  LiveCatalog _embyCatalog() => LiveCatalog(
+        channels: [for (final c in _embyChannels.values) _liveChannel(c)],
+        guide: _embyGuide,
+        loadedAt: DateTime.now(),
+      );
+
+  Future<void> _loadEmby() async {
+    try {
+      final page = await _tv.channels(limit: 300);
+      if (_disposed) return;
+      _embyChannels.clear();
+      _addEmby(page.channels);
+      _embyTotal = page.total;
+      _embyError = null;
+      _catalog = null;
+      _catalogChanged();
+    } catch (e) {
+      if (_disposed) return;
+      _embyError = '$e';
+      _catalogChanged();
+    }
+  }
+
+  Future<void> _loadMoreEmby() async {
+    if (_loadingMore || _embyChannels.length >= _embyTotal) return;
+    _loadingMore = true;
+    try {
+      final page = await _tv.channels(start: _embyChannels.length);
+      if (_disposed) return;
+      _addEmby(page.channels);
+      _embyTotal = page.total;
+      _refreshEmby();
+    } catch (e) {
+      print('[livetv] more channels: $e');
+    } finally {
+      _loadingMore = false;
+    }
+  }
+
+  void _refreshEmby() {
+    final catalog = _catalog = _embyCatalog();
+    _channelsOf(catalog);
+    _filter();
+    _renderGuide();
+  }
+
+  void _ensureGuide() {
+    if (!_emby || _channels.isEmpty) return;
+    if (_row > _channels.length - 40 && _group == null) unawaited(_loadMoreEmby());
+    for (final batch in {_first ~/ _batch, (_first + _viewRows) ~/ _batch}) {
+      if (!_batches.add(batch)) continue;
+      final ids = [for (final c in _channels.skip(batch * _batch).take(_batch)) if (c.epgId != null) c.epgId!];
+      if (ids.isEmpty) {
+        _batches.remove(batch);
+        continue;
+      }
+      final from = _floorSlot(DateTime.now()).subtract(const Duration(hours: 1));
+      unawaited(_tv.programs(ids, from: from, span: _span).then((found) {
+        if (_disposed) return;
+        for (final MapEntry(:key, :value) in found.entries) {
+          _embyGuide[key] = [
+            for (final p in value)
+              () {
+                final out = _programme(p);
+                _embyPrograms[out] = p;
+                return out;
+              }(),
+          ];
+        }
+        _refreshEmby();
+      }).catchError((Object e) {
+        print('[livetv] guide $ids: $e');
+        _batches.remove(batch);
+      }));
+    }
   }
 
   void _message(String text) {
@@ -106,9 +239,9 @@ class LiveTvPage extends Page {
   }
 
   void _catalogChanged() {
-    final catalog = LiveTv.latest.value;
-    if (catalog == null) {
-      final error = LiveTv.error.value;
+    final catalog = _emby ? (_embyChannels.isEmpty && _embyError == null && _catalog == null ? null : _embyCatalog()) : LiveTv.latest.value;
+    if (catalog == null || (_emby && _embyError != null && _embyChannels.isEmpty)) {
+      final error = _emby ? _embyError : LiveTv.error.value;
       _catalog = null;
       if (error != null) {
         _message(l10n.liveLoadFailed(error));
@@ -124,7 +257,17 @@ class LiveTvPage extends Page {
     _catalog = catalog;
     _now = DateTime.now();
     if (catalog.channels.isEmpty) return _message(l10n.liveNoChannels);
+    _channelsOf(catalog);
+    if (!_groups.contains(_group)) _group = null;
+    _build();
+  }
+
+  void _channelsOf(LiveCatalog catalog) {
     final all = catalog.channels;
+    if (_emby) {
+      _groups = [if (all.any((c) => c.country == _favorites)) (country: _favorites, category: '')];
+      return;
+    }
     final groups = <_Group>{};
     for (final country in [..._countryOrder, ...{for (final c in all) c.country}.difference(_countryOrder.toSet())]) {
       for (final c in all) {
@@ -132,9 +275,13 @@ class LiveTvPage extends Page {
       }
     }
     _groups = groups.toList();
-    if (!_groups.contains(_group)) _group = null;
-    _build();
   }
+
+  String _groupLabel(_Group g) => g.country == _favorites
+      ? l10n.favorites
+      : g.category.isEmpty
+          ? _countryName(l10n, g.country)
+          : g.category;
 
   void _build() {
     final hadGuide = current != null && current == _guide;
@@ -158,15 +305,18 @@ class LiveTvPage extends Page {
 
     add(l10n.liveAllChannels, null);
     for (final (i, g) in _groups.indexed) {
-      if (i == 0 || _groups[i - 1].country != g.country) {
+      if (!_emby && (i == 0 || _groups[i - 1].country != g.country)) {
         _groupTrack.appendChild(div('live-country', [web.Text(_countryName(l10n, g.country).toUpperCase())]));
       }
-      add(g.category.isEmpty ? _countryName(l10n, g.country) : g.category, g);
+      add(_groupLabel(g), g);
     }
     final groupZone = _groupZone = ElementsZone(items, vertical: true, onMove: (i) {
       _revealGroup(items[i]);
       _select(values[i], items);
     }, onActivate: (_) => Nav.move(this, Dir.right));
+    for (final (i, item) in items.indexed) {
+      item.toggle('selected', values[i] == _group);
+    }
     groupZone.index = math.max(0, values.indexOf(_group));
     if (oldGroups != null) groupZone.visited = true;
     final guide = _guide = _GuideZone(this)
@@ -206,7 +356,11 @@ class LiveTvPage extends Page {
   void _filter() {
     final all = _catalog?.channels ?? const <LiveChannel>[];
     final g = _group;
-    _channels = g == null ? all : [for (final c in all) if (c.country == g.country && c.category == g.category) c];
+    _channels = g == null
+        ? all
+        : g.country == _favorites
+            ? [for (final c in all) if (c.country == _favorites) c]
+            : [for (final c in all) if (c.country == g.country && c.category == g.category) c];
     _row = _row.clamp(0, math.max(0, _channels.length - 1));
   }
 
@@ -257,6 +411,7 @@ class LiveTvPage extends Page {
   }
 
   void _renderGuide() {
+    _ensureGuide();
     final hm = _hm;
     final focused = _guide?.focused ?? false;
     _header.clear();
@@ -293,8 +448,9 @@ class LiveTvPage extends Page {
         final right = math.min(_gridWidth, _x(p.end));
         final on = p.isOn(_now);
         final isFocused = focused && identical(p, current);
+        final recording = _emby && ((_embyPrograms[p]?.isRecording ?? false) || (_embyPrograms[p]?.isSeriesRecording ?? false));
         cells.appendChild(div('guide-cell${on ? ' on' : ''}${isFocused ? ' focused' : ''}', [
-          div('guide-title', [web.Text(p.title)]),
+          div('guide-title', [if (recording) span('guide-rec', ''), web.Text(p.title)]),
           if (right - left > 150) div('guide-time', [web.Text('${hm.format(p.start.toLocal())} – ${hm.format(p.end.toLocal())}')]),
         ])
           ..px('left', left)
@@ -312,6 +468,73 @@ class LiveTvPage extends Page {
     }
     final c = _channels[_row];
     _renderPreview(c, focused ? current : _catalog?.onNow(c, _now));
+  }
+
+  Future<void> _activate() async {
+    if (_channels.isEmpty) return UiSounds.play(UiSound.bump);
+    final c = _channels[_row];
+    if (!_emby) {
+      final sources = ZapList.sourcesOf(c);
+      if (sources.isEmpty) return UiSounds.play(UiSound.bump);
+      UiSounds.play(UiSound.select);
+      final catalog = _catalog;
+      await actions.playLive(LiveShare(key: LiveShare.keyOf(sources.first), title: c.name, sources: sources),
+          zap: ZapList(_channels, onNow: (x) => catalog?.onNow(x, DateTime.now())?.title), channel: _row);
+      return;
+    }
+    final channel = _embyChannels[c.epgId];
+    if (channel == null) return UiSounds.play(UiSound.bump);
+    final p = _current;
+    final program = p == null ? null : _embyPrograms[p];
+    if (program == null || program.isOn(DateTime.now()) || program.end.isBefore(DateTime.now())) {
+      UiSounds.play(UiSound.select);
+      await actions.play(channel.asItem());
+      return;
+    }
+    UiSounds.play(UiSound.select);
+    actions.push(SidePanelPage<String>(program.title, [
+      PanelOption(value: 'watch', title: l10n.liveWatch, iconCode: Ic.play),
+      program.isRecording
+          ? PanelOption(value: 'cancel', title: l10n.liveCancelRecording, iconCode: Ic.close)
+          : PanelOption(value: 'record', title: l10n.liveRecord, iconCode: Ic.record),
+      if (program.isSeries)
+        program.isSeriesRecording
+            ? PanelOption(value: 'cancelSeries', title: l10n.liveCancelSeries, iconCode: Ic.close)
+            : PanelOption(value: 'series', title: l10n.liveRecordSeries, iconCode: Ic.record),
+    ], (choice) => _recordChoice(channel, program, p!, choice)));
+  }
+
+  Future<void> _recordChoice(TvChannel channel, TvProgram program, Programme shown, String choice) async {
+    actions.pop();
+    if (choice == 'watch') {
+      await actions.play(channel.asItem());
+      return;
+    }
+    try {
+      final TvProgram updated;
+      final String done;
+      switch (choice) {
+        case 'record':
+          updated = program.withTimers(timerId: await _tv.record(program), seriesTimerId: program.seriesTimerId);
+          done = l10n.liveRecordingScheduled;
+        case 'cancel':
+          await _tv.cancelRecording(program.timerId!);
+          updated = program.withTimers(seriesTimerId: program.seriesTimerId);
+          done = l10n.liveRecordingCancelled;
+        case 'series':
+          updated = program.withTimers(timerId: program.timerId, seriesTimerId: await _tv.recordSeries(program));
+          done = l10n.liveSeriesScheduled;
+        default:
+          await _tv.cancelSeriesRecording(program.seriesTimerId!);
+          updated = program.withTimers(timerId: program.timerId);
+          done = l10n.liveSeriesCancelled;
+      }
+      _embyPrograms[shown] = updated;
+      actions.toast(done);
+      _renderGuide();
+    } catch (e) {
+      actions.toast(l10n.liveRecordFailed('$e'));
+    }
   }
 
   void _renderPreview(LiveChannel? channel, Programme? p) {
@@ -357,5 +580,5 @@ class _GuideZone extends Zone {
   void render() => page._renderGuide();
 
   @override
-  void activate() => UiSounds.play(UiSound.bump);
+  void activate() => page._activate();
 }

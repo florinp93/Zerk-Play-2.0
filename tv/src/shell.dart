@@ -5,11 +5,18 @@ import 'package:web/web.dart' as web;
 
 import '../../lib/data/catalog_api.dart';
 import '../../lib/app/app_services.dart';
+import '../../lib/app/app_settings.dart';
+import '../../lib/app/hub_link.dart';
+import '../../lib/app/notifications.dart';
 import '../../lib/l10n/app_localizations.dart';
+import '../../lib/playback/live_session.dart' show LiveShare;
+import '../../lib/playback/sync/watch_together.dart' show RoomState;
+import '../../lib/ui/core/clock_format.dart';
 import '../../lib/ui/core/effects.dart';
 import '../../lib/ui/core/ui_sounds.dart';
 import 'dom.dart';
 
+import 'icons.dart';
 import 'keys.dart';
 import 'nav.dart';
 import '../../lib/core/emby/models/emby_item.dart';
@@ -17,6 +24,7 @@ import '../../lib/data/seerr_api.dart';
 import 'pages/collection.dart';
 import '../../lib/data/title_tags.dart';
 import '../../lib/data/moods.dart';
+import 'pages/anime.dart';
 import 'pages/browse.dart';
 import 'pages/calendar.dart';
 import 'pages/saved.dart';
@@ -27,6 +35,9 @@ import '../../lib/data/library_model.dart';
 import 'pages/home.dart';
 import 'pages/libraries.dart';
 import 'pages/library.dart';
+import 'pages/live_tv.dart';
+import 'pages/notifications.dart';
+import 'pages/privacy.dart';
 import 'pages/onboarding.dart';
 import 'pages/person.dart';
 import 'pages/profile.dart';
@@ -35,8 +46,10 @@ import 'pages/series.dart';
 import 'pages/settings.dart';
 import 'pages/sign_in.dart';
 import 'pages/title_page.dart';
+import 'pages/together.dart';
 import 'player/launch.dart';
 import 'rail.dart';
+import 'screensaver.dart';
 import 'tizen.dart';
 import 'widgets.dart';
 
@@ -58,16 +71,19 @@ class Shell {
   bool _onboarding = false;
   String _language = '';
   late final _toast = Toast(_screen);
+  late final _saver = TvScreensaver(s, l10n, _screen);
+  final _clock = div('wall-clock');
+  final _banner = div('server-banner');
+  final _offline = div('offline-notice')..hide(true);
 
   Page get _page => _stack.last;
 
-  List<Tab> get _tabs => [
-        for (final t in Tab.values)
-          if ((t != Tab.discover || s.seerr != null) &&
-              (t != Tab.calendar || s.tmdb != null || s.seerr != null) &&
-              t != Tab.liveTv &&
-              ((t != Tab.myList && t != Tab.profile) || s.profiles.profile != null)) t,
-      ];
+  List<Tab> get _tabs => shellTabs(s);
+
+  void _unreadChanged() {
+    _railView.unread = HubNotices.unread.value;
+    _railView.render();
+  }
 
   void _servicesChanged() {
     if (_signedIn && !s.isSignedIn) {
@@ -99,9 +115,25 @@ class Shell {
   void start() {
     registerTizenKeys();
     s.addListener(_servicesChanged);
+    HubNotices.unread.addListener(_unreadChanged);
+    HubLink.status.addListener(_renderBanner);
+    SettingsPage.exitRequested = confirmExit;
+    web.window.addEventListener('offline', ((web.Event _) => _setOffline(true)).toJS);
+    web.window.addEventListener('online', ((web.Event _) => _setOffline(false)).toJS);
+    if (!web.window.navigator.onLine) _setOffline(true);
+    s.together.updates.listen(_onRoom);
+    _saver.input();
+    onPlaybackEnded = () {
+      _saver.playbackEnded();
+      _onPlaybackEnded();
+    };
     web.document.body!.appendChild(_screen
       ..appendChild(_pages)
+      ..appendChild(_banner)
+      ..appendChild(_offline)
+      ..appendChild(_clock)
       ..appendChild(_rail));
+    Timer.periodic(const Duration(seconds: 20), (_) => _renderClock());
     _buildRail();
     _applyLook();
     _fit();
@@ -114,6 +146,7 @@ class Shell {
     } else {
       _showSignIn();
     }
+    web.window.requestAnimationFrame(((num _) => print('[startup] first page after ${web.window.performance.now().round()} ms')).toJS);
   }
 
   void _applyLook() {
@@ -122,7 +155,52 @@ class Shell {
     body
       ..toggle('no-cover-titles', !app.coverTitles)
       ..toggle('no-cover-years', !app.coverYears)
+      ..toggle('square-corners', !app.roundedCorners)
+      ..toggle('menu-top', app.menuLayout == MenuLayout.top)
+      ..toggle('menu-pinned', app.menuLayout == MenuLayout.pinned)
       ..toggle('reduce-effects', Effects.reduced);
+    if (_railView.layout != app.menuLayout) {
+      _railView.layout = app.menuLayout;
+      if (_inRail) {
+        _railView.focusCurrent();
+      } else {
+        _railView.collapse();
+      }
+    }
+    _renderClock();
+    _renderBanner();
+  }
+
+  void _renderClock() {
+    final show = s.isSignedIn && s.settings.homeClock && _tab == Tab.home && _stack.length <= 1 && !_onboarding;
+    _clock
+      ..hide(!show)
+      ..toggle('in-bar', s.settings.menuLayout == MenuLayout.top);
+    if (show) _clock.textContent = ClockFormat.time(l10n.localeName, DateTime.now());
+  }
+
+  void _renderBanner() {
+    final status = HubLink.status.value;
+    _banner.clear();
+    final home = _tab == Tab.home && _stack.length <= 1;
+    if (status == null || !s.isSignedIn || (status.up && (!home || status.message.isEmpty))) {
+      _banner.hide(true);
+      return;
+    }
+    final down = !status.up;
+    final title = down && !status.maintenance
+        ? l10n.serverDownKnown
+        : status.maintenance
+            ? l10n.serverMaintenance
+            : l10n.serverMessageTitle;
+    _banner
+      ..hide(false)
+      ..toggle('down', down)
+      ..appendChild(icon(down ? Ic.cloudOff : Ic.campaign, cls: 'server-banner-icon'))
+      ..appendChild(div('server-banner-text', [
+        el('div', cls: 'server-banner-title', text: title),
+        if (status.message.isNotEmpty) el('div', cls: 'server-banner-body', text: status.message),
+      ]));
   }
 
   int _fitWidth = 0, _fitHeight = 0;
@@ -175,6 +253,7 @@ class Shell {
       ..current = _tab
       ..focusCurrent();
     focusQuietly(_railView.focusTarget);
+    _railView.reveal();
   }
 
   void _leaveRail() {
@@ -209,7 +288,11 @@ class Shell {
       _stack[i].root.hide(i < visibleFrom);
       _stack[i].active = i == top && !_inRail;
     }
-    _rail.hide(!_stack[visibleFrom].hasRail);
+    final railed = _stack[visibleFrom].hasRail;
+    _rail.hide(!railed);
+    web.document.body?.toggle('no-rail', !railed);
+    _renderClock();
+    _renderBanner();
   }
 
   void _push(Page page) {
@@ -289,6 +372,7 @@ class Shell {
     play: (item, {start, mediaSourceId, audioIndex, subtitleIndex, queue = const []}) => playItem(
         s, l10n, _pageActions, _removePage, item,
         start: start, mediaSourceId: mediaSourceId, audioIndex: audioIndex, subtitleIndex: subtitleIndex, queue: queue),
+    playLive: (share, {zap, channel = 0}) => playLive(s, l10n, _pageActions, _removePage, share, zap: zap, channel: channel),
   );
 
   void _showTab(Tab tab) {
@@ -312,7 +396,10 @@ class Shell {
 
   Page _buildTab(Tab tab) => switch (tab) {
         Tab.home => HomePage(s, l10n,
-            onFirstLoad: () => _rail.classList.add('ready'),
+            onFirstLoad: () {
+              _rail.classList.add('ready');
+              print('[startup] home ready after ${web.window.performance.now().round()} ms');
+            },
             onOpen: _open,
             onPlay: (item) {
               UiSounds.play(UiSound.select);
@@ -329,7 +416,11 @@ class Shell {
         Tab.settings => SettingsPage(s, l10n, _pageActions),
         Tab.profile => ProfilePage(s, l10n, _pageActions),
         Tab.calendar => CalendarPage(s, l10n, _pageActions),
-        Tab.liveTv => _buildTab(Tab.home),
+        Tab.liveTv => LiveTvPage(s, l10n, _pageActions),
+        Tab.favorites => FavoritesPage(s, l10n, _pageActions),
+        Tab.anime => AnimePage(s, l10n, _pageActions),
+        Tab.together => TogetherPage(s, l10n, _pageActions),
+        Tab.notifications => NotificationsPage(s, l10n, _pageActions),
       };
 
   void _signOutReset() {
@@ -359,7 +450,7 @@ class Shell {
   void _showSignIn() {
     _stack
       ..clear()
-      ..add(SignInPage(s, l10n, onSignedIn: () {
+      ..add(SignInPage(s, l10n, onPrivacy: () => _push(PrivacyPage(l10n)), onSignedIn: () {
         _tabPages.clear();
         _afterSignIn();
       }));
@@ -367,10 +458,19 @@ class Shell {
   }
 
   void _onKey(web.KeyboardEvent e) {
+    if (_saver.handleKey()) {
+      e.preventDefault();
+      return;
+    }
     final key = remoteKey(e);
     if (key == null) return;
     final active = web.document.activeElement;
     final typing = active != null && (active.tagName == 'INPUT' || active.tagName == 'TEXTAREA');
+    if (key == Key.exit) {
+      e.preventDefault();
+      _exitKey(typing ? active as web.HTMLElement : null);
+      return;
+    }
     if (typing && e.key == ' ') return;
     if (typing && (key == Key.left || key == Key.right)) {
       final input = active as web.HTMLInputElement;
@@ -407,19 +507,20 @@ class Shell {
       case Key.left || Key.right || Key.up || Key.down:
         final d = switch (key) { Key.left => Dir.left, Key.right => Dir.right, Key.up => Dir.up, _ => Dir.down };
         if (_inRail) {
-          if (d == Dir.right) {
+          if (d == _railView.exitDir) {
             UiSounds.play(UiSound.move);
             _leaveRail();
           } else if (_railView.step(d)) {
             UiSounds.play(UiSound.move);
             focusQuietly(_railView.focusTarget);
+            _railView.reveal();
           } else {
             UiSounds.play(UiSound.bump);
           }
           return;
         }
         if (Nav.move(_page, d)) return;
-        if (d == Dir.left && _page.hasRail) {
+        if (d == (_railView.top ? Dir.up : Dir.left) && _page.hasRail) {
           UiSounds.play(UiSound.move);
           _focusRail();
           return;
@@ -427,6 +528,37 @@ class Shell {
         UiSounds.play(UiSound.bump);
       default:
     }
+  }
+
+  void _setOffline(bool offline) {
+    if (offline) {
+      _offline
+        ..clear()
+        ..appendChild(icon(Ic.wifiOff, cls: 'offline-icon'))
+        ..appendChild(div('offline-text', [
+          el('div', cls: 'offline-title', text: l10n.connectionLost),
+          el('div', cls: 'offline-hint', text: l10n.connectionLostHint),
+        ]));
+    }
+    _offline.hide(!offline);
+  }
+
+  void _exitKey(web.HTMLElement? typing) {
+    if (typing != null) {
+      typing.blur();
+      return;
+    }
+    if (_page.overlay && _stack.length > 1) {
+      UiSounds.play(UiSound.back);
+      _pop();
+      return;
+    }
+    if (playbackActive) {
+      _page.handleKey(Key.stop);
+      Timer(const Duration(milliseconds: 900), exitTizenApp);
+      return;
+    }
+    exitTizenApp();
   }
 
   void _back({bool exit = true}) {
@@ -450,6 +582,68 @@ class Shell {
       _select(Tab.home);
       return;
     }
-    if (exit) exitTizenApp();
+    if (exit) {
+      UiSounds.play(UiSound.back);
+      confirmExit();
+    }
+  }
+
+  String? _roomCode;
+  int _roomRev = -1;
+  bool _followWhenClosed = false;
+
+  Future<void> _onRoom(RoomState room) async {
+    final joined = room.code != _roomCode;
+    _roomCode = room.code;
+    if (!joined && room.rev == _roomRev) return;
+    _roomRev = room.rev;
+    final together = s.together;
+    final itemId = room.itemId;
+    if (itemId == null || room.by == together.me) return;
+    final started = room.action == 'item' || (joined && room.members.any((m) => m.watching == itemId));
+    if (!started) return;
+    if (playbackActive) {
+      if (room.live != null) _followWhenClosed = true;
+      return;
+    }
+    await _openRoom(room);
+  }
+
+  void _onPlaybackEnded() {
+    if (!_followWhenClosed) return;
+    _followWhenClosed = false;
+    final together = s.together;
+    final room = together.room;
+    if (room?.itemId == null || !room!.members.any((m) => m.id != together.me && m.watching == room.itemId)) return;
+    Timer(const Duration(milliseconds: 300), () => _openRoom(room));
+  }
+
+  Future<void> _openRoom(RoomState room) async {
+    final live = LiveShare.fromRoom(room);
+    if (live != null) {
+      await _pageActions.playLive(live);
+      return;
+    }
+    try {
+      final item = await s.catalog.item(room.itemId!);
+      if (!playbackActive) await _pageActions.play(item);
+    } catch (e) {
+      print("[together] could not open the room's item: $e");
+    }
+  }
+
+  void confirmExit() {
+    _push(ConfirmPage(
+      iconCode: Ic.power,
+      title: l10n.exitAppQuestion,
+      body: l10n.exitAppBody,
+      cancel: l10n.cancel,
+      confirm: l10n.exitConfirm,
+      confirmIcon: Ic.power,
+      onDone: (yes) {
+        _pop();
+        if (yes) exitTizenApp();
+      },
+    ));
   }
 }

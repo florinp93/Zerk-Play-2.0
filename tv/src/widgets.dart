@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:web/web.dart' as web;
 
+import '../../lib/l10n/app_localizations.dart';
 import 'dom.dart';
 import 'icons.dart';
 import 'media_row.dart';
@@ -197,3 +198,7 @@ class ConfirmPage extends Page {
   @override
   bool get overlay => true;
 }
+
+const supportEmail = 'admin@zerk.digital';
+
+web.HTMLElement supportLine(L10n l10n) => el('p', cls: 'support-line', text: l10n.supportContact(supportEmail));

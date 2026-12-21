@@ -33,6 +33,8 @@ Future<void> main(List<String> args) async {
     'web/app.css': 'build/app.css',
     'web/loader.js': 'build/loader.js',
     'web/logo.svg': 'build/logo.svg',
+    'web/privacy/en.json': 'build/privacy/en.json',
+    'web/privacy/ro.json': 'build/privacy/ro.json',
     '$flutterRoot/bin/cache/artifacts/material_fonts/materialicons-regular.otf': 'build/fonts/MaterialIcons-Regular.otf',
     for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) '../assets/fonts/inter/Inter-$w.ttf': 'build/fonts/Inter-$w.ttf',
     for (final s in ['move', 'select', 'back', 'bump', 'error']) '../assets/sounds/$s.wav': 'build/assets/assets/sounds/$s.wav',

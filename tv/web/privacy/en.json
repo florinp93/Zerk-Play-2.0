@@ -1,0 +1,311 @@
+[
+{
+"t": "h1",
+"text": "Privacy policy"
+},
+{
+"t": "p",
+"text": "In short. Zerk Play is a client for your own Emby or Jellyfin server. I do not run a media service, there is no advertising and no analytics in the app, and I do not sell data. The app talks to the servers you set up: your media server, and optionally Seerr, a metadata service and an IPTV provider. It only sends something to me if you choose to send your logs, or if your server owner has linked the app to a Zerk Play hub with a sync code or an invite. Everything is explained below."
+},
+{
+"t": "h2",
+"text": "1. Who I am"
+},
+{
+"t": "p",
+"text": "\"I\" and \"me\" mean Zerk Digital, the independent developer of Zerk Play (Android, Android TV and Google TV, plus Windows and Linux builds that are distributed outside Google Play). For questions or requests about your data, write to admin@zerk.digital. The app has no accounts of its own with me."
+},
+{
+"t": "h2",
+"text": "2. What stays on your device"
+},
+{
+"t": "li",
+"text": "The address of your media server, your user id and the access token your server gave the app after you signed in. Your password is sent to your server to sign in and is not stored by the app."
+},
+{
+"t": "li",
+"text": "Your settings, including the optional keys and addresses you enter (metadata key, ratings key, Seerr address and key, live TV account, playback webhook address). These are stored in the app's private storage on the device."
+},
+{
+"t": "li",
+"text": "A random device id, generated on first start, that identifies this install to your server."
+},
+{
+"t": "li",
+"text": "Cached images, a cached channel list and log files. Logs contain technical events: the addresses and paths of requests the app made (keys and tokens in web addresses are masked), the screens you opened, errors, and basic device information (operating system, number of CPUs, screen size and refresh rate, language)."
+},
+{
+"t": "p",
+"text": "Uninstalling the app or clearing its storage removes all of this from the device."
+},
+{
+"t": "h2",
+"text": "3. What leaves your device, and where it goes"
+},
+{
+"t": "p",
+"text": "The app has no ads, no analytics, no crash-reporting service and no tracking SDKs. The table lists every kind of outgoing connection. Which ones happen depends on what you set up."
+},
+{
+"t": "table",
+"rows": [
+[
+"Recipient",
+"What is sent",
+"Why",
+"When"
+],
+[
+"Your Emby or Jellyfin server (the address you enter)",
+"Username and password (at sign-in only), then the access token with every request; your library queries; what you play, pause and stop and your playback position; watched and favourite marks; subtitle searches; the random device id and device name.",
+"Browsing and playing your library and keeping your watch state. This is the core function of the app.",
+"Always, once you sign in."
+],
+[
+"Seerr (the address you enter, or the relay of the hub, see section 4)",
+"Your Seerr API key (or, with the hub, your media server token so the relay can find your Seerr user); search, discover and request calls; the requests you make.",
+"Showing titles you do not have and requesting them.",
+"Only if Seerr is set up."
+],
+[
+"The Movie Database (TMDB): api.themoviedb.org, image.tmdb.org",
+"With a TMDB key (your own, or the one your server owner set): the ids and titles you browse, search words and the language of the metadata. Artwork is loaded from the TMDB image server, which sees your IP address and which images you load.",
+"Descriptions, artwork, tags, collections and recommendations in your language.",
+"Image requests happen as you browse. Key-based requests only if a key is set."
+],
+[
+"MDBList: api.mdblist.com",
+"The MDBList key and the TMDB id of the title you open.",
+"Critic and audience ratings.",
+"Only if a key is set."
+],
+[
+"YouTube (Google)",
+"The app searches YouTube for a trailer using the title, the year and the word \"trailer\" (in your trailer language), or uses a trailer id supplied by TMDB or Seerr, and then streams the video from YouTube's servers to the device. YouTube and Google see your IP address and device type as for any other video request. The app does not sign in to Google.",
+"Trailers on the details pages.",
+"Only when a trailer plays. In Settings > Content & trailers you can set trailers to \"on request\" or \"off\"."
+],
+[
+"Your IPTV provider (the Xtream server or playlist address you enter)",
+"The username and password of your IPTV account, as your provider requires, and the channel you open.",
+"Live TV guide and channels.",
+"Only if you set up live TV."
+],
+[
+"iptv-org public channel database (iptv-org.github.io, hosted on GitHub Pages)",
+"A plain download of a public file. GitHub sees your IP address and the request, as for any web page.",
+"Channel names and logos for live TV.",
+"Only if you use live TV. The file is cached on the device."
+],
+[
+"A webhook address you enter",
+"Events (play, pause, resume, stop) with the title, series name, year, item id and position.",
+"Your own home automation.",
+"Only if you enter an address in Settings > Automation. The data goes to the address you chose and not to me."
+],
+[
+"Zerk Digital hub (zerk.digital, operated by me)",
+"See section 4.",
+"See section 4.",
+"Only if you tap \"Send logs\" or link the app with a sync code."
+]
+]
+},
+{
+"t": "p",
+"text": "Self-updates. The versions of Zerk Play that are downloaded from GitHub check GitHub's public releases page for a newer version and can download an installer. The Google Play version does not contain this feature, does not contact GitHub and is updated only through Google Play."
+},
+{
+"t": "p",
+"text": "Setting up from a phone. The \"scan the QR code\" setup opens a small web server on the TV, on your home network, for the time the setup screen is open. What you type on the phone (server address, sign-in, keys) travels over your local network to the TV only, protected by a one-time six-digit code. It does not go to me or to the internet. Because this is a local connection it is not encrypted, so use it on a network you trust."
+},
+{
+"t": "p",
+"text": "Local servers and certificates. Home servers are often reached over plain HTTP. The app allows that so it can talk to a server on your own network. There is an off-by-default setting to accept self-signed certificates. If you turn it on, the app accepts any certificate for the servers you use."
+},
+{
+"t": "h2",
+"text": "4. Data sent to the Zerk Digital hub"
+},
+{
+"t": "p",
+"text": "The hub at zerk.digital is a small service that I run. It has two uses for app users, both optional."
+},
+{
+"t": "h3",
+"text": "4.1 Sending your logs (Settings > Diagnostics > Send logs)"
+},
+{
+"t": "p",
+"text": "Nothing is sent until you choose this. The app then uploads the end of the log of the current and the previous session (up to about 700 KB each), the app version, your platform (Android TV, Windows or Linux) and the note you type, if any. As described in section 2, logs contain request addresses (with keys and tokens masked), screen names, errors and device information. They can contain the host name of your media server and the names or ids of the titles you opened. They do not contain your password. You are given a short code to quote when you contact me."
+},
+{
+"t": "p",
+"text": "The log is stored as a text file on the hub's server and is read by me only to fix the problem you reported. The hub keeps the 300 most recent log uploads and deletes older ones when a new one arrives. The hub's rate limiter holds your IP address in memory for about a minute and does not store it with the log. The web server in front of the hub keeps an access log (IP address, time, address requested and browser or app name) for about four days, to keep the service secure and working, and then deletes it. To have a log deleted earlier, send me its code at admin@zerk.digital."
+},
+{
+"t": "h3",
+"text": "4.2 Linking the app with a sync code"
+},
+{
+"t": "p",
+"text": "Some people run a hub account for their media server and give their users a sync code, so setup is a single code instead of many fields. If you do not have a code, the app never contacts the hub for this. If you enter one:"
+},
+{
+"t": "li",
+"text": "Sent to the hub: the code, a random device id, a device name (\"Android TV\"), the platform and the app version. The app repeats this about every hour to refresh its settings. The hub stores a record of the linked device (a hash of the id, name, platform, app version, first and last seen time) so the server owner can see and remove devices. I keep this record until the server owner removes the device, the code or the server, or deletes their account."
+},
+{
+"t": "li",
+"text": "Sent to your app: the owner's setup: media server address, optional TMDB and MDBList keys chosen by the owner, optional live TV details, and the address of the relay."
+},
+{
+"t": "p",
+"text": "When the app is linked, some features go through the owner's relay on the hub. The relay checks your media server token against your media server, so only people who can sign in to that server can use it. Depending on what the owner has switched on:"
+},
+{
+"t": "li",
+"text": "Requests (Seerr): the app sends its Seerr calls, together with your media server token and user id, to the relay. The relay finds your Seerr user and forwards the call with the owner's Seerr key, which never reaches your device. The requests themselves are stored by Seerr under its owner's policy."
+},
+{
+"t": "li",
+"text": "Watch together: a live connection is opened. The hub receives your display name from your media server, your user id, device name, the id and name of the title you watch and the playback state (play, pause, position). Rooms live in the hub's memory only and are discarded after the last member leaves (an empty room is removed after about ten minutes). They are not written to disk."
+},
+{
+"t": "li",
+"text": "Profiles and My list: the hub stores, per user, a display name, a profile picture (one from the built-in library or one you upload) and your My list (the ids and titles you add). This is stored on the hub's disk, under the server it belongs to, until you or the server owner ask me to delete it. A new profile picture replaces the old one."
+},
+{
+"t": "li",
+"text": "Report a problem / re-download: if the owner enabled it, the TMDB id and season of the title you report."
+},
+{
+"t": "li",
+"text": "Playback problems: when a video fails or has to be converted, the app sends a short report to the relay: the title and its id, your user name, the device name and app version, the error, the playback method and reasons, and the file's technical details (container, video, audio and subtitle format, bitrate, resolution). The server owner sees these reports in their dashboard so they can help, and can send your device a settings fix. The hub keeps the 300 most recent reports per server."
+},
+{
+"t": "li",
+"text": "Server branding: the name, logo and colour the owner set are downloaded from the hub."
+},
+{
+"t": "p",
+"text": "The relay writes an operational log line for each call with the server id, method, path, status and time. It does not log your token or the content of your request. This log is limited in size (30 MB); the oldest lines are deleted as new ones arrive."
+},
+{
+"t": "h3",
+"text": "4.3 Invites and emails to users"
+},
+{
+"t": "p",
+"text": "If the server owner sends you an invite link, the invite page sends the username and password you choose, and an email address if you give one, to the hub. The hub creates your account on the owner's Emby or Jellyfin server with an API key the owner stored on the hub for this purpose. Your password is passed to the media server and not stored by the hub. The hub keeps your username, the email address and when your access ends, so the owner can see who joined and the hub can turn the account off when the invite says so. If you gave an email address, you get one reminder a few days before your access ends."
+},
+{
+"t": "p",
+"text": "If the owner turns on the weekly \"New on your server\" email, the hub reads the email addresses of the server's users from the owner's Seerr and sends them a list of what was added that week, through Resend. Every email has a link to stop them; the hub then keeps a one-way hash of your address so it doesn't email you again."
+},
+{
+"t": "h3",
+"text": "4.4 Server owners' hub accounts"
+},
+{
+"t": "p",
+"text": "If you create an account on the hub dashboard to run a hub for your own server, I keep your email address, name and a salted password hash, the server details you enter (including the server address and the keys you give the hub for Seerr, TMDB, MDBList and live TV, and, only if you turn on invites or the weekly email, an API key for your media server), your sync codes and the linked devices. Where paid plans are switched on, payments are handled by Stripe, who keep the payment details; I keep only the plan status. The hub also stores the logo you upload for branding, your announcements and playback reports from your devices, checks every five minutes whether your media server answers (and emails you when it goes down, if you leave that on), and notes when you last used the dashboard, so I can see which accounts are active. If you came from a link with a source tag (for example ?src=reddit), that tag is saved with your account. Keys are stored on the hub's server as they are, without extra encryption, and are never shown back in full. The dashboard keeps you signed in with one essential cookie (zh_session, 30 days, only for the dashboard). If you choose Link Discord on the Account page, Discord tells the hub your Discord user ID and display name, which I keep with your account; the hub uses that one-time permission to add you to the Zerk Play Discord server (if you aren't in it yet) and give you the Dashboard role there. It does not keep your Discord sign-in and can't read your messages or your server list. Unlinking, or deleting your account, removes the role and the saved ID. Account emails (confirmation, password reset, uptime alerts) are sent through Resend. You can delete your account in the dashboard: it cancels any subscription first, then removes your servers, codes, invites, linked devices and the profiles, pictures, My lists and playback reports stored for your users. Stripe keeps its own record of past payments, as the law requires. This section applies only to people who run a dashboard account, not to people who only use the app."
+},
+{
+"t": "h3",
+"text": "4.5 Visiting zerk.digital"
+},
+{
+"t": "p",
+"text": "To know how many people visit the website, the hub counts page views per day, which pages were opened and the domain of the site that linked to it (for example reddit.com, never the full address). To count each visitor only once a day, it keeps a one-way hash of your IP address and browser name made with a random key that changes every day; the key is thrown away at the end of the day, so visits can't be linked across days and the hash can't be turned back into your IP address. It also counts, per day, which page a visit started on, the campaign tag in the link if there is one (for example utm_source=reddit), and clicks on the download and free-trial buttons. Visits from the hub's own administrator and from private network addresses are not counted. There are no tracking cookies, no tracking scripts and no outside analytics service. Only the daily totals are kept, for about 13 months."
+},
+{
+"t": "h2",
+"text": "5. How I use data, and who I share it with"
+},
+{
+"t": "p",
+"text": "I use the data in section 4 only to run these features and to fix problems. I do not sell it, I do not use it for advertising and I do not share it with anyone except the service providers named here (hosting for the hub, Stripe for payments, Discord if you link your Discord account, and Resend for account emails, uptime alerts and the optional weekly email). I may disclose data if the law requires it."
+},
+{
+"t": "p",
+"text": "The other recipients in section 3 (your media server, Seerr, TMDB, MDBList, YouTube, your IPTV provider) receive data directly from your device. They have their own privacy policies and I do not receive that data."
+},
+{
+"t": "h2",
+"text": "6. Security"
+},
+{
+"t": "p",
+"text": "The hub is served over HTTPS. The app uses HTTPS whenever the server address you enter supports it. Plain HTTP to a server on your own network is allowed on purpose. Keys you enter are stored in the app's private storage on your device: on Android it is kept separate from other apps, on Windows and Linux it is in your user profile. Please keep your keys private."
+},
+{
+"t": "h2",
+"text": "7. Retention and deletion"
+},
+{
+"t": "li",
+"text": "On your device: remove it by signing out in Settings, clearing the app's storage, or uninstalling."
+},
+{
+"t": "li",
+"text": "Logs you sent: kept until newer uploads replace them (the hub keeps the last 300). I will delete one earlier if you send me its code."
+},
+{
+"t": "li",
+"text": "Linked device record: removed by the server owner, or by me on request."
+},
+{
+"t": "li",
+"text": "Playback reports: the hub keeps the 300 most recent per server; deleted with the server."
+},
+{
+"t": "li",
+"text": "Invite records and email opt-outs: kept until the server owner deletes the invite or the server."
+},
+{
+"t": "li",
+"text": "Profile data and My list on the hub: kept until you or the server owner ask me to delete it."
+},
+{
+"t": "li",
+"text": "Watch together rooms: not stored."
+},
+{
+"t": "p",
+"text": "To request deletion of data held by me, or to ask what I hold about you, email admin@zerk.digital and tell me the server it relates to, or the log code. Data held by your media server, Seerr, TMDB, YouTube or your IPTV provider must be requested from them."
+},
+{
+"t": "h2",
+"text": "8. Children"
+},
+{
+"t": "p",
+"text": "Zerk Play is not directed at children under 13 (or the higher age required in your country), and I do not knowingly collect data from children. It is a tool for connecting to your own server, and the content you can reach depends on what that server's owner has put on it."
+},
+{
+"t": "h2",
+"text": "9. Your rights"
+},
+{
+"t": "p",
+"text": "Depending on where you live (for example in the European Economic Area or the UK), you may have the right to access, correct, delete or restrict the use of your personal data, to object to its use and to complain to your data protection authority. Contact me at admin@zerk.digital and I will answer within 30 days. The legal basis for the processing in section 4 is that it is needed to provide the feature you asked for, and my legitimate interest in fixing faults and keeping the service secure."
+},
+{
+"t": "h2",
+"text": "10. Changes"
+},
+{
+"t": "p",
+"text": "If I change what the app or the hub does with data, I will update this page and its date. For significant changes I will also say so in the release notes."
+},
+{
+"t": "h2",
+"text": "11. Contact"
+},
+{
+"t": "p",
+"text": "Zerk Digital · admin@zerk.digital · zerk.digital"
+}
+]

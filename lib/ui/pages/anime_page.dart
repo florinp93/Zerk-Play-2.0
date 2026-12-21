@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../core/emby/models/emby_item.dart';
 import '../../data/anime_rows.dart';
 import '../../l10n/l10n.dart';
 import '../core/navigation.dart';
@@ -9,8 +10,27 @@ import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/mixed_cards.dart';
 import '../widgets/side_panel.dart';
+import 'hero.dart';
 import 'library_page.dart';
 import 'mixed_rows_view.dart';
+
+HeroInfo _animeHero(L10n l10n, AppServices s, EmbyItem item) {
+  final base = HeroInfo.fromItem(l10n, s, item);
+  if (item.isEpisode) return base;
+  return HeroInfo(
+    key: base.key,
+    title: base.title,
+    backdrop: base.backdrop,
+    logo: base.logo,
+    meta: AnimeShelf.heroMeta(l10n, item),
+    rating: item.communityRating,
+    overview: item.overview,
+    progress: base.progress,
+    badge: base.badge,
+    pill: AnimeShelf.heroPill(l10n, item),
+    steps: AnimeShelf.heroSteps(item),
+  );
+}
 
 class AnimePage extends StatefulWidget {
   const AnimePage({super.key});
@@ -129,7 +149,7 @@ class _AnimePageState extends State<AnimePage> {
     return MixedRowsView(
       key: ValueKey(_shelf),
       rows: _rows,
-      hero: AnimeShelf.heroFor,
+      hero: _animeHero,
       header: Row(children: [
         Text(l10n.anime, style: Zt.headline),
         const SizedBox(width: 18),

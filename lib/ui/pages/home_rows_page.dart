@@ -4,7 +4,7 @@ import '../../app/app_services.dart';
 import '../../app/home_rows.dart';
 import '../../app/hub_link.dart';
 import '../../data/catalog_api.dart' show ServerLibrary;
-import '../../data/libraries.dart';
+import '../../data/home_rows.dart' show homeRowDefaults;
 import '../../data/season_events.dart';
 import '../../l10n/l10n.dart';
 import '../focus/focus_zone.dart';
@@ -13,34 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/media_row.dart';
 import '../widgets/setting_rows.dart';
 
-List<HomeRowDef> homeRowDefaults(AppServices s) {
-  final defaults = HomeRowIds.defaults(
-    seerr: s.seerr != null,
-    moods: s.tmdb != null,
-    tags: s.tmdb != null,
-    liveTv: s.serverTvAvailable,
-    anime: s.anime.shown,
-    libraries: [for (final l in s.visibleLibraries) if (Libraries.hasLatest(l)) l.id],
-  );
-  final at = defaults.indexWhere((d) => d.id == HomeRowIds.nextUp) + 1;
-  final owner = HubLink.config?.home;
-  final all = [
-    ...defaults.take(at),
-    for (final e in s.activeEvents) HomeRowDef(HomeRowIds.event(e.id)),
-    for (final r in owner?.rows ?? const <({String id, EventRow row})>[]) HomeRowDef(HomeRowIds.custom(r.id)),
-    ...defaults.skip(at),
-  ];
-  if (owner == null || owner.isEmpty) return all;
-  return [
-    for (final d in HomeRowLayout(order: owner.order).arrange(all))
-      owner.order.contains(d.id) || owner.hidden.contains(d.id)
-          ? HomeRowDef(d.id, defaultOn: !owner.hidden.contains(d.id))
-          : d,
-  ];
-}
-
-HomeRowLayout homeRowLayout(AppServices s) =>
-    s.isSignedIn ? s.settings.homeRowsOf(s.janus.session.userId) : const HomeRowLayout();
+export '../../data/home_rows.dart' show homeRowDefaults, homeRowLayout;
 
 String homeRowLabel(L10n l, String id,
     {Map<String, ServerLibrary> libraries = const {}, List<SeasonEvent> events = const []}) {

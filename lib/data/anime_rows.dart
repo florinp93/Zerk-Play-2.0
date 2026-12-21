@@ -6,11 +6,11 @@ import '../app/app_services.dart';
 import '../core/emby/models/emby_item.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/core/age_rating.dart';
-import '../ui/pages/hero.dart';
 import 'anime.dart';
 import 'catalog_api.dart';
 import 'recommendations.dart';
 import 'seerr_api.dart';
+import 'title_text.dart';
 
 final class AnimeGenreRow {
   const AnimeGenreRow(this.genre, this.items);
@@ -180,31 +180,22 @@ final class AnimeShelf {
     return n == null || n <= 1 ? null : l10n.animeChipEpisodes(n);
   }
 
-  static HeroInfo heroFor(L10n l10n, AppServices s, EmbyItem item) {
-    final base = HeroInfo.fromItem(l10n, s, item);
-    if (item.isEpisode) return base;
-    final total = item.isSeries ? item.recursiveItemCount : null;
-    final unplayed = item.unplayedItemCount;
-    return HeroInfo(
-      key: base.key,
-      title: base.title,
-      backdrop: base.backdrop,
-      logo: base.logo,
-      meta: [
+  static List<String?> heroMeta(L10n l10n, EmbyItem item) => [
         item.productionYear?.toString(),
         item.studios.firstOrNull,
         if (item.isSeries && item.childCount != null) l10n.seasonCount(item.childCount!),
         if (!item.isSeries) formatRuntime(l10n, item.runtime),
         AgeRating.local(item.officialRating, l10n.localeName),
         if (item.genres.isNotEmpty) item.genres.where((g) => !AnimeRules.isAnimation(g.toLowerCase()) && !AnimeRules.isAnimeGenre(g.toLowerCase())).take(2).join(', '),
-      ],
-      rating: item.communityRating,
-      overview: item.overview,
-      progress: base.progress,
-      badge: base.badge,
-      pill: item.isSeries && item.status == 'Continuing' ? l10n.animeChipAiring : l10n.anime,
-      steps: total != null && total > 1 && unplayed != null ? (total - unplayed, total) : null,
-    );
+      ];
+
+  static String heroPill(L10n l10n, EmbyItem item) =>
+      item.isSeries && item.status == 'Continuing' ? l10n.animeChipAiring : l10n.anime;
+
+  static (int, int)? heroSteps(EmbyItem item) {
+    final total = item.isSeries ? item.recursiveItemCount : null;
+    final unplayed = item.unplayedItemCount;
+    return total != null && total > 1 && unplayed != null ? (total - unplayed, total) : null;
   }
 
   static List<String> genresOf(List<EmbyItem> items) => {for (final i in items) ...i.genres}.toList()..sort();

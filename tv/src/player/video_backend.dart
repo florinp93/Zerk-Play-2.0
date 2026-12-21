@@ -203,7 +203,8 @@ final class TvVideoBackend implements PlayerBackend {
   }
 
   @override
-  void addSubtitle(Uri url, {required String format, required String title, String? language}) {
+  void addSubtitle(Uri url,
+      {required String format, required String title, String? language, List<String> fonts = const []}) {
     final generation = _generation;
     final key = url.toString();
     _wantedSub = key;

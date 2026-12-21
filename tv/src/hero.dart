@@ -27,6 +27,8 @@ class HeroInfo {
     this.progress,
     this.badge,
     this.eyebrow,
+    this.pill,
+    this.steps,
   });
 
   final String key;
@@ -40,6 +42,8 @@ class HeroInfo {
   final double? progress;
   final String? badge;
   final String? eyebrow;
+  final String? pill;
+  final (int, int)? steps;
 
   HeroInfo withEyebrow(String text) => HeroInfo(
         key: 'spotlight:$key',
@@ -53,6 +57,8 @@ class HeroInfo {
         progress: progress,
         badge: badge,
         eyebrow: text,
+        pill: pill,
+        steps: steps,
       );
 
   static HeroInfo of(L10n l10n, AppServices s, Object data) => switch (data) {
@@ -136,10 +142,14 @@ class HeroPanel {
   void show(HeroInfo? info) {
     if (info?.key == _key) return;
     _key = info?.key;
-    final old = root.firstElementChild as web.HTMLElement?;
-    if (old != null) {
-      old.classList.remove('in');
-      Timer(const Duration(milliseconds: 220), () => old.remove());
+    for (var old = root.firstElementChild; old != null; old = old.nextElementSibling) {
+      final leaving = old as web.HTMLElement;
+      if (!leaving.classList.contains('leaving')) {
+        leaving.classList
+          ..add('leaving')
+          ..remove('in');
+        Timer(const Duration(milliseconds: 220), () => leaving.remove());
+      }
     }
     if (info == null) return;
     final title = el('div', cls: 'hero-title', text: info.title);
@@ -148,6 +158,7 @@ class HeroPanel {
     final release = media == null ? null : ReleaseInfos.of(media);
     final body = div('hero-body', [
       if (info.eyebrow != null) el('div', cls: 'hero-eyebrow', text: info.eyebrow!.toUpperCase()),
+      if (info.pill != null) div('hero-pill', [pill(info.pill!.toUpperCase(), color: 'var(--accent)', textColor: '#fff')]),
       if (request != null) _banner(request, release),
       info.logo == null ? title : netImage(info.logo, title, cls: 'hero-logo'),
       metaLine(info.meta, leading: [if (info.rating != null && s.settings.showsRating(RatingSource.community)) ratingPill(info.rating!)]),
@@ -156,10 +167,22 @@ class HeroPanel {
           if (info.progress != null) div('hero-bar', [progressBar(info.progress!)]),
           if (info.badge != null) el('span', cls: 'hero-badge', text: info.badge),
         ]),
+      if (info.steps case (final done, final total) when total > 1) _steps(done, total),
       if (info.overview != null) el('p', cls: 'hero-overview', text: info.overview),
     ]);
     root.appendChild(body);
-    web.window.requestAnimationFrame(((num _) => body.classList.add('in')).toJS);
+    web.window.requestAnimationFrame(((num _) {
+      if (!body.classList.contains('leaving')) body.classList.add('in');
+    }).toJS);
+  }
+
+  web.HTMLElement _steps(int done, int total) {
+    final dots = total.clamp(2, 12);
+    final lit = (done / total * dots).round().clamp(0, dots);
+    return div('hero-steps', [
+      for (var i = 0; i < dots; i++) div(i < lit ? 'hero-step lit' : 'hero-step'),
+      el('span', cls: 'hero-steps-label', text: l10n.animeWatchedOf(done, total)),
+    ]);
   }
 
   web.HTMLElement _banner(Availability a, ReleaseInfo? release) {

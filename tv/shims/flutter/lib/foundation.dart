@@ -84,6 +84,15 @@ bool listEquals<T>(List<T>? a, List<T>? b) {
   return true;
 }
 
+bool mapEquals<K, V>(Map<K, V>? a, Map<K, V>? b) {
+  if (a == null || b == null) return a == b;
+  if (a.length != b.length) return false;
+  for (final e in a.entries) {
+    if (!b.containsKey(e.key) || b[e.key] != e.value) return false;
+  }
+  return true;
+}
+
 class SynchronousFuture<T> implements Future<T> {
   SynchronousFuture(this._value);
 

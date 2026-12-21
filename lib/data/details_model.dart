@@ -6,6 +6,7 @@ import '../core/emby/models/media_source.dart';
 import '../playback/player_settings.dart';
 import '../playback/track_policy.dart';
 import '../playback/versions.dart';
+import 'folders_api.dart';
 import 'recommendations.dart';
 import 'seerr_api.dart';
 import 'title_ratings.dart';
@@ -41,6 +42,7 @@ final class DetailsModel extends ChangeNotifier {
   List<TitleTag> tags = const [];
   List<EmbyItem> siblings = const [];
   List<ChapterInfo> chapters = const [];
+  List<EmbyItem> specials = const [];
   TitleRatings? ratings;
   CollectionOf? collection;
   List<SeerrMedia> collectionRequestable = const [];
@@ -77,6 +79,16 @@ final class DetailsModel extends ChangeNotifier {
         debugPrint('[details] chapters of ${item.id}: $e');
       });
       _loadExtras(item);
+      specials = const [];
+      if (s.settings.foldersView && (item.isMovie || item.isSeries)) {
+        specialFeatures(s, item.id).then((v) {
+          if (this.item?.id != item.id) return;
+          specials = v;
+          _changed();
+        }).catchError((Object e) {
+          debugPrint('[details] special features of ${item.id}: $e');
+        });
+      }
       itemRatings(s, item).then((v) {
         if (this.item?.id != item.id) return;
         ratings = v;

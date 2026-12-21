@@ -4,6 +4,7 @@ import 'package:web/web.dart' as web;
 
 import '../../../lib/ui/core/age_rating.dart';
 import '../../../lib/core/emby/models/emby_item.dart';
+import '../../../lib/data/title_text.dart';
 import '../../../lib/data/series_model.dart';
 import '../../../lib/playback/versions.dart';
 import '../../../lib/ui/core/artwork.dart';
@@ -95,7 +96,7 @@ class SeriesPage extends TitlePage {
     put('actions', [series.id, series.isPlayed, next?.id, next?.playbackPositionTicks, s.profiles.inList(series), _m.reportSeason].join('|'),
         (z) => _actions(series, next, z));
     if (_m.seasons.length > 1) {
-      put('seasons', [_m.seasonId, for (final season in _m.seasons) '${season.id}${season.isPlayed}${season.unplayedItemCount}'].join('|'),
+      put('seasons', [_m.seasonId, s.settings.seasonPosters, for (final season in _m.seasons) '${season.id}${season.isPlayed}${season.unplayedItemCount}'].join('|'),
           _seasons);
     }
     final episodes = _m.currentEpisodes;
@@ -142,16 +143,28 @@ class SeriesPage extends TitlePage {
 
   web.HTMLElement _seasons(Zones zones) {
     final seasons = _m.seasons;
+    final posters = s.settings.seasonPosters;
+    web.HTMLElement mark(EmbyItem season) => season.isPlayed
+        ? icon(Ic.check, cls: 'season-mark')
+        : (season.unplayedItemCount ?? 0) > 0
+            ? el('span', cls: 'season-mark', text: '${season.unplayedItemCount}')
+            : el('span');
     final pills = [
       for (final season in seasons)
-        el('button', cls: 'season-pill${season.id == _m.seasonId ? ' selected' : ''}', children: [
-          el('span', text: season.indexNumber == 0 ? l10n.specials : season.name),
-          if (season.isPlayed)
-            icon(Ic.check, cls: 'season-mark')
-          else if ((season.unplayedItemCount ?? 0) > 0)
-            el('span', cls: 'season-mark', text: '${season.unplayedItemCount}'),
-        ])
-          ..tabIndex = -1,
+        if (posters)
+          el('button', cls: 'card poster season-poster${season.id == _m.seasonId ? ' selected' : ''}', children: [
+            cards.frame([
+              netImage(s.catalog.poster(season, width: 132), titleArt(season.indexNumber == 0 ? l10n.specials : season.name)),
+            ]),
+            div('season-poster-label', [span('name', season.indexNumber == 0 ? l10n.specials : season.name), mark(season)]),
+          ])
+            ..tabIndex = -1
+        else
+          el('button', cls: 'season-pill${season.id == _m.seasonId ? ' selected' : ''}', children: [
+            el('span', text: season.indexNumber == 0 ? l10n.specials : season.name),
+            mark(season),
+          ])
+            ..tabIndex = -1,
     ];
     final track = div('strip-track', pills);
     final zone = StripZone(
@@ -167,7 +180,7 @@ class SeriesPage extends TitlePage {
       ..index = math.max(0, seasons.indexWhere((x) => x.id == _m.seasonId))
       ..visited = true;
     zones.add(('seasons', zone));
-    return div('seasons', [track]);
+    return div(posters ? 'seasons posters' : 'seasons', [track]);
   }
 
   web.HTMLElement _skeleton() {
@@ -193,7 +206,7 @@ class SeriesPage extends TitlePage {
           final e = data as EmbyItem;
           return cards.landscape(
             e,
-            title: '${e.indexNumber ?? '•'}${e.indexNumberEnd != null ? '-${e.indexNumberEnd}' : ''}. ${e.name}',
+            title: episodeListTitle(l10n, e, marksSpecials: episodes.any((o) => o.parentIndexNumber != 0)),
             subtitle: [
               formatRuntime(l10n, e.runtime),
               if (e.hasVersions) l10n.versionCount(e.mediaSources.length),

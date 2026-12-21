@@ -14,11 +14,12 @@ import '../icons.dart';
 import '../keys.dart';
 import '../nav.dart';
 import '../widgets.dart';
+import 'privacy.dart';
 
 enum _Mode { code, linked, manual }
 
 class SignInPage extends Page {
-  SignInPage(this.s, this.l10n, {required this.onSignedIn}) : super(div('page sign-in')) {
+  SignInPage(this.s, this.l10n, {required this.onSignedIn, required this.onPrivacy}) : super(div('page sign-in')) {
     _error.textContent = HubLink.droppedMessage ?? '';
     _error.hide(HubLink.droppedMessage == null);
     _code.addEventListener('input', ((web.Event _) => _formatCode()).toJS);
@@ -35,6 +36,8 @@ class SignInPage extends Page {
   final AppServices s;
   final L10n l10n;
   final void Function() onSignedIn;
+  final void Function() onPrivacy;
+  final _declined = el('p', cls: 'body consent-declined')..hide(true);
 
   late final _code = _input('one-time-code', code: true);
   late final _hub = _input('url')..value = HubLink.hub;
@@ -102,6 +105,14 @@ class SignInPage extends Page {
   void _build(_Mode mode) {
     _mode = mode;
     root.clear();
+    if (!privacyConsented) {
+      root.appendChild(_consent());
+      _zone = ElementsZone([for (final (e, _) in _items) e], onActivate: (i) => _items[i].$2());
+      current = _zone;
+      _zone.focused = true;
+      _zone.render();
+      return;
+    }
     final firstRun = !s.settings.onboarded;
     final step = firstRun ? el('p', cls: 'sign-note sign-in-step', text: l10n.stepOf(1, 4)) : null;
     switch (mode) {
@@ -117,6 +128,33 @@ class SignInPage extends Page {
     _zone.focused = true;
     _zone.render();
     web.window.setTimeout((() => _focusInput()).toJS, 0.toJS);
+  }
+
+  web.HTMLElement _consent() {
+    final agree = tvButton(Ic.check, l10n.privacyAgree, primary: true);
+    final decline = tvButton(Ic.close, l10n.privacyDecline);
+    final view = tvButton(Ic.privacy, l10n.privacyView);
+    _items = [
+      (agree, () {
+        UiSounds.play(UiSound.select);
+        givePrivacyConsent();
+        _build(_mode);
+      }),
+      (decline, () {
+        UiSounds.play(UiSound.back);
+        _declined
+          ..textContent = l10n.privacyDeclined
+          ..hide(false);
+      }),
+      (view, onPrivacy),
+    ];
+    return div('sign-in-column consent', [
+      img(asset('logo.svg'), cls: 'sign-in-logo'),
+      el('h1', cls: 'display', text: l10n.privacyNoticeTitle),
+      el('p', cls: 'body consent-body', text: l10n.privacyNoticeBody),
+      div('code-buttons', [agree, decline, view]),
+      _declined,
+    ]);
   }
 
   web.HTMLElement _pitch(web.HTMLElement? step) {
@@ -310,7 +348,9 @@ class SignInPage extends Page {
   void _fail(String message) {
     UiSounds.play(UiSound.error);
     _error
-      ..textContent = message
+      ..clear()
+      ..appendChild(web.Text(message))
+      ..appendChild(supportLine(l10n))
       ..hide(false);
   }
 

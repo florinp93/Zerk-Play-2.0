@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import 'ui_sounds_stub.dart'
-    if (dart.library.ffi) 'ui_sounds_win.dart' as backend;
+    if (dart.library.ffi) 'ui_sounds_win.dart'
+    if (dart.library.js_interop) 'ui_sounds_web.dart' as backend;
 
 enum UiSound { move, select, back, bump, error }
 

@@ -15,8 +15,11 @@ import '../src/player/avplay.dart';
 import '../src/player/tizen_profile.dart';
 import '../src/shell.dart';
 import '../src/tizen.dart';
+import '../src/tv_log.dart';
 
-Future<void> main() async {
+Future<void> main() => TvLog.capture(_main);
+
+Future<void> _main() async {
   if (AvPlay.available) EmbyPlaybackApi.profileOverride = buildTizenDeviceProfile;
   final agent = web.window.navigator.userAgent.toLowerCase();
   Host.webDeviceName = isTizenApp

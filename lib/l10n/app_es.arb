@@ -1160,5 +1160,18 @@
   "animeStudios": "Estudios",
   "animeSeasons": "Años",
   "animeAllFilter": "Todo",
-  "animePopular": "Anime popular"
+  "animePopular": "Anime popular",
+  "connectionLost": "Sin conexión a internet",
+  "connectionLostHint": "Comprueba la red del televisor. Zerk Play continúa solo en cuanto vuelva.",
+  "supportContact": "¿Necesitas ayuda? Escribe a {email}",
+  "privacyPolicy": "Política de privacidad",
+  "privacyPolicyHint": "Qué guarda y envía la app, y cómo borrarlo",
+  "privacyQrHint": "Léela en tu móvil: {url}",
+  "privacyDeleteData": "Para borrar tus datos de este televisor, cierra sesión en Ajustes → Cuenta. Cerrar sesión elimina tu token de acceso y tus ajustes personales. Desinstalar la app elimina todo lo demás.",
+  "privacyNoticeTitle": "Antes de iniciar sesión",
+  "privacyNoticeBody": "Zerk Play guarda en este televisor la dirección del servidor, el nombre de usuario, el token de acceso y los ajustes, y envía lo que ves y tu progreso de reproducción a tu propio servidor multimedia. Si usas un código de sincronización, también intercambia datos de sincronización con el hub de Zerk Play en zerk.digital. No hay anuncios ni estadísticas. Los datos se quedan en el televisor hasta que cierres sesión o desinstales la app; cerrar sesión los borra.",
+  "privacyAgree": "Aceptar",
+  "privacyDecline": "Rechazar",
+  "privacyDeclined": "Sin tu consentimiento, Zerk Play no puede iniciar sesión, porque tiene que guardar la dirección del servidor y el token de acceso. No se ha guardado nada. Puedes aceptar en cualquier momento.",
+  "privacyView": "Ver la política de privacidad"
 }

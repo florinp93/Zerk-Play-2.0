@@ -101,7 +101,7 @@ abstract final class SubtitleStyle {
     final css = <String>[
       'color: ${_cssColor(s.subtitleColor)}',
       'font-family: Arial, Helvetica, sans-serif',
-      'font-weight: 400',
+      'font-weight: ${s.subtitleBold ? 700 : 400}',
       'font-size: ${vh(fontSize)}',
       'line-height: 1.25',
     ];

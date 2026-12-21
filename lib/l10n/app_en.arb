@@ -2170,5 +2170,20 @@
   "animeStudios": "Studios",
   "animeSeasons": "Years",
   "animeAllFilter": "All",
-  "animePopular": "Popular anime"
+  "animePopular": "Popular anime",
+  "connectionLost": "No internet connection",
+  "connectionLostHint": "Check the TV's network. Zerk Play carries on by itself once it's back.",
+  "supportContact": "Need help? Write to {email}",
+  "@supportContact": {"placeholders": {"email": {"type": "String"}}},
+  "privacyPolicy": "Privacy policy",
+  "privacyPolicyHint": "What the app stores and sends, and how to delete it",
+  "privacyQrHint": "Read it on your phone: {url}",
+  "privacyDeleteData": "To delete your data from this TV, sign out under Settings → Account. Signing out removes your sign-in token and your personal settings. Uninstalling the app removes everything else.",
+  "privacyNoticeTitle": "Before you sign in",
+  "privacyNoticeBody": "Zerk Play keeps your server address, user name, sign-in token and settings on this TV, and sends what you watch and your playback progress to your own media server. If you use a sync code, it also exchanges sync data with the Zerk Play hub at zerk.digital. There are no ads and no analytics. The data stays on this TV until you sign out or uninstall the app; signing out deletes it.",
+  "privacyAgree": "Agree",
+  "privacyDecline": "Decline",
+  "privacyDeclined": "Zerk Play can't sign you in without your consent, because it has to keep the server address and sign-in token. Nothing has been stored. You can agree at any time.",
+  "privacyView": "View privacy policy",
+  "@privacyQrHint": {"placeholders": {"url": {"type": "String"}}}
 }

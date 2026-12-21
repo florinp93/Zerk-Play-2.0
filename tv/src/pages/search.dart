@@ -43,11 +43,11 @@ class SearchPage extends BrowsePage {
   void _changed() {
     if (disposed) return;
     setRows([
-      (l10n.movies, _model.movies, CardStyle.poster),
-      (l10n.shows, _model.shows, CardStyle.poster),
-      (l10n.collections, _model.collections, CardStyle.poster),
-      (l10n.episodes, _model.episodes, CardStyle.landscape),
-      (l10n.notInLibrary, _model.requestable, CardStyle.poster),
+      (l10n.movies, _model.movies, CardStyle.poster, null),
+      (l10n.shows, _model.shows, CardStyle.poster, null),
+      (l10n.collections, _model.collections, CardStyle.poster, null),
+      (l10n.episodes, _model.episodes, CardStyle.landscape, null),
+      (l10n.notInLibrary, _model.requestable, CardStyle.poster, null),
     ]);
     message.textContent = _model.searching ? l10n.loadingLine1
         : _model.query.length >= 2 && _model.empty ? l10n.noResultsFor(_model.query) : '';

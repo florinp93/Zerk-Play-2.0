@@ -1160,5 +1160,18 @@
   "animeStudios": "Studia",
   "animeSeasons": "Lata",
   "animeAllFilter": "Wszystkie",
-  "animePopular": "Popularne anime"
+  "animePopular": "Popularne anime",
+  "connectionLost": "Brak połączenia z internetem",
+  "connectionLostHint": "Sprawdź sieć telewizora. Zerk Play wznowi działanie sam, gdy wróci połączenie.",
+  "supportContact": "Potrzebujesz pomocy? Napisz na {email}",
+  "privacyPolicy": "Polityka prywatności",
+  "privacyPolicyHint": "Co aplikacja przechowuje i wysyła oraz jak to usunąć",
+  "privacyQrHint": "Przeczytaj na telefonie: {url}",
+  "privacyDeleteData": "Aby usunąć swoje dane z tego telewizora, wyloguj się w Ustawienia → Konto. Wylogowanie usuwa token logowania i Twoje osobiste ustawienia. Odinstalowanie aplikacji usuwa całą resztę.",
+  "privacyNoticeTitle": "Zanim się zalogujesz",
+  "privacyNoticeBody": "Zerk Play przechowuje na tym telewizorze adres serwera, nazwę użytkownika, token logowania i ustawienia oraz wysyła to, co oglądasz, i postęp odtwarzania do Twojego własnego serwera multimediów. Jeśli używasz kodu synchronizacji, wymienia też dane synchronizacji z hubem Zerk Play na zerk.digital. Nie ma reklam ani statystyk. Dane zostają na telewizorze, dopóki się nie wylogujesz lub nie odinstalujesz aplikacji; wylogowanie je usuwa.",
+  "privacyAgree": "Zgadzam się",
+  "privacyDecline": "Odrzuć",
+  "privacyDeclined": "Bez Twojej zgody Zerk Play nie może Cię zalogować, bo musi przechowywać adres serwera i token logowania. Nic nie zostało zapisane. Możesz wyrazić zgodę w dowolnym momencie.",
+  "privacyView": "Zobacz politykę prywatności"
 }
