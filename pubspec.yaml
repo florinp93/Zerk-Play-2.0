@@ -1,7 +1,7 @@
 name: zerk_play
 description: Discover, request and watch from your own Emby or Jellyfin server.
 publish_to: 'none'
-version: 2.0.39+52
+version: 2.0.40+53
 
 environment:
   sdk: ^3.13.0

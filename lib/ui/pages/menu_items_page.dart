@@ -18,7 +18,7 @@ class SideMenuItemsPage extends StatelessWidget {
     final hidden = services.settings.hiddenTabs;
     final tabs = [for (final t in shellTabs(services, respectHidden: false)) if (tabCanHide(t)) t];
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, top: 90, right: 120),
+      padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120),
       child: SizedBox(
         width: 1100,
         child: FocusZone(

@@ -58,6 +58,7 @@ void openLibrary(BuildContext context, ServerLibrary library) {
 enum _Sort {
   name('SortName', false),
   added('DateCreated,SortName', true),
+  episodeAdded('DateLastContentAdded,SortName', true),
   released('PremiereDate,SortName', true),
   rating('CommunityRating,SortName', true),
   played('DatePlayed,SortName', true),
@@ -71,6 +72,7 @@ enum _Sort {
   String label(L10n l10n) => switch (this) {
         name => l10n.sortAToZ,
         added => l10n.sortRecentlyAdded,
+        episodeAdded => l10n.sortLastEpisodeAdded,
         released => l10n.sortReleaseDate,
         rating => l10n.sortRating,
         played => l10n.sortRecentlyWatched,
@@ -151,6 +153,11 @@ class _LibraryPageState extends State<LibraryPage> {
         LibraryKind.folder => null,
         LibraryKind.anime => widget.types ?? const ['Movie', 'Series'],
       };
+
+  List<_Sort> get _sorts => [
+        for (final s in _Sort.values)
+          if (s != _Sort.episodeAdded || (_types?.contains('Series') ?? false)) s,
+      ];
 
   String? get _filters => switch (_watched) {
         _Watched.all => null,
@@ -319,7 +326,7 @@ class _LibraryPageState extends State<LibraryPage> {
             collapseBoxSets: grouped,
             genres: genres,
             filters: _filters,
-            fields: '${CatalogApi.cardFields},DateCreated',
+            fields: '${CatalogApi.cardFields},DateCreated,DateLastMediaAdded',
           ),
       ]);
       if (!mounted || generation != _generation) return;
@@ -353,6 +360,8 @@ class _LibraryPageState extends State<LibraryPage> {
         if (byName) items.sort((a, b) => _nameKey(a.name).compareTo(_nameKey(b.name)));
       case _Sort.added:
         items.sort((a, b) => newest(a.dateCreated, b.dateCreated));
+      case _Sort.episodeAdded:
+        items.sort((a, b) => newest(a.dateLastMediaAdded ?? a.dateCreated, b.dateLastMediaAdded ?? b.dateCreated));
       case _Sort.released:
         items.sort((a, b) => newest(a.premiereDate, b.premiereDate));
       case _Sort.rating:
@@ -543,7 +552,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final size = _sizeOf(services);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 120, bottom: 26),
+        padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120, bottom: 26),
         child: Row(children: [
           Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.headline)),
           const SizedBox(width: 18),
@@ -575,7 +584,7 @@ class _LibraryPageState extends State<LibraryPage> {
               TvButton(
                 label: _sort.label(l10n),
                 icon: Icons.sort_rounded,
-                onSelect: () => _pick(l10n.sortBy, {for (final s in _Sort.values) s: s.label(l10n)}, _sort, (v) => _sort = v),
+                onSelect: () => _pick(l10n.sortBy, {for (final s in _sorts) s: s.label(l10n)}, _sort, (v) => _sort = v),
               ),
               if (widget.kind != LibraryKind.folder) ...[
                 const SizedBox(width: 14),

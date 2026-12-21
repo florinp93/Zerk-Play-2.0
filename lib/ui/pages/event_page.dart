@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -151,7 +152,7 @@ class _EventPageState extends State<EventPage> {
             ),
           ),
           PageScrollView(
-            padding: EdgeInsets.only(top: MediaQuery.sizeOf(context).height * 0.16, bottom: 120),
+            padding: EdgeInsets.only(top: math.max(MediaQuery.sizeOf(context).height * 0.16, Zs.pageTop), bottom: 120),
             children: [
               Padding(
                 padding: const EdgeInsets.only(left: pageLeft, right: 700),

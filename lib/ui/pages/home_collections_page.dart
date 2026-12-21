@@ -33,7 +33,7 @@ class _HomeCollectionsPageState extends State<HomeCollectionsPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, top: 90, right: 120),
+      padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120),
       child: SizedBox(
         width: 1100,
         child: FutureBuilder<List<EmbyItem>>(

@@ -92,6 +92,7 @@ final class EmbyItem {
     this.isFavorite = false,
     this.lastPlayedDate,
     this.dateCreated,
+    this.dateLastMediaAdded,
     this.providerIds = const {},
     this.people = const [],
     this.mediaSources = const [],
@@ -166,6 +167,7 @@ final class EmbyItem {
   final bool isFavorite;
   final DateTime? lastPlayedDate;
   final DateTime? dateCreated;
+  final DateTime? dateLastMediaAdded;
 
   final Map<String, String> providerIds;
   final List<Person> people;
@@ -289,6 +291,7 @@ final class EmbyItem {
       playbackPositionTicks: playbackPositionTicks ?? this.playbackPositionTicks,
       playedPercentage: playedPercentage, unplayedItemCount: unplayedItemCount,
       isFavorite: isFavorite ?? this.isFavorite, lastPlayedDate: lastPlayedDate, dateCreated: dateCreated,
+      dateLastMediaAdded: dateLastMediaAdded,
       providerIds: providerIds, people: people ?? this.people, mediaSources: mediaSources, partCount: partCount,
       introStartTicks: introStartTicks, introEndTicks: introEndTicks,
       creditsStartTicks: creditsStartTicks, chapters: chapters,
@@ -377,6 +380,7 @@ final class EmbyItem {
       isFavorite: userData['IsFavorite'] == true,
       lastPlayedDate: _date(userData['LastPlayedDate']),
       dateCreated: _date(json['DateCreated']),
+      dateLastMediaAdded: _date(json['DateLastMediaAdded']),
       providerIds: providerIds,
       people: [for (final p in (json['People'] as List? ?? const [])) ?Person.fromJson(p)],
       mediaSources: sources,

@@ -161,7 +161,7 @@ class _EmbyGuidePageState extends State<EmbyGuidePage> {
         child: ValueListenableBuilder(valueListenable: _art, builder: (context, art, _) => Backdrop(url: art, dim: 0.55)),
       ),
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: 56, right: 48),
+        padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 48),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
             height: 200,

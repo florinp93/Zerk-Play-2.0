@@ -68,7 +68,7 @@ class _PersonPageState extends State<PersonPage> {
     final c = AppServicesScope.of(context).catalog;
     final p = widget.person;
     return PageScrollView(
-      padding: const EdgeInsets.only(top: 90, bottom: 120),
+      padding: const EdgeInsets.only(top: Zs.pageTop, bottom: 120),
       children: [
         Padding(
           padding: const EdgeInsets.only(left: pageLeft, bottom: 50),

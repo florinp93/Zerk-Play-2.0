@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -40,6 +41,7 @@ import '../pages/settings_page.dart';
 import '../pages/notifications_page.dart';
 import '../pages/together_page.dart';
 import '../theme/tokens.dart';
+import '../widgets/window_controls.dart';
 import '../widgets/event_look.dart';
 import '../widgets/exit_app.dart';
 import '../widgets/profile_widgets.dart';
@@ -453,7 +455,7 @@ class _ShellState extends State<Shell> {
           valueListenable: InputMode.pointer,
           builder: (context, pointer, _) {
             final pinned = layout == MenuLayout.pinned;
-            final open = pinned || (pointer ? _railHovered : _railFocused);
+            final open = pointer ? _railHovered : _railFocused;
             return TweenAnimationBuilder<double>(
               tween: Tween(end: open ? 1 : 0),
               duration: Zm.slow,
@@ -461,11 +463,11 @@ class _ShellState extends State<Shell> {
               child: pages,
               builder: (context, t, pages) => Stack(
                 children: [
-                  if (pinned)
-                    Padding(padding: const EdgeInsets.only(left: _railPushPinned), child: pages)
-                  else
-                    Transform.translate(offset: Offset(t * _railPush, 0), child: pages),
-                  if (t > 0.01 && !pinned)
+                  Transform.translate(
+                    offset: Offset(t * _railPush, 0),
+                    child: pinned ? Padding(padding: const EdgeInsets.only(left: _railPinnedInset), child: pages) : pages,
+                  ),
+                  if (t > 0.01)
                     Positioned.fill(
                       child: IgnorePointer(child: ColoredBox(color: Color.fromRGBO(5, 5, 9, t * 0.55))),
                     ),
@@ -493,7 +495,7 @@ class _ShellState extends State<Shell> {
                     left: pinned ? 0 : -_railHide * (1 - t),
                     top: 0,
                     bottom: 0,
-                    child: _rail(services, tabs, open, pinned),
+                    child: _rail(services, tabs, open, pinned: pinned),
                   ),
                 ],
               ),
@@ -505,7 +507,7 @@ class _ShellState extends State<Shell> {
   }
 
   static const _railPush = Zs.railExpanded + 24 - contentLeft;
-  static const _railPushPinned = Zs.railPinned + 56 - contentLeft;
+  static const _railPinnedInset = 24.0;
   static const _railHide = Zs.railExpanded + 140;
   static const _topBarHeight = 104.0;
 
@@ -532,7 +534,8 @@ class _ShellState extends State<Shell> {
         ),
       );
 
-  Widget _rail(AppServices services, List<ShellTab> tabs, bool open, bool pinned) => MouseRegion(
+  Widget _rail(AppServices services, List<ShellTab> tabs, bool open, {required bool pinned}) => MouseRegion(
+        onEnter: pinned ? (_) => setState(() => _railHovered = true) : null,
         onExit: (_) => setState(() => _railHovered = false),
         child: _menu(
           FocusZone(
@@ -545,7 +548,6 @@ class _ShellState extends State<Shell> {
               profile: services.profiles.profile,
               current: _tab,
               expanded: open,
-              pinned: pinned,
               onSelect: _select,
               nodes: _railNodes,
             ),
@@ -614,7 +616,6 @@ class _Rail extends StatefulWidget {
     required this.profile,
     required this.current,
     required this.expanded,
-    this.pinned = false,
     required this.onSelect,
     required this.nodes,
   });
@@ -626,7 +627,6 @@ class _Rail extends StatefulWidget {
   final UserProfile? profile;
   final ShellTab current;
   final bool expanded;
-  final bool pinned;
   final ValueChanged<ShellTab> onSelect;
 
   @override
@@ -649,15 +649,11 @@ class _RailState extends State<_Rail> {
   bool _open(_Group g) =>
       widget.expanded && (_focusGroup == g || (_focusGroup == null && g.tabs.contains(widget.current)));
 
-  double get _menuWidth => widget.pinned ? Zs.railPinned : Zs.railExpanded;
-
   Widget _item(ShellTab t, {bool child = false}) => _RailItem(
         tab: t,
         node: widget.nodes[t]!,
         selected: t == widget.current,
         expanded: widget.expanded,
-        menuWidth: _menuWidth,
-        pinned: widget.pinned,
         child: child,
         locked: widget.locked.contains(t),
         profile: t == ShellTab.profile ? widget.profile : null,
@@ -685,8 +681,6 @@ class _RailState extends State<_Rail> {
           node: _groupNodes[g]!,
           selected: holdsCurrent,
           expanded: widget.expanded,
-          menuWidth: _menuWidth,
-          pinned: widget.pinned,
           open: open,
           onSelect: () => widget.onSelect(holdsCurrent ? widget.current : tabs.first),
         ),
@@ -712,7 +706,6 @@ class _RailState extends State<_Rail> {
   Widget build(BuildContext context) {
     final tabs = widget.tabs;
     final expanded = widget.expanded;
-    final pinned = widget.pinned;
     final items = [
       for (final entry in _railOrder)
         if (entry is ShellTab && tabs.contains(entry))
@@ -724,33 +717,6 @@ class _RailState extends State<_Rail> {
             final some => _group(entry, some),
           },
     ];
-    if (pinned) {
-      return Container(
-        width: Zs.railPinned,
-        decoration: const BoxDecoration(
-          color: Color(0xFF101019),
-          border: Border(right: BorderSide(color: Color(0x14FFFFFF))),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 56, 0, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Logo(expanded: expanded),
-            const SizedBox(height: 44),
-            ...items,
-            const Spacer(),
-            Container(
-              height: 1,
-              width: Zs.railPinned - 32,
-              margin: const EdgeInsets.only(bottom: 14),
-              color: const Color(0x14FFFFFF),
-            ),
-            if (tabs.contains(ShellTab.profile)) _item(ShellTab.profile),
-            _item(ShellTab.settings),
-          ],
-        ),
-      );
-    }
     return AnimatedContainer(
       duration: Zm.normal,
       curve: Zm.curve,
@@ -831,13 +797,9 @@ class _RailItem extends StatelessWidget {
     this.open,
     this.profile,
     this.locked = false,
-    this.menuWidth = Zs.railExpanded,
-    this.pinned = false,
   });
 
   final bool locked;
-  final double menuWidth;
-  final bool pinned;
 
   final ShellTab? tab;
   final IconData? icon;
@@ -857,7 +819,7 @@ class _RailItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final group = open != null;
     return Padding(
-      padding: EdgeInsets.only(top: pinned ? 2 : 3, bottom: pinned ? 2 : 3, left: child && expanded ? 26 : 0),
+      padding: EdgeInsets.only(top: 3, bottom: 3, left: child && expanded ? 26 : 0),
       child: TvFocusable(
         focusNode: node,
         reveal: false,
@@ -869,22 +831,22 @@ class _RailItem extends StatelessWidget {
           return AnimatedContainer(
             duration: Zm.fast,
             curve: Zm.curve,
-            height: pinned ? (child ? 44 : 52) : (child ? 50 : 58),
-            width: expanded ? menuWidth - (pinned ? 32 : 20) - (child ? 26 : 0) : 64,
+            height: child ? 50 : 58,
+            width: expanded ? Zs.railExpanded - 20 - (child ? 26 : 0) : 64,
             padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
               color: focused
                   ? Colors.white
-                  : (selected && (!expanded || pinned) && !(group && open!)
-                        ? Colors.white.withValues(alpha: pinned ? 0.08 : 0.10)
+                  : (selected && !expanded && !(group && open!)
+                        ? Colors.white.withValues(alpha: 0.10)
                         : Colors.transparent),
-              borderRadius: BorderRadius.circular(pinned ? 14 : 30),
+              borderRadius: BorderRadius.circular(30),
             ),
             clipBehavior: Clip.hardEdge,
             child: OverflowBox(
               alignment: Alignment.centerLeft,
-              minWidth: menuWidth - 56 - (child ? 26 : 0),
-              maxWidth: menuWidth - 56 - (child ? 26 : 0),
+              minWidth: Zs.railExpanded - 56 - (child ? 26 : 0),
+              maxWidth: Zs.railExpanded - 56 - (child ? 26 : 0),
               child: Row(
                 children: [
                   if (profile != null)
@@ -945,7 +907,7 @@ class _RailItem extends StatelessWidget {
                           profile?.name ?? label ?? tab!.label(context.l10n),
                           maxLines: 1,
                           overflow: TextOverflow.clip,
-                          style: Zt.label.copyWith(color: fg, fontSize: pinned ? (child ? 18 : 20) : (child ? 20 : 22)),
+                          style: Zt.label.copyWith(color: fg, fontSize: child ? 20 : 22),
                         ),
                       ),
                     ),
@@ -955,7 +917,7 @@ class _RailItem extends StatelessWidget {
                       duration: Zm.normal,
                       child: Icon(Icons.expand_more_rounded, size: 26, color: fg),
                     )
-                  else if (expanded && selected && !focused && !pinned)
+                  else if (expanded && selected && !focused)
                     Container(
                       width: 8,
                       height: 8,
@@ -1042,12 +1004,16 @@ class _TopBar extends StatelessWidget {
   }
 
   Widget _bar(List<ShellTab> middle) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF101019),
-        border: Border(bottom: BorderSide(color: Color(0x14FFFFFF))),
+    return ListenableBuilder(
+      listenable: WindowControls.reserved,
+      builder: (context, row) => Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF101019),
+          border: Border(bottom: BorderSide(color: Color(0x14FFFFFF))),
+        ),
+        padding: EdgeInsets.only(left: contentLeft - 8, right: max(Zs.pageInset - 8, WindowControls.reservedWidth() + 12)),
+        child: row,
       ),
-      padding: const EdgeInsets.only(left: contentLeft - 8, right: Zs.pageInset - 8),
       child: Row(children: [
         BrandLogo(size: 44),
         const SizedBox(width: 28),

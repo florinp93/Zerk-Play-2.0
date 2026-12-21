@@ -49,7 +49,7 @@ final class AnimeShelf {
 
   static const rowSize = 30;
 
-  static const fields = '${CatalogApi.cardFields},DateCreated,Studios';
+  static const fields = '${CatalogApi.cardFields},DateCreated,DateLastMediaAdded,Studios';
 
   late final Future<List<EmbyItem>> all = _s.catalog.byIds(index.ids, types: const ['Movie', 'Series'], fields: fields);
 

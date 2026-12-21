@@ -135,6 +135,8 @@ NativeWindow::NativeWindow(HWND window, flutter::BinaryMessenger* messenger) : w
       }));
     } else if (method == "setHdr" && arg) {
       result->Success(flutter::EncodableValue(SetHdr(*arg)));
+    } else if (method == "close") {
+      result->Success(flutter::EncodableValue(PostMessage(window_, WM_CLOSE, 0, 0) != 0));
     } else if (method == "fitToWorkArea") {
       result->Success(flutter::EncodableValue(FitToWorkArea()));
     } else if (method == "monitors") {

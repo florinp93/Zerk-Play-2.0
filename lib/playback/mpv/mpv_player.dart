@@ -185,6 +185,8 @@ final class MpvPlayer {
   final MpvHandle _handle;
   NativeCallable<MpvWakeupNative>? _wakeup;
   bool _disposed = false;
+  int? _audioId;
+  bool _audioLost = false;
 
   final ValueNotifier<MpvState> state = ValueNotifier(const MpvState());
   final StreamController<MpvEvent> _events = StreamController.broadcast(sync: true);
@@ -270,6 +272,7 @@ final class MpvPlayer {
     ('video-params', MpvFormat.node),
     ('hwdec-current', MpvFormat.string),
     ('container-fps', MpvFormat.double_),
+    ('audio-device-list', MpvFormat.none),
   ];
 
   void _observeAll() {
@@ -298,6 +301,8 @@ final class MpvPlayer {
         case MpvEventId.playbackRestart:
           _events.add(const MpvPlaybackRestart());
         case MpvEventId.endFile:
+          _audioId = null;
+          _audioLost = false;
           final end = ev.ref.data.cast<MpvEventEndFile>().ref;
           _events.add(MpvEndFile(end.reason, end.error < 0 ? _err(end.error) : null));
         case MpvEventId.clientMessage:
@@ -311,6 +316,7 @@ final class MpvPlayer {
           final prefix = log.prefix.toDartString();
           final level = log.level.toDartString();
           debugPrint('[mpv/$prefix] $level: $text');
+          if (prefix == 'cplayer' && text.startsWith('Could not open/initialize audio device')) _audioLost = true;
           _events.add(MpvLog(prefix, level, text));
         case MpvEventId.shutdown:
           _events.add(const MpvShutdown());
@@ -321,6 +327,7 @@ final class MpvPlayer {
 
   void _onProperty(MpvEventProperty p) {
     final name = p.name.toDartString();
+    if (name == 'audio-device-list') return _devicesChanged();
     final data = p.data;
     final hasData = data != nullptr && p.format != MpvFormat.none;
     double dbl() => hasData ? data.cast<Double>().value : 0;
@@ -339,7 +346,7 @@ final class MpvPlayer {
       'demuxer-cache-time' => s.copyWith(cacheAhead: secs(dbl())),
       'eof-reached' => s.copyWith(eofReached: flag()),
       'idle-active' => s.copyWith(idle: flag()),
-      'track-list' => s.copyWith(tracks: _parseTracks(hasData ? data.cast<MpvNode>() : null)),
+      'track-list' => s.copyWith(tracks: _tracks(_parseTracks(hasData ? data.cast<MpvNode>() : null))),
       'volume' => s.copyWith(volume: dbl()),
       'mute' => s.copyWith(muted: flag()),
       'video-params' => s.copyWith(
@@ -351,6 +358,21 @@ final class MpvPlayer {
       'container-fps' => s.copyWith(containerFps: hasData ? dbl() : null),
       _ => s,
     };
+  }
+
+  List<MpvTrack> _tracks(List<MpvTrack> tracks) {
+    for (final t in tracks) {
+      if (t.type == 'audio' && t.selected) _audioId = t.id;
+    }
+    return tracks;
+  }
+
+  void _devicesChanged() {
+    if (!_audioLost) return;
+    _audioLost = false;
+    final aid = _audioId?.toString() ?? 'auto';
+    debugPrint('[mpv] audio devices changed, opening audio track $aid again');
+    setProperty('aid', aid);
   }
 
   static List<MpvTrack> _parseTracks(Pointer<MpvNode>? node) {

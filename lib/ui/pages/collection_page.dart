@@ -167,7 +167,7 @@ class _CollectionPageState extends State<CollectionPage> {
             ),
             Positioned.fill(
               child: Padding(
-                padding: const EdgeInsets.only(top: 70, bottom: 24),
+                padding: const EdgeInsets.only(top: Zs.pageTop, bottom: 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

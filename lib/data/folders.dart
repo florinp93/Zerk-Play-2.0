@@ -151,6 +151,13 @@ List<EmbyItem> sortFolderItems(Iterable<EmbyItem> items, FolderSort sort) {
   return [...folders, ...files];
 }
 
+EmbyItem? coverFrom(List<EmbyItem> children) {
+  for (final c in sortFolderItems(withoutExtras(children), FolderSort.name)) {
+    if (c.primaryImageTag != null) return c;
+  }
+  return null;
+}
+
 class FolderPrefs {
   const FolderPrefs._();
 

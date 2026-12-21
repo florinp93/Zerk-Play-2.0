@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/host.dart';
+import '../../core/windows/native_window.dart';
 import '../../l10n/l10n.dart';
 import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
@@ -26,7 +27,7 @@ Future<void> confirmExit(BuildContext context) async {
 Future<void> exitApp() async {
   if (Host.isAndroid) {
     await SystemNavigator.pop();
-  } else {
+  } else if (!await NativeWindow.close()) {
     await ServicesBinding.instance.exitApplication(AppExitType.cancelable);
   }
 }

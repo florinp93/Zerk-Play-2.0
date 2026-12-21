@@ -238,4 +238,25 @@ void main() {
       expect(wantsAlphabet(500, FolderSort.added), isFalse);
     });
   });
+
+  group('folder cover', () {
+    test('takes the first child by name that has a poster, skipping extras', () {
+      final children = [
+        item('b', 'Beta', image: 'tb'),
+        folder('x', 'Extras'),
+        item('a', 'Alpha'),
+        item('c', 'Charlie', image: 'tc'),
+      ];
+      expect(coverFrom(children)?.id, 'b');
+    });
+
+    test('prefers a subfolder with its own picture before loose files', () {
+      final sub = item('s', 'Zeta', type: 'Folder', folder: true, image: 'ts');
+      expect(coverFrom([item('a', 'Alpha', image: 'ta'), sub])?.id, 's');
+    });
+
+    test('is empty when nothing inside has a poster', () {
+      expect(coverFrom([folder('f', 'Phase One'), item('a', 'Alpha')]), isNull);
+    });
+  });
 }

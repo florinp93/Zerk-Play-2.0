@@ -65,6 +65,16 @@ abstract final class NativeWindow {
     }
   }
 
+  static Future<bool> close() async {
+    if (!Host.isWindows) return false;
+    try {
+      return await _channel.invokeMethod<bool>('close') ?? false;
+    } catch (e) {
+      debugPrint('[window] close: $e');
+      return false;
+    }
+  }
+
   static Future<void> setFullScreen(bool fullscreen) async {
     if (!Host.isDesktop) return;
     await _channel.invokeMethod('setFullScreen', fullscreen);

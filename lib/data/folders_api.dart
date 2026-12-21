@@ -41,6 +41,45 @@ Future<List<EmbyItem>> specialFeatures(AppServices s, String itemId) async {
   return [for (final raw in json) if (raw is Map) EmbyItem.fromJson(raw.cast<String, dynamic>())];
 }
 
+Future<EmbyItem?> folderCover(AppServices s, String folderId) async {
+  final page = await s.catalog.query(
+    parentId: folderId,
+    recursive: true,
+    types: const ['Movie', 'Series', 'Video', 'MusicVideo'],
+    sortBy: 'SortName',
+    limit: 1,
+    imageTypes: 'Primary',
+    fields: folderFields,
+    localize: false,
+  );
+  return page.items.firstOrNull;
+}
+
+Future<Map<String, EmbyItem>> folderCovers(AppServices s, List<EmbyItem> folders,
+    {Map<String, List<EmbyItem>> known = const {}}) async {
+  final out = <String, EmbyItem>{};
+  final todo = <EmbyItem>[];
+  for (final f in folders) {
+    if (!opensAsSubfolder(f) || f.primaryImageTag != null) continue;
+    final children = known[f.id];
+    final cover = children == null ? null : coverFrom(children);
+    if (cover != null) {
+      out[f.id] = cover;
+    } else {
+      todo.add(f);
+    }
+  }
+  for (var i = 0; i < todo.length; i += 6) {
+    await Future.wait([
+      for (final f in todo.skip(i).take(6))
+        folderCover(s, f.id).then((c) {
+          if (c != null) out[f.id] = c;
+        }, onError: (Object _) {}),
+    ]);
+  }
+  return out;
+}
+
 Future<Map<String, List<EmbyItem>>> prefetchMovieFolders(AppServices s, List<EmbyItem> folders) async {
   final out = <String, List<EmbyItem>>{};
   final todo = [for (final f in folders) if (couldBeMovieFolder(f)) f];

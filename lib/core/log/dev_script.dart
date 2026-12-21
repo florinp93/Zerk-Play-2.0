@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/app_services.dart';
+import '../../app/app_settings.dart' show MenuLayout;
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/mpv/mpv_backend.dart';
@@ -18,10 +19,12 @@ import '../../ui/core/input_mode.dart';
 import '../../ui/core/navigation.dart';
 import '../../ui/focus/focus_zone.dart';
 import '../../ui/pages/channel_page.dart';
+import '../../ui/pages/folders_page.dart';
 import '../../ui/pages/home_page.dart';
 import '../../ui/pages/home_rows_page.dart';
 import '../../ui/pages/library_page.dart';
 import '../../ui/pages/routes.dart';
+import '../../ui/widgets/exit_app.dart';
 import '../../ui/widgets/phone_remote_panel.dart';
 import '../../ui/widgets/screensaver.dart';
 import '../../ui/shell/shell.dart';
@@ -57,7 +60,7 @@ abstract final class DevScript {
           _awake();
           _type(line.substring(line.indexOf(' ') + 1));
           await _wait(600);
-        case 'item' || 'person' || 'request' || 'channel' || 'library' || 'remote' || 'homerows' || 'anime':
+        case 'item' || 'person' || 'request' || 'channel' || 'library' || 'folders' || 'remote' || 'homerows' || 'anime':
           await _open(parts, navigator());
           await _wait(1500);
         case 'key':
@@ -123,6 +126,17 @@ abstract final class DevScript {
             ScreensaverHost.debugShow(promoPreview: arg == 'promo');
           }
           await _wait(1500);
+        case 'pointer':
+          InputMode.pointer.value = arg != 'off';
+          await _wait(400);
+        case 'menu':
+          final nav = navigator();
+          final layout = MenuLayout.values.asNameMap()[arg];
+          if (nav != null && nav.mounted && layout != null) {
+            final services = AppServicesScope.read(nav.context);
+            services.updateSettings(services.settings.copyWith(menuLayout: layout));
+          }
+          await _wait(800);
         case 'focus':
           final focus = FocusManager.instance.primaryFocus;
           debugPrint('[script] focus: ${focus?.debugLabel ?? focus?.context?.widget.runtimeType ?? 'none'}');
@@ -134,6 +148,9 @@ abstract final class DevScript {
           await _wait(1500);
         case 'shot':
           await _shot('$outDir${Platform.pathSeparator}$arg.png');
+        case 'close':
+          debugPrint('[script] close ${DateTime.now().millisecondsSinceEpoch}');
+          await exitApp();
         case 'quit':
           exit(0);
       }
@@ -179,6 +196,9 @@ abstract final class DevScript {
         case 'library':
           final library = (await services.libraries()).where((l) => l.id == arg).firstOrNull;
           if (library != null && nav.mounted) openLibrary(nav.context, library);
+        case 'folders':
+          final library = (await services.libraries()).where((l) => l.id == arg).firstOrNull;
+          if (library != null && nav.mounted) openFolders(nav.context, library.id, library.name);
         case 'anime':
           final types = switch (arg) {
             'series' => const ['Series'],

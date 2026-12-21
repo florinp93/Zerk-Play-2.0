@@ -58,7 +58,7 @@ class _LibrariesPageState extends State<LibrariesPage> {
     final libraries = services.visibleLibraries;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 120, bottom: 30),
+        padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120, bottom: 30),
         child: Text(l10n.libraries, style: Zt.headline),
       ),
       Expanded(
@@ -150,7 +150,7 @@ class _LibrariesSettingsPageState extends State<LibrariesSettingsPage> {
     final services = AppServicesScope.of(context);
     final hidden = services.hiddenLibraries;
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, top: 90, right: 120),
+      padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120),
       child: SizedBox(
         width: 1100,
         child: FutureBuilder<List<ServerLibrary>>(

@@ -110,7 +110,7 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
     final size = AppServicesScope.of(context).settings.posterSize;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(left: pageLeft, top: 70, right: 120, bottom: 26),
+        padding: const EdgeInsets.only(left: pageLeft, top: Zs.pageTop, right: 120, bottom: 26),
         child: Row(children: [
           Text(widget.library.name, style: Zt.headline),
           const SizedBox(width: 18),
@@ -244,7 +244,7 @@ class _AlbumPageState extends State<AlbumPage> {
         final discs = tracks.map((t) => t.parentIndexNumber).toSet().length > 1;
         final resume = widget.book ? Audiobooks.resumePoint(tracks) : null;
         return PageScrollView(
-          padding: const EdgeInsets.only(top: 90, bottom: 120),
+          padding: const EdgeInsets.only(top: Zs.pageTop, bottom: 120),
           children: [
             Padding(
               padding: const EdgeInsets.only(left: pageLeft, right: 120),

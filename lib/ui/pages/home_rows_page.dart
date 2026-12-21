@@ -121,7 +121,7 @@ class _HomeRowsPageState extends State<HomeRowsPage> {
     final rows = layout.arrange(defaults);
     final libraries = {for (final l in services.knownLibraries) l.id: l};
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, top: 90, right: 120),
+      padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120),
       child: SizedBox(
         width: 1200,
         child: FocusZone(

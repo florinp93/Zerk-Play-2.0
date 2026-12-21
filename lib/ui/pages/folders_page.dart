@@ -57,6 +57,7 @@ class _FoldersPageState extends State<FoldersPage> {
   final _grid = RevealController(margin: 120);
   final _nodes = <String, FocusNode>{};
   final _movies = <String, EmbyItem>{};
+  final _covers = <String, EmbyItem>{};
 
   List<EmbyItem> _children = const [];
   List<EmbyItem> _shown = const [];
@@ -122,6 +123,12 @@ class _FoldersPageState extends State<FoldersPage> {
           }
         }
       });
+      final covers = await folderCovers(_services, [for (final c in children) if (!_movies.containsKey(c.id)) c],
+          known: fetched);
+      if (!mounted || generation != _generation) return;
+      setState(() => _covers
+        ..clear()
+        ..addAll(covers));
     } catch (e) {
       debugPrint('[folders] ${widget.parentId}: $e');
       if (mounted && generation == _generation) setState(() => _loaded = true);
@@ -367,6 +374,7 @@ class _FoldersPageState extends State<FoldersPage> {
                             builder: (context, c) => FolderCard(
                               item: item,
                               movie: _movies[item.id],
+                              cover: _covers[item.id],
                               width: c.maxWidth,
                               autofocus: i == 0,
                               focusNode: _nodeOf(item.id),
@@ -421,6 +429,7 @@ class FolderCard extends StatelessWidget {
     required this.item,
     required this.width,
     this.movie,
+    this.cover,
     this.onSelect,
     this.onMenu,
     this.autofocus = false,
@@ -429,6 +438,7 @@ class FolderCard extends StatelessWidget {
 
   final EmbyItem item;
   final EmbyItem? movie;
+  final EmbyItem? cover;
   final double width;
   final VoidCallback? onSelect;
   final VoidCallback? onMenu;
@@ -439,7 +449,7 @@ class FolderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final catalog = AppServicesScope.read(context).catalog;
-    final art = item.primaryImageTag == null && movie != null ? movie! : item;
+    final art = item.primaryImageTag == null ? movie ?? cover ?? item : item;
     final status = statusOf(item, movie: movie);
     final identified = movie != null && !isUnidentified(movie!);
     final title = identified ? movie!.name : displayName(movie ?? item);

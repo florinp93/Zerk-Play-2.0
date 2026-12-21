@@ -73,14 +73,14 @@ class _MixedRowsViewState extends State<MixedRowsView> {
     final heroHeight = widget.header == null
         ? heroHeightOf(heroSize, height, full: 0.42)
         : heroOff
-            ? 130.0
+            ? Zs.pageTop + 66
             : math.max(heroHeightOf(heroSize, height, full: 0.42), 340.0);
     return Stack(children: [
       Positioned.fill(
         child: ValueListenableBuilder(
             valueListenable: _hero, builder: (_, info, _) => Backdrop(url: info?.backdrop, dim: heroOff ? 0.35 : 0)),
       ),
-      if (widget.header != null) Positioned(left: widget.left, top: 56, child: widget.header!),
+      if (widget.header != null) Positioned(left: widget.left, top: Zs.pageTop, child: widget.header!),
       if (!heroOff)
         Positioned(
           left: widget.left,

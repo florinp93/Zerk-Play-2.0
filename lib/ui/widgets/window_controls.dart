@@ -15,6 +15,17 @@ class WindowControls extends StatefulWidget {
 
   final Widget child;
 
+  static const _inset = 24.0;
+  static const _button = 52.0;
+  static const _gap = 14.0;
+
+  static final reserved = Listenable.merge([NativeWindow.fullScreen, InputMode.pointer]);
+
+  static double reservedWidth() {
+    if (!Host.isDesktop || !InputMode.pointer.value) return 0;
+    return _inset + _button + (NativeWindow.fullScreen.value ? _gap + _button : 0);
+  }
+
   @override
   State<WindowControls> createState() => _WindowControlsState();
 }
@@ -75,7 +86,7 @@ class _WindowControlsState extends State<WindowControls> {
                         opacity: _near ? 1 : 0,
                         duration: Zm.fast,
                         child: Padding(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(WindowControls._inset),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             if (fullScreen) ...[
                               _CornerButton(
@@ -83,7 +94,7 @@ class _WindowControlsState extends State<WindowControls> {
                                 label: l10n.exitFullScreen,
                                 onTap: () => unawaited(NativeWindow.setFullScreen(false)),
                               ),
-                              const SizedBox(width: 14),
+                              const SizedBox(width: WindowControls._gap),
                               _CornerButton(icon: Icons.close_rounded, label: l10n.closeApp, onTap: () => unawaited(exitApp())),
                             ] else
                               _CornerButton(
@@ -133,8 +144,8 @@ class _CornerButtonState extends State<_CornerButton> {
           onTap: widget.onTap,
           child: AnimatedContainer(
             duration: Zm.fast,
-            width: 52,
-            height: 52,
+            width: WindowControls._button,
+            height: WindowControls._button,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: _hover ? Colors.white : Zc.background.withValues(alpha: 0.7),
