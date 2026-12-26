@@ -10,6 +10,7 @@ import '../../playback/platform_player.dart';
 import '../../playback/playback_session.dart';
 import '../../playback/player_settings.dart';
 import '../../playback/trailer/trailer_player.dart';
+import 'phone.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/trailer.dart';
 import 'artwork.dart';
@@ -51,6 +52,7 @@ void _setPlaying(bool v) {
     _ended = null;
   }
   playbackActiveNotifier.value = v;
+  Phone.playback.value = v;
 }
 
 String? get playingItemId => _active?.itemId?.call();

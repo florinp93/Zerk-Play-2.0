@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
@@ -187,6 +188,7 @@ final class MpvPlayer {
   bool _disposed = false;
   int? _audioId;
   bool _audioLost = false;
+  Timer? _audioRetry;
 
   final ValueNotifier<MpvState> state = ValueNotifier(const MpvState());
   final StreamController<MpvEvent> _events = StreamController.broadcast(sync: true);
@@ -194,6 +196,35 @@ final class MpvPlayer {
   Stream<MpvEvent> get events => _events.stream;
 
   int get address => _handle.address;
+
+  static List<(String, String)> audioDevices() {
+    final mpv = LibMpv.instance;
+    final handle = mpv.create();
+    if (handle == nullptr) return const [];
+    final probe = MpvPlayer._(mpv, handle);
+    try {
+      probe
+        .._setOption('vo', 'null')
+        .._setOption('config', 'no')
+        .._setOption('idle', 'yes');
+      if (mpv.initialize(handle) < 0) return const [];
+      final raw = probe.getString('audio-device-list');
+      final list = raw == null ? null : jsonDecode(raw);
+      return [
+        for (final d in list is List ? list : const [])
+          if (d is Map && d['name'] is String && d['name'] != 'auto')
+            (d['name'] as String, d['description'] is String ? d['description'] as String : d['name'] as String),
+      ];
+    } catch (e) {
+      debugPrint('[mpv] audio devices: $e');
+      return const [];
+    } finally {
+      probe._disposed = true;
+      mpv.terminateDestroy(handle);
+      probe.state.dispose();
+      unawaited(probe._events.close());
+    }
+  }
 
   static MpvPlayer create({required Map<String, String> options, String logLevel = 'warn'}) {
     final mpv = LibMpv.instance;
@@ -248,6 +279,7 @@ final class MpvPlayer {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _audioRetry?.cancel();
     _mpv.setWakeupCallback(_handle, nullptr, nullptr);
     _wakeup?.close();
     _wakeup = null;
@@ -272,7 +304,7 @@ final class MpvPlayer {
     ('video-params', MpvFormat.node),
     ('hwdec-current', MpvFormat.string),
     ('container-fps', MpvFormat.double_),
-    ('audio-device-list', MpvFormat.none),
+    ('audio-device-list', MpvFormat.node),
   ];
 
   void _observeAll() {
@@ -303,6 +335,7 @@ final class MpvPlayer {
         case MpvEventId.endFile:
           _audioId = null;
           _audioLost = false;
+          _audioRetry?.cancel();
           final end = ev.ref.data.cast<MpvEventEndFile>().ref;
           _events.add(MpvEndFile(end.reason, end.error < 0 ? _err(end.error) : null));
         case MpvEventId.clientMessage:
@@ -368,11 +401,21 @@ final class MpvPlayer {
   }
 
   void _devicesChanged() {
-    if (!_audioLost) return;
+    if (_audioLost) _reopenAudio(0);
+  }
+
+  static const _audioRetries = [Duration(milliseconds: 1200), Duration(seconds: 3), Duration(seconds: 6)];
+
+  void _reopenAudio(int attempt) {
+    _audioRetry?.cancel();
+    if (_disposed || !_audioLost) return;
     _audioLost = false;
     final aid = _audioId?.toString() ?? 'auto';
-    debugPrint('[mpv] audio devices changed, opening audio track $aid again');
+    debugPrint('[mpv] audio devices changed, opening audio track $aid again (${attempt + 1})');
     setProperty('aid', aid);
+    if (attempt < _audioRetries.length) {
+      _audioRetry = Timer(_audioRetries[attempt], () => _reopenAudio(attempt + 1));
+    }
   }
 
   static List<MpvTrack> _parseTracks(Pointer<MpvNode>? node) {

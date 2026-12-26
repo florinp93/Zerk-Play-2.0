@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart' show MenuLayout;
 import '../../data/seerr_api.dart';
+import '../../data/library_model.dart' show LibraryKind;
 import '../../l10n/l10n.dart';
 import '../../playback/mpv/mpv_backend.dart';
 import '../../playback/interface_refresh.dart';

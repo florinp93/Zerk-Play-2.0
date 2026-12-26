@@ -77,7 +77,7 @@ class _ProfilePageState extends State<ProfilePage> {
           debugLabel: 'profile',
           child: ListView(
             controller: _scroll,
-            padding: const EdgeInsets.only(left: contentLeft, top: 90, right: 120, bottom: 140),
+            padding: EdgeInsets.only(left: contentLeft, top: Phone.top(90), right: Phone.right(), bottom: 140),
             children: [
               Text(l10n.profile, style: Zt.headline),
               const SizedBox(height: 36),

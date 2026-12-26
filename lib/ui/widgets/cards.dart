@@ -306,7 +306,7 @@ class _FocusCaption extends StatelessWidget {
     final showSubtitle = subtitle != null && (always || CoverText.year);
     if (!showTitle && !showSubtitle) return const SizedBox.shrink();
     return AnimatedOpacity(
-      opacity: focused ? 1 : 0,
+      opacity: focused || Phone.on ? 1 : 0,
       duration: Zm.fast,
       child: Padding(
         padding: const EdgeInsets.only(top: 18),

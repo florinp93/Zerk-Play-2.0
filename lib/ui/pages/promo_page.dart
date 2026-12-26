@@ -194,7 +194,7 @@ class _PromoPageState extends State<PromoPage> {
     final role = services.promoRole;
     final features = [_first, ..._Feature.values.where((f) => f != _first)];
     return Padding(
-      padding: EdgeInsets.only(left: widget.embedded ? contentLeft : 120, top: 90, right: 120),
+      padding: EdgeInsets.only(left: widget.embedded ? contentLeft : 120, top: Phone.top(90), right: Phone.right()),
       child: FocusZone(
         debugLabel: 'promo',
         autofocus: !widget.embedded,
@@ -414,53 +414,62 @@ class PromoHomeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final promo = AppServicesScope.read(context).promo;
+    final text = Row(children: [
+      Icon(Icons.family_restroom_rounded, size: 48, color: Zc.accentSoft),
+      SizedBox(width: Phone.portrait ? 20 : 28),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l10n.promoShareTitle, style: Zt.title.copyWith(fontSize: 26)),
+          const SizedBox(height: 6),
+          Text(l10n.promoHomeBody, style: Zt.body.copyWith(fontSize: 20)),
+        ]),
+      ),
+    ]);
+    final buttons = [
+      TvButton(
+        label: l10n.promoShowMe,
+        primary: true,
+        onSelect: () {
+          openPromo(context, PromoSrc.homeCard);
+          _leave();
+        },
+      ),
+      TvButton(
+        label: l10n.promoNotNow,
+        onSelect: () {
+          promo.notNow(PromoSrc.homeCard);
+          _leave();
+        },
+      ),
+      TvButton(
+        label: l10n.promoNeverAgain,
+        onSelect: () {
+          promo.neverAgain(PromoSrc.homeCard);
+          _leave();
+        },
+      ),
+    ];
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, right: 120, bottom: Zs.rowGap),
+      padding: EdgeInsets.only(left: contentLeft, right: Phone.right(), bottom: Zs.rowGap),
       child: FocusZone(
         debugLabel: 'promo-home',
         child: Container(
-          padding: const EdgeInsets.fromLTRB(34, 28, 34, 28),
+          padding: EdgeInsets.symmetric(horizontal: Phone.portrait ? 24 : 34, vertical: 28),
           decoration: BoxDecoration(
             color: Zc.surface.withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(Zs.radiusLarge),
             border: Border.all(color: Zc.outline),
           ),
-          child: Row(children: [
-            Icon(Icons.family_restroom_rounded, size: 48, color: Zc.accentSoft),
-            const SizedBox(width: 28),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l10n.promoShareTitle, style: Zt.title.copyWith(fontSize: 26)),
-                const SizedBox(height: 6),
-                Text(l10n.promoHomeBody, style: Zt.body.copyWith(fontSize: 20)),
-              ]),
-            ),
-            const SizedBox(width: 28),
-            TvButton(
-              label: l10n.promoShowMe,
-              primary: true,
-              onSelect: () {
-                openPromo(context, PromoSrc.homeCard);
-                _leave();
-              },
-            ),
-            const SizedBox(width: 14),
-            TvButton(
-              label: l10n.promoNotNow,
-              onSelect: () {
-                promo.notNow(PromoSrc.homeCard);
-                _leave();
-              },
-            ),
-            const SizedBox(width: 14),
-            TvButton(
-              label: l10n.promoNeverAgain,
-              onSelect: () {
-                promo.neverAgain(PromoSrc.homeCard);
-                _leave();
-              },
-            ),
-          ]),
+          child: Phone.portrait
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  text,
+                  for (final b in buttons) Padding(padding: const EdgeInsets.only(top: 14), child: b),
+                ])
+              : Row(children: [
+                  Expanded(child: text),
+                  const SizedBox(width: 28),
+                  for (final (i, b) in buttons.indexed) Padding(padding: EdgeInsets.only(left: i == 0 ? 0 : 14), child: b),
+                ]),
         ),
       ),
     );

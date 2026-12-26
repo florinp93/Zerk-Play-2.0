@@ -244,6 +244,20 @@ abstract final class HubLink {
 
   static String get hub => _hub ?? defaultHub;
 
+  static int _era = 0;
+
+  static int get era => _era;
+
+  static Future<String?> stored() async => (await SharedPreferences.getInstance()).getString(_key);
+
+  static Future<void> restore(String? raw) async {
+    await unlink();
+    if (raw == null) return;
+    await (await SharedPreferences.getInstance()).setString(_key, raw);
+    await load();
+    changed.value++;
+  }
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
@@ -302,6 +316,7 @@ abstract final class HubLink {
   static Future<HubConfig> redeem(String code, {String? hub}) async {
     final prefs = await SharedPreferences.getInstance();
     final device = await deviceId();
+    final era = _era;
     final target = (hub == null || hub.trim().isEmpty) ? defaultHub : hub.trim();
     if (target.isEmpty) throw const HubLinkException('no-hub', 'Enter the hub address your server owner gave you.');
     final http.Response res;
@@ -325,6 +340,7 @@ abstract final class HubLink {
     } catch (e) {
       throw HubLinkException('unreachable', 'Could not reach $target. Check your connection and try again.');
     }
+    if (era != _era) throw const HubLinkException('superseded', 'The setup changed in the meantime.');
     Object? json;
     try {
       json = jsonDecode(utf8.decode(res.bodyBytes));
@@ -427,6 +443,7 @@ abstract final class HubLink {
   }
 
   static Future<void> unlink() async {
+    _era++;
     PlayerSettings.serverDefaults = const {};
     status.value = null;
     _config = null;

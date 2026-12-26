@@ -72,7 +72,7 @@ class _MyListPageState extends State<MyListPage> {
     final size = AppServicesScope.of(context).settings.posterSize;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 120, bottom: 26),
+        padding: EdgeInsets.only(left: contentLeft, top: Phone.top(70), right: Phone.right(), bottom: 26),
         child: Row(children: [
           Text(l10n.myList, style: Zt.headline),
           const SizedBox(width: 18),
@@ -82,7 +82,7 @@ class _MyListPageState extends State<MyListPage> {
       Expanded(
         child: items != null && items.isEmpty
             ? Padding(
-                padding: const EdgeInsets.only(left: contentLeft, top: 40, right: 120),
+                padding: EdgeInsets.only(left: contentLeft, top: 40, right: Phone.right()),
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 900), child: Text(l10n.myListEmpty, style: Zt.body)),
               )
@@ -94,7 +94,7 @@ class _MyListPageState extends State<MyListPage> {
                   child: GridView.builder(
                     controller: _grid,
                     clipBehavior: Clip.none,
-                    padding: const EdgeInsets.fromLTRB(contentLeft, 16, 120, 140),
+                    padding: EdgeInsets.fromLTRB(contentLeft, 16, Phone.right(), 140),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
                       mainAxisSpacing: 26,

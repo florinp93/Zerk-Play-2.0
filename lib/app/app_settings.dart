@@ -8,7 +8,7 @@ import '../data/catalog_api.dart';
 import 'home_rows.dart';
 
 
-const uiLanguages = {'en': 'English', 'ro': 'Română', 'fr': 'Français', 'de': 'Deutsch', 'es': 'Español', 'pl': 'Polski'};
+const uiLanguages = {'en': 'English', 'ro': 'Română', 'fr': 'Français', 'de': 'Deutsch', 'es': 'Español', 'pl': 'Polski', 'zh': '简体中文'};
 
 const metadataLanguages = {
   '': 'From the server (Emby)',
@@ -24,6 +24,7 @@ const metadataLanguages = {
   'hu-HU': 'Magyar',
   'ja-JP': '日本語',
   'ko-KR': '한국어',
+  'zh-CN': '简体中文',
 };
 
 enum TrailerMode {
@@ -56,6 +57,10 @@ enum LibraryView {
 
   list,
 }
+
+enum CollectionLayout { timeline, grid }
+
+const guideWindowChoices = [150, 240, 360];
 
 enum TextSize {
   small(0.88),
@@ -168,6 +173,9 @@ final class AppSettings {
     this.hiddenLibraries = const {},
     this.libraryPicks = const {},
     this.posterSizes = const {},
+    this.librarySorts = const {},
+    this.collectionLayout = CollectionLayout.timeline,
+    this.guideWindow = 150,
     this.newestFirstSeries = const [],
     this.ratingSources = defaultRatingSources,
   });
@@ -259,6 +267,9 @@ final class AppSettings {
   final Map<String, String> libraryPicks;
   final Map<String, String> posterSizes;
 
+  final Map<String, String> librarySorts;
+  final CollectionLayout collectionLayout;
+  final int guideWindow;
   final List<String> newestFirstSeries;
 
   final List<RatingSource> ratingSources;
@@ -292,6 +303,43 @@ final class AppSettings {
   AppSettings withLibraryPick(String userId, String page, String? libraryId) => copyWith(
       libraryPicks: {...libraryPicks, '$userId/$page': libraryId ?? ''}..removeWhere((_, v) => v.isEmpty));
 
+  Map<String, Object?> get serverState => {
+        'seerrUrl': seerrUrl,
+        'seerrApiKey': seerrApiKey,
+        'tmdbApiKey': tmdbApiKey,
+        'mdblistApiKey': mdblistApiKey,
+        'metadataLanguage': metadataLanguage,
+        'hubMetadataLanguage': hubMetadataLanguage ?? '',
+        'xtreamUrl': xtreamUrl,
+        'xtreamAccounts': [for (final (u, p) in xtreamAccounts) [u, p]],
+        'playlistUrl': playlistUrl,
+        'playlistGuideUrl': playlistGuideUrl,
+      };
+
+  AppSettings withServerState(Map<String, Object?> j) {
+    String text(String key) => j[key] is String ? j[key] as String : '';
+    return copyWith(
+      seerrUrl: text('seerrUrl'),
+      seerrApiKey: text('seerrApiKey'),
+      tmdbApiKey: text('tmdbApiKey'),
+      mdblistApiKey: text('mdblistApiKey'),
+      metadataLanguage: text('metadataLanguage'),
+      hubMetadataLanguage: text('hubMetadataLanguage'),
+      xtreamUrl: text('xtreamUrl'),
+      xtreamAccounts: [
+        for (final a in j['xtreamAccounts'] is List ? j['xtreamAccounts'] as List : const [])
+          if (a is List && a.length == 2) ('${a[0]}', '${a[1]}'),
+      ],
+      playlistUrl: text('playlistUrl'),
+      playlistGuideUrl: text('playlistGuideUrl'),
+    );
+  }
+
+  String? librarySortOf(String userId, String page) => librarySorts['$userId/$page'];
+
+  AppSettings withLibrarySort(String userId, String page, String sort) =>
+      copyWith(librarySorts: {...librarySorts, '$userId/$page': sort});
+
   PosterSize posterSizeOf(String userId, String page) =>
       PosterSize.values.asNameMap()[posterSizes['$userId/$page']] ?? posterSize;
 
@@ -312,7 +360,7 @@ final class AppSettings {
   }
 
   String get uiMetadataLanguage =>
-      const {'ro': 'ro-RO', 'fr': 'fr-FR', 'de': 'de-DE', 'es': 'es-ES', 'pl': 'pl-PL'}[resolvedUiLanguage] ?? 'en-US';
+      const {'ro': 'ro-RO', 'fr': 'fr-FR', 'de': 'de-DE', 'es': 'es-ES', 'pl': 'pl-PL', 'zh': 'zh-CN'}[resolvedUiLanguage] ?? 'en-US';
 
   String get tmdbLanguage => metadataLanguage.isEmpty ? 'en-US' : metadataLanguage;
 
@@ -384,6 +432,9 @@ final class AppSettings {
     Map<String, List<String>>? hiddenLibraries,
     Map<String, String>? libraryPicks,
     Map<String, String>? posterSizes,
+    Map<String, String>? librarySorts,
+    CollectionLayout? collectionLayout,
+    int? guideWindow,
     List<String>? newestFirstSeries,
     List<RatingSource>? ratingSources,
   }) =>
@@ -449,6 +500,9 @@ final class AppSettings {
         hiddenLibraries: hiddenLibraries ?? this.hiddenLibraries,
         libraryPicks: libraryPicks ?? this.libraryPicks,
         posterSizes: posterSizes ?? this.posterSizes,
+        librarySorts: librarySorts ?? this.librarySorts,
+        collectionLayout: collectionLayout ?? this.collectionLayout,
+        guideWindow: guideWindow ?? this.guideWindow,
         newestFirstSeries: newestFirstSeries ?? this.newestFirstSeries,
         ratingSources: ratingSources ?? this.ratingSources,
       );
@@ -563,6 +617,12 @@ final class AppSettings {
           for (final MapEntry(:key, :value) in ((j['posterSizes'] as Map?) ?? const {}).entries)
             if (value is String) '$key': value,
         },
+        librarySorts: {
+          for (final MapEntry(:key, :value) in ((j['librarySorts'] as Map?) ?? const {}).entries)
+            if (value is String) '$key': value,
+        },
+        collectionLayout: CollectionLayout.values.asNameMap()[j['collectionLayout']] ?? CollectionLayout.timeline,
+        guideWindow: guideWindowChoices.contains(j['guideWindow']) ? j['guideWindow'] as int : 150,
         newestFirstSeries: [for (final id in (j['newestFirstSeries'] as List?) ?? const []) if (id is String) id],
         ratingSources: j['ratingSources'] is List
             ? [for (final n in j['ratingSources'] as List) ?RatingSource.values.asNameMap()[n]]
@@ -643,6 +703,9 @@ final class AppSettings {
         'hiddenLibraries': hiddenLibraries,
         'libraryPicks': libraryPicks,
         'posterSizes': posterSizes,
+        'librarySorts': librarySorts,
+        'collectionLayout': collectionLayout.name,
+        'guideWindow': guideWindow,
         'newestFirstSeries': newestFirstSeries,
         'ratingSources': [for (final s in ratingSources) s.name],
       }),

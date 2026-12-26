@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/host.dart';
 import '../core/effects.dart';
 import '../core/tv_scale.dart';
+import '../core/phone_bleed.dart';
 import '../theme/tokens.dart';
 import 'net_image.dart';
 
@@ -32,8 +33,22 @@ class Backdrop extends StatelessWidget {
   final bool ignoreReduced;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-      builder: (context, box) => _build(context, box.biggest.isFinite ? box.biggest : MediaQuery.sizeOf(context)));
+  Widget build(BuildContext context) => Bleed(child: LayoutBuilder(
+      builder: (context, box) {
+        final size = box.biggest.isFinite ? box.biggest : MediaQuery.sizeOf(context);
+        if (!Phone.portrait || size.height < size.width) return _build(context, size);
+        final band = Size(size.width, size.width * 1.1 + PhoneBleed.of(context).top);
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox.fromSize(
+            size: band,
+            child: Stack(children: [
+              Positioned.fill(child: _build(context, band)),
+              const Positioned(left: 0, right: 0, bottom: -1, height: 4, child: ColoredBox(color: Zc.background)),
+            ]),
+          ),
+        );
+      }));
 
   Widget _build(BuildContext context, Size size) {
     final reduced = Effects.reduced && !ignoreReduced;
@@ -158,11 +173,20 @@ class _ScrimPainter extends CustomPainter {
     colors: [Zc.background, Color(0xCC0B0B12), Color(0x000B0B12)],
   );
 
+  static const _phone = LinearGradient(
+    begin: Alignment.bottomCenter,
+    end: Alignment.topCenter,
+    stops: [0, 0.02, 0.3, 0.6, 0.8, 1],
+    colors: [Zc.background, Zc.background, Color(0xD90B0B12), Color(0x8C0B0B12), Color(0x260B0B12), Color(0x590B0B12)],
+  );
+
   static final _cache = <(int, int, double, bool), ui.Image>{};
 
   static void draw(Canvas canvas, Rect rect, {required double dim, required bool scrims}) {
     if (dim > 0) canvas.drawRect(rect, Paint()..color = Colors.black.withValues(alpha: dim));
-    if (scrims) {
+    if (scrims && Phone.portrait) {
+      canvas.drawRect(rect, Paint()..shader = _phone.createShader(rect));
+    } else if (scrims) {
       canvas.drawRect(rect, Paint()..shader = _left.createShader(rect));
       canvas.drawRect(rect, Paint()..shader = _bottom.createShader(rect));
     }

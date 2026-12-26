@@ -46,6 +46,7 @@ import 'hub_link.dart';
 import 'interface_defaults.dart';
 import 'notifications.dart';
 import 'promo.dart';
+import 'server_profiles.dart';
 
 final class AppServices extends ChangeNotifier {
   AppServices._({
@@ -55,6 +56,7 @@ final class AppServices extends ChangeNotifier {
     required this.together,
     required this.profiles,
     required this._settings,
+    required this._servers,
   }) {
     var togetherAvailable = together.available;
     together.addListener(() {
@@ -218,6 +220,30 @@ final class AppServices extends ChangeNotifier {
   SeerrApi? _seerr;
 
   final libraryChanged = ValueNotifier<int>(0);
+
+  final mediaAdded = ValueNotifier<int>(0);
+
+  String? _newestMedia;
+  bool _checkingMedia = false;
+
+  Future<void> checkNewMedia() async {
+    if (!isSignedIn || _checkingMedia || mediaBusy()) return;
+    _checkingMedia = true;
+    final owner = _animeOwnerNow;
+    try {
+      final newest = '$owner|${(await catalog.newestIds()).join(',')}';
+      if (owner != _animeOwnerNow) return;
+      final before = _newestMedia;
+      _newestMedia = newest;
+      if (before == null || before == newest || !before.startsWith('$owner|')) return;
+      debugPrint('[library] new media on the server');
+      mediaAdded.value++;
+    } catch (e) {
+      debugPrint('[library] new media check: $e');
+    } finally {
+      _checkingMedia = false;
+    }
+  }
 
   void markLibraryChanged() {
     _librariesLoad = null;
@@ -430,7 +456,9 @@ final class AppServices extends ChangeNotifier {
       ),
       profiles: ProfileService(janus: janus),
       settings: settings,
+      servers: await ServerProfiles.load(),
     );
+    if (janus.isAuthenticated) unawaited(services._rememberServer());
     services._detectHub();
     await services._restoreAnime();
     if (janus.isAuthenticated) {
@@ -452,9 +480,12 @@ final class AppServices extends ChangeNotifier {
       final s = HubLink.status.value;
       if (s != null && (!s.up || s.maintenance)) unawaited(HubLink.checkStatus());
     });
+    services._mediaTimer = Timer.periodic(const Duration(minutes: 3), (_) => unawaited(services.checkNewMedia()));
+    unawaited(services.checkNewMedia());
     return services;
   }
 
+  Timer? _mediaTimer;
   Timer? _hubTimer;
   Timer? _statusTimer;
 
@@ -532,6 +563,7 @@ final class AppServices extends ChangeNotifier {
 
   @override
   void dispose() {
+    _mediaTimer?.cancel();
     _hubTimer?.cancel();
     _statusTimer?.cancel();
     promo.dispose();
@@ -539,6 +571,7 @@ final class AppServices extends ChangeNotifier {
   }
 
   void checkHub() {
+    unawaited(checkNewMedia());
     if (HubLink.olderThan(const Duration(minutes: 5))) unawaited(refreshHub());
   }
 
@@ -632,6 +665,7 @@ final class AppServices extends ChangeNotifier {
     notifyListeners();
     unawaited(_detectEmbyTv());
     _detectHub();
+    unawaited(_rememberServer(username: username));
     _admin = null;
     unawaited(_detectRole().then((_) => _checkSecondDevice()));
   }
@@ -649,10 +683,11 @@ final class AppServices extends ChangeNotifier {
 
   Future<void> _refreshHub() async {
     final linkedServer = HubLink.config?.serverUrl;
+    final era = HubLink.era;
     final previousLanguage = HubLink.config?.json['metadataLanguage'];
     try {
       final config = await HubLink.refresh();
-      if (config != null) {
+      if (config != null && era == HubLink.era) {
         _hubChanged();
         await updateSettings(
             config.applyTo(_settings, previousLanguage: previousLanguage is String ? previousLanguage : null));
@@ -731,10 +766,158 @@ final class AppServices extends ChangeNotifier {
     notifyListeners();
   }
 
+  List<ServerProfile> _servers;
+  bool _switching = false;
+  int _serverEra = 0;
+
+  int get serverEra => _serverEra;
+
+  List<ServerProfile> get otherServers => [
+        for (final p in _servers)
+          if (!isSignedIn || !p.isFor('${janus.session.serverUrl}', janus.session.userId)) p,
+      ];
+
+  Future<void> _rememberServer({String? username}) async {
+    if (!isSignedIn) return;
+    final session = janus.session;
+    final url = '${session.serverUrl}';
+    final known = _servers.where((p) => p.isFor(url, session.userId)).firstOrNull;
+    var user = username ?? known?.username ?? '';
+    final name = HubLink.config?.displayName ?? '';
+    await _storeServer(known, username: user, name: name.isNotEmpty ? name : known?.name ?? '');
+    final (fetchedName, fetchedUser) = await (
+      name.isNotEmpty ? Future.value(name) : serverName(),
+      user.isNotEmpty
+          ? Future.value(user)
+          : janus.client.getJson('/Users/${session.userId}').then((j) => '${j['Name'] ?? ''}', onError: (Object _) => ''),
+    ).wait;
+    user = fetchedUser;
+    if (!isSignedIn || !identical(janus.session, session)) return;
+    await _storeServer(known, username: user, name: fetchedName);
+    notifyListeners();
+  }
+
+  Future<void> _storeServer(ServerProfile? known, {String? username, String? name}) async {
+    if (!isSignedIn) return;
+    final session = janus.session;
+    final settings = _settings.serverState;
+    final hubLink = HubLink.linked ? await HubLink.stored() : null;
+    final moveFrom = (await SharedPreferences.getInstance()).getString(_moveFromKey);
+    if (!isSignedIn || !identical(janus.session, session)) return;
+    _servers = ServerProfiles.upsert(
+      _servers,
+      ServerProfile(
+        url: '${session.serverUrl}',
+        kind: session.kind,
+        token: session.accessToken,
+        userId: session.userId,
+        name: name ?? known?.name ?? '',
+        username: username ?? known?.username ?? '',
+        hubLink: hubLink,
+        moveFrom: moveFrom,
+        settings: settings,
+      ),
+    );
+    await ServerProfiles.save(_servers);
+  }
+
+  Future<void> _keepCurrentServer() async {
+    if (!isSignedIn) return;
+    final url = '${janus.session.serverUrl}', userId = janus.session.userId;
+    await _storeServer(_servers.where((p) => p.isFor(url, userId)).firstOrNull);
+  }
+
+  void _leaveServer() {
+    together.leave();
+    profiles.clear();
+    HubNotices.clear();
+    RequestStatuses.clear();
+    _embyTvAvailable = false;
+    _admin = null;
+    _pairedJustNow = false;
+    _animeAt = null;
+    HubLink.droppedMessage = null;
+    _serverEra++;
+  }
+
+  Future<bool> switchServer(ServerProfile target) async {
+    if (_switching || mediaBusy()) return false;
+    _switching = true;
+    try {
+      await _keepCurrentServer();
+      final next = _servers.where((p) => p.isFor(target.url, target.userId)).firstOrNull;
+      if (next == null) return false;
+      _leaveServer();
+      await HubLink.restore(next.hubLink);
+      final prefs = await SharedPreferences.getInstance();
+      final moveFrom = next.moveFrom;
+      moveFrom == null ? await prefs.remove(_moveFromKey) : await prefs.setString(_moveFromKey, moveFrom);
+      await janus.adopt(serverUrl: next.url, kind: next.kind, accessToken: next.token, userId: next.userId);
+      _forgetLibraries();
+      catalog.forgetHiddenContent();
+      await updateSettings(InterfaceDefaults.apply(_settings, HubLink.config?.interfaceDefaults ?? const {})
+          .withServerState(next.settings)
+          .copyWith(onboarded: true));
+      _rebuildMetadata();
+      _hubChanged();
+      await _restoreAnime();
+      debugPrint('[servers] switched to ${next.host}');
+      notifyListeners();
+      unawaited(_rememberServer());
+      unawaited(playback.registerCapabilities().catchError((Object e) {
+        debugPrint('[emby] capabilities: $e');
+      }));
+      unawaited(playback.flushPendingStops());
+      unawaited(_detectEmbyTv());
+      unawaited(_detectRole());
+      unawaited(checkNewMedia());
+      _detectHub();
+      if (HubLink.linked) unawaited(refreshHub());
+      refreshNotices();
+      return true;
+    } finally {
+      _switching = false;
+    }
+  }
+
+  Future<bool> addServer() async {
+    if (_switching || !isSignedIn || mediaBusy()) return false;
+    _switching = true;
+    try {
+      await _keepCurrentServer();
+      final own = _settings.serverState;
+      final linked = HubLink.linked;
+      _leaveServer();
+      await HubLink.restore(null);
+      await janus.logout();
+      _forgetLibraries();
+      applyHubLook();
+      await updateSettings(InterfaceDefaults.apply(_settings, const {}).withServerState({
+        if (!linked)
+          for (final key in const ['tmdbApiKey', 'mdblistApiKey', 'metadataLanguage']) key: own[key],
+      }));
+      _detectHub();
+      return true;
+    } finally {
+      _switching = false;
+    }
+  }
+
+  Future<void> removeServer(ServerProfile profile) async {
+    _servers = ServerProfiles.without(_servers, profile.url, profile.userId);
+    await ServerProfiles.save(_servers);
+    notifyListeners();
+  }
+
   Future<void> signOut() async {
+    final leaving = isSignedIn ? janus.session : null;
     together.leave();
     profiles.clear();
     await janus.logout();
+    if (leaving != null) {
+      _servers = ServerProfiles.without(_servers, '${leaving.serverUrl}', leaving.userId);
+      await ServerProfiles.save(_servers);
+    }
     _forgetLibraries();
     _embyTvAvailable = false;
     _admin = null;

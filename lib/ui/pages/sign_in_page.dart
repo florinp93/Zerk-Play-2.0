@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../app/app_services.dart';
 import '../../app/hub_link.dart';
 import '../../app/release.dart';
+import '../../app/server_profiles.dart';
 import '../../core/emby/server_kind.dart';
 import '../../core/host.dart';
 import '../../l10n/l10n.dart';
@@ -14,6 +15,7 @@ import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/remote_setup_panel.dart';
 import '../widgets/setting_rows.dart';
+import '../widgets/side_panel.dart';
 import '../widgets/zerk_logo.dart';
 import 'onboarding_page.dart';
 
@@ -138,7 +140,7 @@ class _SignInPageState extends State<SignInPage> {
         body: Stack(
           children: [
             const Positioned.fill(child: _Backdrop()),
-            Center(
+            Positioned.fill(
               child: AnimatedSwitcher(
                 duration: Zm.slow,
                 switchInCurve: Zm.curve,
@@ -170,22 +172,77 @@ class _SignInPageState extends State<SignInPage> {
               ),
       );
 
+  Widget _arrange(bool portrait, {required List<Widget> children}) => portrait
+      ? SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Column(mainAxisSize: MainAxisSize.min, children: children),
+            ),
+          ),
+        )
+      : Center(child: Row(mainAxisSize: MainAxisSize.min, children: children));
+
+  List<Widget> _features(L10n l10n, String site, double width) => [
+        const SizedBox(height: 40),
+        Wrap(
+          spacing: 18,
+          runSpacing: 18,
+          children: [
+            _Feature(width: width, icon: Icons.add_circle_outline_rounded, color: Zc.request, text: l10n.codeFeatureRequests),
+            _Feature(width: width, icon: Icons.groups_rounded, color: Zc.cinema, text: l10n.codeFeatureTogether),
+            _Feature(width: width, icon: Icons.account_circle_rounded, color: Zc.accentSoft, text: l10n.codeFeatureProfiles),
+            _Feature(width: width, icon: Icons.live_tv_rounded, color: Zc.success, text: l10n.codeFeatureLiveTv),
+          ],
+        ),
+        if (site.isNotEmpty) ...[
+          const SizedBox(height: 40),
+          Text(l10n.codeOwnerHint(site), style: Zt.caption.copyWith(fontSize: 20)),
+        ],
+      ];
+
+  List<Widget> _savedServers(BuildContext context) {
+    final l10n = context.l10n;
+    final saved = AppServicesScope.of(context).otherServers;
+    if (saved.isEmpty) return const [];
+    return [
+      TvButton(
+        label: saved.length == 1 ? l10n.backToServer(saved.first.label) : l10n.savedServers,
+        icon: Icons.dns_rounded,
+        onSelect: () => _openSaved(saved),
+      ),
+    ];
+  }
+
+  Future<void> _openSaved(List<ServerProfile> saved) async {
+    if (_busy) return;
+    final services = AppServicesScope.read(context);
+    final chosen = saved.length == 1
+        ? saved.first
+        : await showSidePanel<ServerProfile>(context, title: context.l10n.savedServers, options: [
+            for (final p in saved) PanelOption(value: p, title: p.label, subtitle: p.detail, icon: Icons.dns_rounded),
+          ]);
+    if (chosen == null) return;
+    UiSounds.play(UiSound.select);
+    await _run(() => services.switchServer(chosen));
+  }
+
   Widget _codeLayout(BuildContext context, bool firstRun) {
     final l10n = context.l10n;
     final linked = HubLink.linked;
     final site = Uri.tryParse(Release.hub)?.host ?? '';
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final portrait = Phone.on;
+    return _arrange(
+      portrait,
       children: [
         SizedBox(
-          width: 800,
+          width: portrait ? 600 : 800,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const ZerkLogo(size: 96),
-              const SizedBox(height: 40),
+              ZerkLogo(size: portrait ? 72 : 96),
+              SizedBox(height: portrait ? 24 : 40),
               if (firstRun) ...[
                 Text(l10n.stepOf(1, OnboardingPage.stepCount + 1), style: Zt.caption.copyWith(color: Zc.accentSoft)),
                 const SizedBox(height: 12),
@@ -196,31 +253,17 @@ class _SignInPageState extends State<SignInPage> {
                   colors: [Colors.white, Color(0xFFD9D6FF), Zc.accentSoft],
                   stops: [0, 0.55, 1],
                 ).createShader(r),
-                child: Text(l10n.codeHeadline, style: Zt.display.copyWith(fontSize: 62, height: 1.08)),
+                child: Text(l10n.codeHeadline, style: Zt.display.copyWith(fontSize: portrait ? 46 : 62, height: 1.08)),
               ),
               const SizedBox(height: 22),
               Text(l10n.codePitch, style: Zt.body.copyWith(fontSize: 24)),
-              const SizedBox(height: 40),
-              Wrap(
-                spacing: 18,
-                runSpacing: 18,
-                children: [
-                  _Feature(icon: Icons.add_circle_outline_rounded, color: Zc.request, text: l10n.codeFeatureRequests),
-                  _Feature(icon: Icons.groups_rounded, color: Zc.cinema, text: l10n.codeFeatureTogether),
-                  _Feature(icon: Icons.account_circle_rounded, color: Zc.accentSoft, text: l10n.codeFeatureProfiles),
-                  _Feature(icon: Icons.live_tv_rounded, color: Zc.success, text: l10n.codeFeatureLiveTv),
-                ],
-              ),
-              if (site.isNotEmpty) ...[
-                const SizedBox(height: 40),
-                Text(l10n.codeOwnerHint(site), style: Zt.caption.copyWith(fontSize: 20)),
-              ],
+              if (!portrait) ..._features(l10n, site, 391),
             ],
           ),
         ),
-        const SizedBox(width: 110),
+        portrait ? const SizedBox(height: 36) : const SizedBox(width: 110),
         SizedBox(
-          width: 640,
+          width: Phone.on ? 600 : 640,
           child: FocusZone(
             child: Container(
               padding: const EdgeInsets.fromLTRB(44, 42, 44, 36),
@@ -285,7 +328,7 @@ class _SignInPageState extends State<SignInPage> {
                     _Field(controller: _user, label: l10n.username, focusNode: _userNode, autofocus: Host.isDesktop),
                     _Field(controller: _pass, label: l10n.password, obscure: true, onSubmit: _signInLinked),
                     const SizedBox(height: 8),
-                    Row(children: [
+                    Wrap(spacing: 16, runSpacing: 16, children: [
                       TvButton(
                         label: _busy ? l10n.signingIn : l10n.signIn,
                         icon: Icons.login_rounded,
@@ -293,7 +336,6 @@ class _SignInPageState extends State<SignInPage> {
                         autofocus: !Host.isDesktop,
                         onSelect: _signInLinked,
                       ),
-                      const SizedBox(width: 16),
                       TvButton(label: l10n.unlinkHub, icon: Icons.swap_horiz_rounded, onSelect: _otherCode),
                     ]),
                   ],
@@ -303,24 +345,32 @@ class _SignInPageState extends State<SignInPage> {
                   const SizedBox(height: 26),
                   Text(l10n.codeNoCode, style: Zt.caption.copyWith(fontSize: 20)),
                   const SizedBox(height: 16),
-                  TvButton(label: l10n.signInManually, icon: Icons.tune_rounded, onSelect: () => _showManual(true)),
+                  Wrap(spacing: 16, runSpacing: 16, children: [
+                    TvButton(label: l10n.signInManually, icon: Icons.tune_rounded, onSelect: () => _showManual(true)),
+                    ..._savedServers(context),
+                  ]),
                 ],
               ),
             ),
           ),
         ),
+        if (portrait)
+          SizedBox(
+            width: 600,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _features(l10n, site, 600)),
+          ),
       ],
     );
   }
 
   Widget _manualLayout(BuildContext context, bool firstRun) {
     final l10n = context.l10n;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final portrait = Phone.on;
+    return _arrange(
+      portrait,
       children: [
         SizedBox(
-          width: 640,
+          width: Phone.on ? 600 : 640,
           child: FocusZone(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -360,7 +410,7 @@ class _SignInPageState extends State<SignInPage> {
                   child: Text(l10n.allowSelfSignedWarning, style: Zt.caption.copyWith(fontSize: 20, color: Zc.danger)),
                 ),
                 const SizedBox(height: 20),
-                Row(children: [
+                Wrap(spacing: 16, runSpacing: 16, children: [
                   TvButton(
                     label: _busy ? l10n.signingIn : l10n.signIn,
                     icon: Icons.login_rounded,
@@ -368,7 +418,6 @@ class _SignInPageState extends State<SignInPage> {
                     autofocus: true,
                     onSelect: _signInManual,
                   ),
-                  const SizedBox(width: 16),
                   TvButton(label: l10n.codeBack, icon: Icons.qr_code_2_rounded, onSelect: () => _showManual(false)),
                 ]),
                 _errorText(),
@@ -376,10 +425,12 @@ class _SignInPageState extends State<SignInPage> {
             ),
           ),
         ),
-        const SizedBox(width: 90),
-        Container(width: 1.5, height: 520, color: Zc.outline),
-        const SizedBox(width: 90),
-        const SizedBox(width: 760, child: RemoteSetupPanel()),
+        if (!portrait) ...[
+          const SizedBox(width: 90),
+          Container(width: 1.5, height: 520, color: Zc.outline),
+          const SizedBox(width: 90),
+          const SizedBox(width: 760, child: RemoteSetupPanel()),
+        ],
       ],
     );
   }
@@ -421,8 +472,9 @@ class _Backdrop extends StatelessWidget {
 }
 
 class _Feature extends StatelessWidget {
-  const _Feature({required this.icon, required this.color, required this.text});
+  const _Feature({required this.width, required this.icon, required this.color, required this.text});
 
+  final double width;
   final IconData icon;
   final Color color;
   final String text;
@@ -430,7 +482,7 @@ class _Feature extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 391,
+      width: width,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.04),
@@ -598,7 +650,7 @@ class _FieldState extends State<_Field> {
           autocorrect: false,
           enableSuggestions: false,
           style: code
-              ? Zt.display.copyWith(fontSize: 46, letterSpacing: 6, fontFeatures: const [FontFeature.tabularFigures()])
+              ? Zt.display.copyWith(fontSize: Phone.on ? 38 : 46, letterSpacing: Phone.on ? 3 : 6, fontFeatures: const [FontFeature.tabularFigures()])
               : Zt.label.copyWith(fontSize: 26, fontWeight: FontWeight.w500),
           cursorColor: Zc.accent,
           textInputAction: widget.onSubmit == null ? TextInputAction.next : TextInputAction.done,
@@ -619,7 +671,7 @@ class _FieldState extends State<_Field> {
                 : null,
             labelStyle: Zt.caption.copyWith(fontSize: 20),
             hintStyle: code
-                ? Zt.display.copyWith(fontSize: 46, letterSpacing: 6, color: Zc.textFaint.withValues(alpha: 0.25))
+                ? Zt.display.copyWith(fontSize: Phone.on ? 38 : 46, letterSpacing: Phone.on ? 3 : 6, color: Zc.textFaint.withValues(alpha: 0.25))
                 : Zt.caption.copyWith(fontSize: 22),
           ),
         ),

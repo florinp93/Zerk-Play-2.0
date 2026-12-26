@@ -163,6 +163,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final portrait = Phone.on;
     final app = AppServicesScope.of(context).settings;
     final (title, body) = switch (_step) {
       _Step.language => (l10n.obLanguageTitle, l10n.obLanguageBody),
@@ -180,15 +181,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
               ),
             ),
           ),
-          Center(
-            child: SizedBox(
-              width: 1000,
+          _place(
+            portrait,
+            SizedBox(
+              width: portrait ? 600 : 1000,
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const ZerkLogo(size: 72),
                 const SizedBox(height: 30),
                 Text(l10n.stepOf(_index + 2, _steps.length + 1), style: Zt.caption.copyWith(color: Zc.accentSoft)),
                 const SizedBox(height: 10),
-                Text(title, style: Zt.display.copyWith(fontSize: 52)),
+                Text(title, style: Zt.display.copyWith(fontSize: portrait ? 42 : 52)),
                 const SizedBox(height: 12),
                 Text(body, style: Zt.body),
                 const SizedBox(height: 36),
@@ -202,21 +204,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 const SizedBox(height: 26),
                 FocusZone(
                   debugLabel: 'onboarding-buttons',
-                  child: Row(children: [
+                  child: Wrap(spacing: 16, runSpacing: 16, children: [
                     TvButton(
                       label: _busy ? l10n.checking : (_last ? l10n.finish : l10n.continueAction),
                       icon: _last ? Icons.check_rounded : Icons.arrow_forward_rounded,
                       primary: true,
                       onSelect: _continue,
                     ),
-                    if (_step != _Step.language) ...[
-                      const SizedBox(width: 16),
-                      TvButton(label: l10n.skip, onSelect: _skip),
-                    ],
-                    if (_index > 0) ...[
-                      const SizedBox(width: 16),
-                      TvButton(label: l10n.back, icon: Icons.arrow_back_rounded, onSelect: _back),
-                    ],
+                    if (_step != _Step.language) TvButton(label: l10n.skip, onSelect: _skip),
+                    if (_index > 0) TvButton(label: l10n.back, icon: Icons.arrow_back_rounded, onSelect: _back),
                   ]),
                 ),
                 AnimatedSize(
@@ -235,6 +231,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
       ),
     );
   }
+
+  static Widget _place(bool portrait, Widget child) => portrait
+      ? SafeArea(
+          child: Center(child: SingleChildScrollView(padding: const EdgeInsets.symmetric(vertical: 40), child: child)),
+        )
+      : Center(child: child);
 
   List<Widget> _rows(L10n l10n, AppSettings app) {
     final phone = SettingActionRow(title: l10n.phoneSetupTitle, icon: Icons.qr_code_2_rounded, onSelect: _phoneSetup);
@@ -279,7 +281,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             obscure: true,
             onChanged: (v) => setState(() => _tmdbKey = v),
           ),
-          phone,
+          if (!Phone.on) phone,
         ];
       case _Step.requests:
         return [
@@ -296,7 +298,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             obscure: true,
             onChanged: (v) => setState(() => _seerrKey = v),
           ),
-          phone,
+          if (!Phone.on) phone,
         ];
     }
   }

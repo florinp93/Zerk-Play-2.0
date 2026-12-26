@@ -68,12 +68,14 @@ class _PersonPageState extends State<PersonPage> {
     final c = AppServicesScope.of(context).catalog;
     final p = widget.person;
     return PageScrollView(
-      padding: const EdgeInsets.only(top: Zs.pageTop, bottom: 120),
+      padding: EdgeInsets.only(top: Zs.pageTop, bottom: 120),
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: pageLeft, bottom: 50),
-          child: Row(children: [
-            Container(
+          padding: EdgeInsets.only(left: pageLeft, bottom: 50),
+          child: PhoneSplit(
+            gap: 40,
+            center: true,
+            leading: Container(
               width: 180,
               height: 180,
               clipBehavior: Clip.antiAlias,
@@ -84,9 +86,7 @@ class _PersonPageState extends State<PersonPage> {
                 fallback: const Icon(Icons.person_rounded, size: 90, color: Zc.textFaint),
               ),
             ),
-            const SizedBox(width: 40),
-            Expanded(
-              child: FutureBuilder(
+            body: FutureBuilder(
                 future: _bio,
                 builder: (context, snap) {
                   final bio = snap.data;
@@ -103,7 +103,7 @@ class _PersonPageState extends State<PersonPage> {
                     if (bio?.text != null && bio!.text!.isNotEmpty) ...[
                       const SizedBox(height: 18),
                       Padding(
-                        padding: const EdgeInsets.only(right: 360),
+                        padding: EdgeInsets.only(right: Phone.right(360)),
                         child: OverviewText(title: p.name, text: bio.text!, maxLines: 3),
                       ),
                       if (overviewIsLong(bio.text)) ...[
@@ -114,8 +114,7 @@ class _PersonPageState extends State<PersonPage> {
                   ]);
                 },
               ),
-            ),
-          ]),
+          ),
         ),
         FutureBuilder(
           future: _load,
@@ -126,7 +125,7 @@ class _PersonPageState extends State<PersonPage> {
             final (movies, shows) = snap.data!;
             if (movies.isEmpty && shows.isEmpty) {
               return Padding(
-                padding: const EdgeInsets.only(left: pageLeft),
+                padding: EdgeInsets.only(left: pageLeft),
                 child: Text(context.l10n.nothingElseWith(p.name), style: Zt.body),
               );
             }

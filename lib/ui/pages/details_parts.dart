@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/phone_bleed.dart';
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart' show RatingSource;
 import '../../core/emby/models/emby_item.dart';
@@ -26,7 +27,7 @@ import '../widgets/scroll_arrows.dart';
 import 'hero.dart';
 import 'routes.dart';
 
-const double pageLeft = contentLeft;
+double get pageLeft => contentLeft;
 
 class TitleBlock extends StatelessWidget {
   const TitleBlock({super.key, required this.item, this.logo, this.source, this.extraMeta = const [], this.logoHeight = 130});
@@ -88,13 +89,17 @@ List<String?> standardMeta(L10n l10n, EmbyItem item, {Duration? runtime}) => [
       endsAt(l10n, runtime ?? item.runtime, position: item.resumePosition),
     ];
 
-String formatDate(L10n l10n, DateTime d) => '${d.day} ${l10n.monthsShort.split(' ')[d.month - 1]} ${d.year}';
+String formatDate(L10n l10n, DateTime d) => l10n.localeName == 'zh'
+    ? '${d.year}年${d.month}月${d.day}日'
+    : '${d.day} ${l10n.monthsShort.split(' ')[d.month - 1]} ${d.year}';
 
 class CastRow extends StatelessWidget {
-  const CastRow({super.key, required this.people, this.left = pageLeft});
+  const CastRow({super.key, required this.people, this.left});
 
   final List<Person> people;
-  final double left;
+  final double? left;
+
+  double get inset => left ?? contentLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +111,7 @@ class CastRow extends StatelessWidget {
     final round = CardMarks.roundCast;
     final photoHeight = round ? 140.0 : 210.0;
     return MediaRow(
-      left: left,
+      left: inset,
       title: context.l10n.castAndCrew,
       height: photoHeight + 120,
       itemCount: shown.length,
@@ -160,12 +165,14 @@ class CastRow extends StatelessWidget {
 }
 
 class ChaptersRow extends StatelessWidget {
-  const ChaptersRow({super.key, required this.item, required this.chapters, required this.onPlay, this.left = pageLeft});
+  const ChaptersRow({super.key, required this.item, required this.chapters, required this.onPlay, this.left});
 
   final EmbyItem item;
   final List<ChapterInfo> chapters;
   final ValueChanged<Duration> onPlay;
-  final double left;
+  final double? left;
+
+  double get inset => left ?? contentLeft;
 
   static const _width = 320.0;
 
@@ -176,7 +183,7 @@ class ChaptersRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final playback = AppServicesScope.read(context).playback;
     return MediaRow(
-      left: left,
+      left: inset,
       title: context.l10n.chapters,
       height: _width * 9 / 16 + 96,
       itemCount: chapters.length,
@@ -249,7 +256,7 @@ class CollectionHighlight extends StatefulWidget {
 }
 
 class _CollectionHighlightState extends State<CollectionHighlight> {
-  static const _inset = 56.0;
+  static double get _inset => Phone.portrait ? 24 : (Phone.on ? 32 : 56);
   static const _cardWidth = 150.0;
   static const _gap = 22.0;
 
@@ -319,7 +326,7 @@ class _CollectionHighlightState extends State<CollectionHighlight> {
         });
       },
       child: Padding(
-        padding: const EdgeInsets.only(left: pageLeft, right: 120),
+        padding: EdgeInsets.only(left: pageLeft, right: Phone.right()),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(Zs.radiusLarge),
           child: Stack(children: [
@@ -361,7 +368,7 @@ class _CollectionHighlightState extends State<CollectionHighlight> {
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(_inset, 48, 560, 0),
+                padding: EdgeInsets.fromLTRB(_inset, Phone.on ? 32 : 48, Phone.portrait ? _inset : (Phone.on ? 300 : 560), 0),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(l10n.partOfCollection,
                       style: Zt.caption.copyWith(letterSpacing: 6, color: Zc.accentSoft, fontWeight: FontWeight.w700)),
@@ -388,7 +395,7 @@ class _CollectionHighlightState extends State<CollectionHighlight> {
                   ),
                 ]),
               ),
-              const SizedBox(height: 34),
+              SizedBox(height: Phone.on ? 26 : 34),
               SizedBox(
                 height: _cardWidth * 1.5 + 74,
                 child: LayoutBuilder(builder: (context, box) {
@@ -403,7 +410,7 @@ class _CollectionHighlightState extends State<CollectionHighlight> {
                         controller: controller,
                         scrollDirection: Axis.horizontal,
                         clipBehavior: Clip.none,
-                        padding: const EdgeInsets.symmetric(horizontal: _inset),
+                        padding: EdgeInsets.symmetric(horizontal: _inset),
                         itemCount: entries.length,
                         separatorBuilder: (_, _) => const SizedBox(width: _gap),
                         itemBuilder: (context, i) {
@@ -484,7 +491,7 @@ Future<void> showSynopsis(BuildContext context, {required String title, required
     return KeyEventResult.handled;
   }
 
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     builder: (context) => Dialog(
       backgroundColor: Zc.surfaceHigh,

@@ -5,7 +5,7 @@
 <h3 align="center">Your Emby or Jellyfin server, finally fun to browse.</h3>
 
 <p align="center">
-  A free, open-source app for <b>Windows</b>, <b>Android TV / Google TV</b>, <b>Samsung TVs</b> and <b>Linux</b>.<br>
+  A free, open-source app for <b>Windows</b>, <b>Android TV / Google TV</b>, <b>Android phones</b>, <b>Samsung TVs</b> and <b>Linux</b>.<br>
   It helps you find something to watch, requests what's missing and feels at home on the couch.
 </p>
 
@@ -31,7 +31,7 @@ Most media server apps open on a grid of everything you own and leave the rest t
 
 It's free, it has no ads and no account to make, and it connects straight to your own server. Setting it up takes about two minutes:
 
-1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV, Samsung TVs or Linux, or get it from [Google Play](https://play.google.com/store/apps/details?id=com.zerkplay) or the [Microsoft Store](https://apps.microsoft.com/detail/9NMVM0C4F80G).
+1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV, Android phones, Samsung TVs or Linux, or get it from [Google Play](https://play.google.com/store/apps/details?id=com.zerkplay) or the [Microsoft Store](https://apps.microsoft.com/detail/9NMVM0C4F80G).
 2. Sign in to your Emby or Jellyfin server.
 3. Optionally add a free TMDB key and your Seerr details, typed on your phone by scanning a QR code.
 
@@ -141,6 +141,8 @@ Albums, artists and track lists for your music library, and audiobooks that reme
 
 Every screen works with a TV remote, a gamepad or a keyboard first, and the mouse still works everywhere on a PC.
 
+- **On your phone too:** the Android app has its own phone layout, in portrait and landscape, with touch controls in the player.
+- **More than one server:** add them under Settings → Account and switch without signing in again.
 - **Phone remote:** scan a QR code and your phone becomes a remote, with a D-pad and playback buttons. Nothing to install.
 - **Phone setup:** type your server, TMDB and Seerr details on your phone instead of with a remote.
 - **Your Home, your way:** turn rows on and off, reorder them, or press **Library layout** for a classic one-row-per-library Home.
@@ -179,6 +181,7 @@ Grab the newest build from the [releases page](https://github.com/florinp93/Zerk
 |---|---|---|
 | Windows 10/11 | `ZerkPlay-Public-Windows-setup.exe` | Run the installer |
 | Android TV / Google TV | `ZerkPlay-Public-Android.apk` | Sideload with Downloader, Send Files to TV or adb |
+| Android phones | `ZerkPlay-Public-Android.apk` | Open the file on the phone and allow the install |
 | Linux x64 | `ZerkPlay-Public-Linux-x64.tar.gz` | Install mpv and GTK 3, extract, run `zerk-play/zerk_play`. On Arch, [`linux/packaging/PKGBUILD`](linux/packaging/PKGBUILD) builds a package |
 | Samsung TV (2019 or newer) | `ZerkPlay-Public-SamsungTV.wgt` | Install with Apps2Samsung, see [below](#samsung-tvs) |
 

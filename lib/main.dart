@@ -28,6 +28,7 @@ import 'ui/core/playback_launcher.dart';
 import 'ui/core/pointer_scrollbars.dart';
 import 'ui/core/screen_shape.dart';
 import 'ui/core/system_keyboard.dart';
+import 'ui/core/phone_orientation.dart';
 import 'ui/core/tv_scale.dart';
 import 'ui/core/ui_sounds.dart';
 import 'ui/focus/focus_zone.dart';
@@ -61,6 +62,7 @@ Future<void> main(List<String> args) async {
   final tabArg = args.where((a) => a.startsWith('--tab=')).map((a) => a.substring(6)).firstOrNull;
   final initialTab = ShellTab.values.where((t) => t.name == tabArg).firstOrNull ?? ShellTab.home;
   AppLog.mark('services ready');
+  await PhoneOrientation.install();
   runApp(AppServicesScope(
     services: services,
     child: ZerkApp(
@@ -219,7 +221,7 @@ class _ZerkAppState extends State<ZerkApp> {
           ? const SignInPage()
           : !services.settings.onboarded
               ? const OnboardingPage(key: ValueKey('onboarding'))
-              : Shell(key: const ValueKey('shell'), initialTab: widget.initialTab),
+              : Shell(key: ValueKey('shell-${services.serverEra}'), initialTab: widget.initialTab),
     );
   }
 }

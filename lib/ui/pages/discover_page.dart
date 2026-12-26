@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../core/emby/models/emby_item.dart';
-import '../../core/host.dart';
 import '../../data/recommendations.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/navigation.dart';
 import '../core/ui_sounds.dart';
+import '../core/device_keyboard.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
@@ -139,6 +139,7 @@ class _SeerrSearch extends StatefulWidget {
 class _SeerrSearchState extends State<_SeerrSearch> {
   final _controller = TextEditingController();
   final _field = FocusNode(debugLabel: 'discover-search-field');
+  late final _keyboard = DeviceKeyboard(_field);
   Timer? _debounce;
   String _query = '';
   String _last = '';
@@ -151,6 +152,7 @@ class _SeerrSearchState extends State<_SeerrSearch> {
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
+    _keyboard.dispose();
     _field.dispose();
     super.dispose();
   }
@@ -224,14 +226,14 @@ class _SeerrSearchState extends State<_SeerrSearch> {
       onBack: _onBack,
       child: CardTrailers(
         child: ListView(
-          padding: const EdgeInsets.only(top: 70, bottom: 140),
+          padding: EdgeInsets.only(top: Phone.top(70), bottom: 140),
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: contentLeft, right: 600, bottom: 28),
+              padding: EdgeInsets.only(left: contentLeft, right: Phone.right(600), bottom: 28),
               child: FocusZone(
                 debugLabel: 'discover-search-field',
                 child: ListenableBuilder(
-                  listenable: _field,
+                  listenable: Listenable.merge([_field, _keyboard]),
                   builder: (context, _) => AnimatedContainer(
                     duration: Zm.fast,
                     padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 6),
@@ -248,7 +250,7 @@ class _SeerrSearchState extends State<_SeerrSearch> {
                           controller: _controller,
                           focusNode: _field,
                           autofocus: true,
-                          keyboardType: Host.isAndroid ? TextInputType.none : null,
+                          keyboardType: _keyboard.type,
                           onChanged: _onChanged,
                           onSubmitted: (v) {
                             _debounce?.cancel();
@@ -282,13 +284,17 @@ class _SeerrSearchState extends State<_SeerrSearch> {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(left: contentLeft, bottom: 40),
-              child: TvKeyboard(controller: _controller, onChanged: _onChanged),
+            if (!Phone.on) Padding(
+              padding: EdgeInsets.only(left: contentLeft, bottom: 40),
+              child: TvKeyboard(
+                controller: _controller,
+                onChanged: _onChanged,
+                onDeviceKeyboard: _keyboard.available ? _keyboard.open : null,
+              ),
             ),
             if (nothing || _error != null)
               Padding(
-                padding: const EdgeInsets.only(left: contentLeft, right: 600),
+                padding: EdgeInsets.only(left: contentLeft, right: Phone.right(600)),
                 child: Text(_error != null ? l10n.seerrSearchFailed('$_error') : l10n.noResultsFor(_query),
                     style: Zt.body),
               ),

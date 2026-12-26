@@ -722,7 +722,7 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
   }
 
   bool _onBack() {
-    if (!widget.controls) {
+    if (!widget.controls || Phone.handheld) {
       model.send('back');
     } else if (_scrubPaused) {
       _cancelScrub();
@@ -760,7 +760,7 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
     if (miniVisible) {
       Timer(_miniUntil.difference(DateTime.now()), () => mounted ? setState(() {}) : null);
     }
-    final lift = _visible ? 0.27 : (miniVisible ? 0.12 : 0.0);
+    final lift = _visible ? (Phone.handheld ? 0.34 : 0.27) : (miniVisible ? (Phone.handheld ? 0.18 : 0.12) : 0.0);
     if (model.subtitleLift.value != lift) {
       WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? model.subtitleLift.value = lift : null);
     }
@@ -781,7 +781,7 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: _onSurfaceTap,
+                onTapUp: _onSurfaceTap,
               ),
             ),
           if (!loading && !error && model.cover != null)
@@ -902,8 +902,8 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
     _visible ? _armHide() : _show(focusPlay: false);
   }
 
-  void _onSurfaceTap() {
-    _playPause();
+  void _onSurfaceTap(TapUpDetails details) {
+    if (_visible || details.kind != PointerDeviceKind.touch) _playPause();
     _show(focusPlay: false);
   }
 
@@ -914,6 +914,13 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
     final end = DateTime.now().add(left * (1 / (model.speed > 0 ? model.speed : 1.0)));
     return context.l10n.endsAt(ClockFormat.time(context.l10n.localeName, end));
   }
+
+  Widget _buttonRow(List<Widget> children) => Phone.handheld
+      ? Align(
+          alignment: Alignment.centerRight,
+          child: SingleChildScrollView(scrollDirection: Axis.horizontal, reverse: true, child: Row(children: children.last is SizedBox ? children.sublist(0, children.length - 1) : children)),
+        )
+      : Row(children: children);
 
   Widget _controls(PlayerState s) {
     final l10n = context.l10n;
@@ -934,7 +941,7 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
       Positioned(
         left: 96,
         right: 96,
-        top: 64,
+        top: Phone.handheld ? 36 : 64,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           FocusZone(
             debugLabel: 'osd-top',
@@ -961,10 +968,40 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
           ]),
         ]),
       ),
+      if (Phone.handheld)
+        Center(
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (!model.zap)
+              _TouchButton(
+                label: l10n.seekBack('${model.seekBack}'),
+                icon: Icons.replay_rounded,
+                text: '${model.seekBack}',
+                onTap: () => _seekBy(-model.seekBack),
+              ),
+            const SizedBox(width: 70),
+            Opacity(
+              opacity: s.buffering && !s.paused ? 0 : 1,
+              child: _TouchButton(
+                label: s.paused ? l10n.play : l10n.pause,
+                icon: s.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                large: true,
+                onTap: _playPause,
+              ),
+            ),
+            const SizedBox(width: 70),
+            if (!model.zap)
+              _TouchButton(
+                label: l10n.seekForward('${model.seekForward}'),
+                icon: Icons.refresh_rounded,
+                text: '${model.seekForward}',
+                onTap: () => _seekBy(model.seekForward),
+              ),
+          ]),
+        ),
       Positioned(
         left: 96,
         right: 96,
-        bottom: 64,
+        bottom: Phone.handheld ? 36 : 64,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {},
@@ -985,11 +1022,11 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
               seeking: _seekTarget != null,
             ),
           ),
-          const SizedBox(height: 34),
+          SizedBox(height: Phone.handheld ? 20 : 34),
           FocusZone(
             debugLabel: 'osd-buttons',
-            child: Row(children: [
-              TvButton(
+            child: _buttonRow([
+              if (!Phone.handheld) ...[TvButton(
                 label: s.paused ? l10n.play : l10n.pause,
                 icon: s.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                 compact: true,
@@ -1001,8 +1038,8 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
               TvButton(label: l10n.seekBack('${model.seekBack}'), icon: Icons.replay_rounded, compact: true, onSelect: () => _seekBy(-model.seekBack)),
               const SizedBox(width: 18),
               TvButton(label: l10n.seekForward('${model.seekForward}'), icon: Icons.forward_rounded, compact: true, onSelect: () => _seekBy(model.seekForward)),
-              const Spacer(),
-              if (model.setVolume != null) ...[
+              const Spacer()],
+              if (model.setVolume != null && !Phone.handheld) ...[
                 _VolumeControl(
                   volume: s.muted ? 0 : s.volume,
                   onToggleMute: model.toggleMute,
@@ -1044,6 +1081,42 @@ class _PlayerOsdState extends State<PlayerOsd> with SingleTickerProviderStateMix
         ),
       ),
     ]);
+  }
+}
+
+class _TouchButton extends StatelessWidget {
+  const _TouchButton({required this.label, required this.icon, required this.onTap, this.text, this.large = false});
+
+  final String label;
+  final IconData icon;
+  final String? text;
+  final bool large;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = large ? 132.0 : 104.0;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: large ? 0.55 : 0.4)),
+          child: text == null
+              ? Icon(icon, size: 92, color: Colors.white)
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: 48, color: Colors.white),
+                  Text(text!, style: Zt.caption.copyWith(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
+                ]),
+        ),
+      ),
+    );
   }
 }
 

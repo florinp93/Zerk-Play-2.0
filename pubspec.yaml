@@ -1,7 +1,7 @@
 name: zerk_play
 description: Discover, request and watch from your own Emby or Jellyfin server.
 publish_to: 'none'
-version: 2.0.40+53
+version: 2.0.41+54
 
 environment:
   sdk: ^3.13.0
@@ -61,7 +61,7 @@ msix_config:
   msstore_appId: 9NMVM0C4F80G
   logo_path: windows/runner/resources/store_logo.png
   capabilities: internetClient,privateNetworkClientServer
-  languages: en-us,de-de,es-es,fr-fr,pl-pl,ro-ro
+  languages: en-us,de-de,es-es,fr-fr,pl-pl,ro-ro,zh-cn
   store: true
   build_windows: false
   output_path: build/msix

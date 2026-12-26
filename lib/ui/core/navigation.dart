@@ -8,6 +8,7 @@ import '../shell/shell.dart';
 import '../theme/tokens.dart';
 import '../widgets/exit_app.dart';
 import 'input_mode.dart';
+import 'phone_bleed.dart';
 import 'playback_launcher.dart';
 import 'text_focus.dart';
 import 'ui_sounds.dart';
@@ -80,7 +81,7 @@ final class SystemBack with WidgetsBindingObserver {
     final now = DateTime.now();
     if (now.difference(_lastKey) < window) return now.difference(_unhandled) >= window;
     final focus = FocusManager.instance.primaryFocus?.context;
-    if (focus == null || !focus.mounted) return false;
+    if (focus == null || !focus.mounted || ModalRoute.of(focus)?.isCurrent == false) return false;
     return Actions.maybeInvoke(focus, const BackIntent()) == true;
   }
 }
@@ -141,14 +142,18 @@ Route<T> tvRoute<T>(Widget page, {String? name}) {
     reverseTransitionDuration: const Duration(milliseconds: 260),
     pageBuilder: (_, _, _) => Material(
       color: Zc.background,
-      child: Stack(children: [Positioned.fill(child: page), const _PointerBackButton()]),
+      child: Stack(clipBehavior: Clip.none, children: [
+        const Positioned.fill(child: IgnorePointer(child: Bleed(child: ColoredBox(color: Zc.background)))),
+        Positioned.fill(child: _PhoneRoom(name: name, child: page)),
+        const _PointerBackButton(),
+      ]),
     ),
     transitionsBuilder: (context, animation, secondary, child) => Stack(fit: StackFit.passthrough, children: [
       Positioned.fill(
         child: IgnorePointer(
           child: FadeTransition(
             opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.45, curve: Curves.easeOut)),
-            child: const ColoredBox(color: Zc.background),
+            child: const Bleed(child: ColoredBox(color: Zc.background)),
           ),
         ),
       ),
@@ -158,6 +163,33 @@ Route<T> tvRoute<T>(Widget page, {String? name}) {
       ),
     ]),
   );
+}
+
+class _PhoneRoom extends StatelessWidget {
+  const _PhoneRoom({required this.name, required this.child});
+
+  static const _bar = 74.0;
+  static const _roomy = {'details', 'series', 'request', 'event', 'collection'};
+
+  final String? name;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final top = Phone.on && !_roomy.contains(name?.split(':').first) ? _bar : 0.0;
+    final bottom = Phone.on ? media.viewInsets.bottom : 0.0;
+    return Padding(
+      padding: EdgeInsets.only(top: top, bottom: bottom),
+      child: MediaQuery(
+        data: media.copyWith(
+          size: Size(media.size.width, media.size.height - top - bottom),
+          viewInsets: Phone.on ? EdgeInsets.zero : null,
+        ),
+        child: PhoneBleed(insets: PhoneBleed.of(context) + EdgeInsets.only(top: top), backButton: top == 0, child: child),
+      ),
+    );
+  }
 }
 
 class _PointerBackButton extends StatelessWidget {
@@ -179,8 +211,8 @@ class _PointerBackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Positioned(
-      left: 28,
-      top: 28,
+      left: Phone.on ? 20 : 28,
+      top: Phone.on ? 14 : 28,
       child: ValueListenableBuilder(
         valueListenable: InputMode.pointer,
         builder: (context, pointer, _) => IgnorePointer(

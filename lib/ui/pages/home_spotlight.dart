@@ -120,6 +120,8 @@ class _HomeSpotlightState extends State<HomeSpotlight> {
     return KeyEventResult.handled;
   }
 
+  Widget _fit(Widget button) => Phone.portrait ? Flexible(child: button) : button;
+
   final _playNode = FocusNode(debugLabel: 'spotlight:play');
   final _infoNode = FocusNode(debugLabel: 'spotlight:info');
 
@@ -136,7 +138,7 @@ class _HomeSpotlightState extends State<HomeSpotlight> {
     };
     final next = widget.entries.length > 1 ? widget.entries[(_index + 1) % widget.entries.length] : null;
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, bottom: Zs.rowGap),
+      padding: EdgeInsets.only(left: contentLeft, right: Phone.on ? Phone.side : 0, bottom: Zs.rowGap),
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -147,23 +149,23 @@ class _HomeSpotlightState extends State<HomeSpotlight> {
           autofocus: true,
           revealsTop: true,
           child: Row(children: [
-            TvButton(
+            _fit(TvButton(
               focusNode: _playNode,
               label: playLabel,
               icon: Icons.play_arrow_rounded,
               primary: true,
               onSelect: () => playItem(context, item),
-            ),
+            )),
             const SizedBox(width: 16),
-            TvButton(
+            _fit(TvButton(
               focusNode: _infoNode,
               label: item.isEpisode ? l10n.goToSeries : l10n.moreInfo,
               icon: Icons.info_outline_rounded,
               onSelect: () => openItem(context, item),
-            ),
+            )),
             if (widget.entries.length > 1) ...[
-              const SizedBox(width: 40),
-              RepaintBoundary(
+              SizedBox(width: Phone.portrait ? 18 : 40),
+              if (!Phone.portrait || widget.entries.length < 6) RepaintBoundary(
                 child: ValueListenableBuilder(
                   valueListenable: _tick,
                   builder: (context, tick, _) => _Dots(
@@ -174,7 +176,7 @@ class _HomeSpotlightState extends State<HomeSpotlight> {
                   ),
                 ),
               ),
-              if (next != null) ...[
+              if (next != null && !Phone.portrait) ...[
                 const SizedBox(width: 16),
                 Flexible(
                   child: Text(l10n.spotlightNext(next.title),
@@ -208,7 +210,7 @@ class _Dots extends StatelessWidget {
             child: AnimatedContainer(
               duration: Zm.normal,
               curve: Zm.curve,
-              width: i == index ? 64 : 24,
+              width: Phone.portrait ? (i == index ? 28 : 10) : (i == index ? 64 : 24),
               height: 6,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(3)),

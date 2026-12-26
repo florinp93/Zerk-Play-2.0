@@ -341,27 +341,27 @@ class _DetailsPageState extends State<DetailsPage> {
         padding: EdgeInsets.only(top: size.height * 0.2, bottom: 120),
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: pageLeft, right: 700),
+            padding: EdgeInsets.only(left: pageLeft, right: Phone.right(700)),
             child: TitleBlock(item: item, logo: c.logo(item), source: _source, extraMeta: standardMeta(l10n, item, runtime: runtime)),
           ),
           const SizedBox(height: 22),
           if (item.tagline != null)
             Padding(
-              padding: const EdgeInsets.only(left: pageLeft, bottom: 10),
+              padding: EdgeInsets.only(left: pageLeft, bottom: 10),
               child: Text(item.tagline!, style: Zt.meta.copyWith(fontStyle: FontStyle.italic, color: Zc.text)),
             ),
           if (item.overview != null)
             Padding(
-              padding: const EdgeInsets.only(left: pageLeft, right: 760),
+              padding: EdgeInsets.only(left: pageLeft, right: Phone.right(760)),
               child: OverviewText(title: item.name, text: item.overview!),
             ),
           const SizedBox(height: 34),
           Padding(
-            padding: const EdgeInsets.only(left: pageLeft, right: 56),
+            padding: EdgeInsets.only(left: pageLeft, right: Phone.on ? 0 : 56),
             child: FocusZone(
               debugLabel: 'actions',
               revealsTop: true,
-              child: Wrap(spacing: 14, runSpacing: 18, children: [
+              child: TitleActions(spacing: 14, runSpacing: 18, children: [
                 if (item.isPlayable)
                   TvButton(
                     focusNode: _playNode,
@@ -514,7 +514,7 @@ class _TechInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = VersionInfo(source);
     return Padding(
-      padding: EdgeInsets.only(left: pageLeft, top: top, right: 120),
+      padding: EdgeInsets.only(left: pageLeft, top: top, right: Phone.right()),
       child: Text(
         [v.summary, ?v.bitrate, ?source.container?.toUpperCase(), ?source.path?.split(RegExp(r'[\\/]')).last].join('   ·   '),
         style: Zt.caption,
@@ -527,8 +527,8 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.only(left: pageLeft, top: 240),
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(left: pageLeft, top: Phone.top(240)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SkeletonBox(width: 520, height: 120),
           SizedBox(height: 24),
@@ -547,7 +547,7 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: pageLeft, top: 240),
+        padding: EdgeInsets.only(left: pageLeft, top: Phone.top(240)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(context.l10n.couldNotLoadTitle, style: Zt.headline),
           const SizedBox(height: 12),

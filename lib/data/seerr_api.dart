@@ -44,6 +44,12 @@ abstract final class RequestStatuses {
 
   static Availability of(SeerrMedia m) => _known[m.key] ?? m.availability;
 
+  static void clear() {
+    if (_known.isEmpty) return;
+    _known.clear();
+    changed.value++;
+  }
+
   static void record(SeerrMedia m, Availability a) {
     if (_known[m.key] == a) return;
     _known[m.key] = a;

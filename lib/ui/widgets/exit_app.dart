@@ -3,6 +3,7 @@ import 'dart:ui' show AppExitType;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/phone_bleed.dart';
 import '../../core/host.dart';
 import '../../core/windows/native_window.dart';
 import '../../l10n/l10n.dart';
@@ -17,7 +18,7 @@ Future<void> confirmExit(BuildContext context) async {
   _exitOpen = true;
   final bool? yes;
   try {
-    yes = await showDialog<bool>(context: context, builder: (_) => const _ExitDialog());
+    yes = await showAppDialog<bool>(context: context, builder: (_) => const _ExitDialog());
   } finally {
     _exitOpen = false;
   }

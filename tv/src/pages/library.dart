@@ -289,6 +289,12 @@ class LibraryPage extends Page {
       if (choices.length > 1 || picked != null)
         (tvButton(Ic.videoLibraryOutlined, _short(pickedName ?? l10n.allLibraries), primary: picked != null), _pickLibrary),
       (tvButton(Ic.sort, _m.sort.label(l10n)), () => _pick(l10n.sortBy, {for (final x in _m.sorts) x: x.label(l10n)}, _m.sort, _m.setSort)),
+      if (_m.choice.directed)
+        (
+          tvButton(_m.choice.descending ? Ic.arrowDown : Ic.arrowUp, _m.choice.descending ? l10n.sortDescending : l10n.sortAscending,
+              collapsed: true),
+          _m.flipSort,
+        ),
       if (kind != LibraryKind.folder)
         (
           tvButton(Ic.category, _m.genre ?? l10n.allGenres),

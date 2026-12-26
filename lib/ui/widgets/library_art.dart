@@ -54,8 +54,8 @@ final class LibraryArt {
       };
 
   static Future<LibraryArt> of(AppServices s, ServerLibrary library) =>
-      _cache.putIfAbsent(library.id, () => _load(s, library).catchError((Object e) {
-            _cache.remove(library.id);
+      _cache.putIfAbsent('${s.janus.session.serverUrl}|${library.id}', () => _load(s, library).catchError((Object e) {
+            _cache.remove('${s.janus.session.serverUrl}|${library.id}');
             return LibraryArt(kind: kindOf(library));
           }));
 

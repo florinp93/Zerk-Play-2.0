@@ -53,7 +53,7 @@ Future<void> main(List<String> args) async {
   final packages = jsonDecode(File('.dart_tool/package_config.json').readAsStringSync()) as Map;
   final intl = (packages['packages'] as List).cast<Map>().firstWhere((p) => p['name'] == 'intl');
   final dates = Directory.fromUri(Uri.parse('${intl['rootUri']}/lib/src/data/dates/'));
-  for (final locale in ['en', 'ro', 'fr', 'de', 'es', 'pl']) {
+  for (final locale in ['en', 'ro', 'fr', 'de', 'es', 'pl', 'zh']) {
     for (final kind in ['symbols', 'patterns']) {
       final target = File('$dir/intl/$kind/$locale.json');
       target.parent.createSync(recursive: true);

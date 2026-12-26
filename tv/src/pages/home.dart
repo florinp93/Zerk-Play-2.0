@@ -130,6 +130,7 @@ class HomePage extends Page {
     _applyHero();
     s.addListener(_settingsChanged);
     s.libraryChanged.addListener(_libraryChanged);
+    s.mediaAdded.addListener(_libraryChanged);
     _rowsKey = HomeRows.layoutKey(s);
     _track.appendChild(_spot);
     _spotReady = s.isSignedIn && s.settings.heroSize != HeroSize.off

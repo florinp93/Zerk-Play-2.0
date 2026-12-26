@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../app/app_settings.dart';
 import '../../app/hub_link.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/release_info.dart';
@@ -8,6 +9,7 @@ import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/age_rating.dart';
 import '../core/artwork.dart';
+import '../core/cover_text.dart';
 import '../core/playback_launcher.dart';
 import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
@@ -15,6 +17,7 @@ import '../theme/tokens.dart';
 import '../widgets/backdrop.dart';
 import '../widgets/cards.dart';
 import '../widgets/common.dart';
+import '../widgets/media_row.dart';
 import '../widgets/net_image.dart';
 import '../widgets/scroll_arrows.dart';
 import 'details_parts.dart';
@@ -56,6 +59,18 @@ class _CollectionPageState extends State<CollectionPage> {
     anchor: pageLeft + 260,
   );
 
+  final _grid = RevealController(margin: 120);
+  final _layoutNode = FocusNode(debugLabel: 'collection-layout');
+
+  Future<void> _toggleLayout() async {
+    final s = AppServicesScope.read(context);
+    final next = s.settings.collectionLayout == CollectionLayout.grid ? CollectionLayout.timeline : CollectionLayout.grid;
+    await s.updateSettings(s.settings.copyWith(collectionLayout: next));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _layoutNode.requestFocus();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +81,8 @@ class _CollectionPageState extends State<CollectionPage> {
   void dispose() {
     _focused.dispose();
     _timeline.dispose();
+    _grid.dispose();
+    _layoutNode.dispose();
     super.dispose();
   }
 
@@ -147,6 +164,7 @@ class _CollectionPageState extends State<CollectionPage> {
     final s = AppServicesScope.of(context);
     final c = s.catalog;
     final stops = _stops;
+    final grid = Phone.landscape || s.settings.collectionLayout == CollectionLayout.grid;
     final owned = stops?.where((x) => x.item != null).length ?? 0;
     final known = stops?.map((x) => x.year).where((y) => y != 9999).toList() ?? const [];
     final years = known.isEmpty
@@ -160,6 +178,51 @@ class _CollectionPageState extends State<CollectionPage> {
             ? (c.backdrop(focus!.item!) ?? c.backdrop(widget.collection))
             : focus?.media?.backdrop() ?? c.backdrop(widget.collection);
         final height = MediaQuery.sizeOf(context).height;
+        final actions = FocusZone(
+          debugLabel: 'collection-actions',
+          child: _actions(
+            children: [
+              TvButton(
+                label: context.l10n.watchInOrder,
+                icon: Icons.play_arrow_rounded,
+                primary: true,
+                onSelect: _playFromStart,
+              ),
+              ValueListenableBuilder(
+                valueListenable: RequestStatuses.changed,
+                builder: (context, _, _) {
+                  final missing = _requestable.length;
+                  if (s.seerr == null || !(stops?.any((x) => x.media != null) ?? false)) {
+                    return const SizedBox.shrink();
+                  }
+                  final l10n = context.l10n;
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 14),
+                    child: TvButton(
+                      label: _requesting
+                          ? l10n.requesting
+                          : missing == 0
+                              ? l10n.statusRequested
+                              : l10n.requestAllMissing(missing),
+                      icon: missing == 0 && !_requesting ? Icons.check_rounded : Icons.add_rounded,
+                      accent: Zc.request,
+                      onSelect: missing == 0 ? null : _requestAll,
+                    ),
+                  );
+                },
+              ),
+              if (!Phone.landscape) const SizedBox(width: 14),
+              if (!Phone.landscape) TvButton(
+                focusNode: _layoutNode,
+                label: grid ? context.l10n.collectionTimeline : context.l10n.collectionGrid,
+                icon: grid ? Icons.timeline_rounded : Icons.grid_view_rounded,
+                collapsed: true,
+                onSelect: _toggleLayout,
+              ),
+            ],
+          ),
+        );
+        if (Phone.landscape) return _landscape(s, stops, backdrop, actions, [context.l10n.filmsInLibrary(owned), years]);
         return Stack(
           children: [
             Positioned.fill(
@@ -167,19 +230,19 @@ class _CollectionPageState extends State<CollectionPage> {
             ),
             Positioned.fill(
               child: Padding(
-                padding: const EdgeInsets.only(top: Zs.pageTop, bottom: 24),
+                padding: EdgeInsets.only(top: Phone.on ? 96 : Zs.pageTop, bottom: grid ? 0 : 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(
+                      padding: EdgeInsets.only(
                         left: pageLeft,
-                        right: 700,
+                        right: Phone.right(700),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          if (!Phone.on) Text(
                             context.l10n.collectionLabel,
                             style: Zt.caption.copyWith(
                               letterSpacing: 6,
@@ -187,7 +250,7 @@ class _CollectionPageState extends State<CollectionPage> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          if (!Phone.on) const SizedBox(height: 10),
                           if (c.logo(widget.collection) != null)
                             SizedBox(
                               height: 110,
@@ -217,12 +280,12 @@ class _CollectionPageState extends State<CollectionPage> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 28),
-                    Expanded(
+                    SizedBox(height: grid ? 14 : 28),
+                    if (!grid) Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(
+                        padding: EdgeInsets.only(
                           left: pageLeft,
-                          right: 700,
+                          right: Phone.right(700),
                         ),
                         child: ClipRect(
                           child: AnimatedSwitcher(
@@ -242,49 +305,14 @@ class _CollectionPageState extends State<CollectionPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(
+                      padding: EdgeInsets.only(
                         left: pageLeft,
                         top: 12,
                         bottom: 20,
                       ),
-                      child: FocusZone(
-                        debugLabel: 'collection-actions',
-                        child: Row(
-                          children: [
-                            TvButton(
-                              label: context.l10n.watchInOrder,
-                              icon: Icons.play_arrow_rounded,
-                              primary: true,
-                              onSelect: _playFromStart,
-                            ),
-                            ValueListenableBuilder(
-                              valueListenable: RequestStatuses.changed,
-                              builder: (context, _, _) {
-                                final missing = _requestable.length;
-                                if (s.seerr == null || !(stops?.any((x) => x.media != null) ?? false)) {
-                                  return const SizedBox.shrink();
-                                }
-                                final l10n = context.l10n;
-                                return Padding(
-                                  padding: const EdgeInsets.only(left: 14),
-                                  child: TvButton(
-                                    label: _requesting
-                                        ? l10n.requesting
-                                        : missing == 0
-                                            ? l10n.statusRequested
-                                            : l10n.requestAllMissing(missing),
-                                    icon: missing == 0 && !_requesting ? Icons.check_rounded : Icons.add_rounded,
-                                    accent: Zc.request,
-                                    onSelect: missing == 0 ? null : _requestAll,
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
+                      child: actions,
                     ),
-                    SizedBox(
+                    if (grid) Expanded(child: stops == null ? const SizedBox.shrink() : _posterGrid(s, stops)) else SizedBox(
                       height: height * 0.44,
                       child: stops == null
                           ? const SizedBox.shrink()
@@ -299,6 +327,77 @@ class _CollectionPageState extends State<CollectionPage> {
       },
     );
   }
+
+  Widget _landscape(AppServices s, List<_Stop>? stops, Uri? backdrop, Widget actions, List<String?> meta) => Stack(children: [
+        Positioned.fill(child: Backdrop(url: backdrop, dim: 0.1)),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(pageLeft + 72, 14, Phone.side, 6),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.collection.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.headline),
+                  const SizedBox(height: 4),
+                  MetaLine(meta),
+                ]),
+              ),
+              const SizedBox(width: 20),
+              SizedBox(height: 64, child: _shrink(actions)),
+            ]),
+          ),
+          Expanded(child: stops == null ? const SizedBox.shrink() : _posterGrid(s, stops)),
+        ]),
+      ]);
+
+  Widget _shrink(Widget child) => FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: child);
+
+  Widget _actions({required List<Widget> children}) => Phone.portrait
+      ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: children))
+      : Row(mainAxisSize: Phone.on ? MainAxisSize.min : MainAxisSize.max, children: children);
+
+  Widget _posterGrid(AppServices s, List<_Stop> stops) => LayoutBuilder(builder: (context, box) {
+        final width = box.maxWidth - pageLeft + contentLeft;
+        final columns = posterGridColumns(width, s.settings.posterSize.cardWidth);
+        final cardW = posterGridCardWidth(width, columns);
+        return ClipRect(
+          child: FocusZone(
+            debugLabel: 'collection-grid',
+            child: GridView.builder(
+              controller: _grid,
+              clipBehavior: Clip.none,
+              padding: EdgeInsets.fromLTRB(pageLeft, 24, Phone.right(), 140),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: 26,
+                crossAxisSpacing: Zs.cardGap,
+                childAspectRatio: cardW / (cardW * 1.5 + CoverText.gridSpace(context)),
+              ),
+              itemCount: stops.length,
+              itemBuilder: (context, i) => Align(
+                alignment: Alignment.topLeft,
+                child: LayoutBuilder(builder: (context, box) => _stopCard(stops[i], box.maxWidth, autofocus: i == 0)),
+              ),
+            ),
+          ),
+        );
+      });
+
+  Widget _stopCard(_Stop stop, double width, {required bool autofocus}) => switch (stop) {
+        _Stop(:final item?) => PosterCard(
+            item: item,
+            width: width,
+            autofocus: autofocus,
+            onFocus: () => _focused.set(stop),
+            onSelect: () => openItem(context, item),
+          ),
+        _ => RequestPosterCard(
+            media: stop.media!,
+            width: width,
+            autofocus: autofocus,
+            onFocus: () => _focused.set(stop),
+            onSelect: () => openRequest(context, stop.media!),
+          ),
+      };
 
   Widget _timelineRow(List<_Stop> stops) {
     return LayoutBuilder(
@@ -327,7 +426,7 @@ class _CollectionPageState extends State<CollectionPage> {
         controller: _timeline,
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
-        padding: const EdgeInsets.symmetric(horizontal: pageLeft),
+        padding: EdgeInsets.symmetric(horizontal: pageLeft),
         itemCount: stops.length,
         separatorBuilder: (_, _) => const SizedBox(width: 30),
         itemBuilder: (context, i) {
@@ -387,22 +486,7 @@ class _CollectionPageState extends State<CollectionPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (stop.item != null)
-                  PosterCard(
-                    item: stop.item!,
-                    width: cardW,
-                    autofocus: i == 0,
-                    onFocus: () => _focused.set(stop),
-                    onSelect: () => openItem(context, stop.item!),
-                  )
-                else
-                  RequestPosterCard(
-                    media: stop.media!,
-                    width: cardW,
-                    autofocus: i == 0,
-                    onFocus: () => _focused.set(stop),
-                    onSelect: () => openRequest(context, stop.media!),
-                  ),
+                _stopCard(stop, cardW, autofocus: i == 0),
               ],
             ),
           );

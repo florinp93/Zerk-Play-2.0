@@ -158,6 +158,7 @@ class _HomePageState extends State<HomePage> {
     if (_services == null) {
       _services = AppServicesScope.read(context);
       _services!.libraryChanged.addListener(refresh);
+      _services!.mediaAdded.addListener(refresh);
       _services!.profiles.addListener(_onProfile);
       _services!.addListener(_onServices);
     }
@@ -288,6 +289,7 @@ class _HomePageState extends State<HomePage> {
       g.dispose();
     }
     _services?.libraryChanged.removeListener(refresh);
+    _services?.mediaAdded.removeListener(refresh);
     _services?.profiles.removeListener(_onProfile);
     _services?.removeListener(_onServices);
     _hero.dispose();
@@ -689,6 +691,14 @@ class _HomePageState extends State<HomePage> {
     final heroSize = AppServicesScope.of(context).settings.heroSize;
     final heroHeight = heroHeightOf(heroSize, height, full: 0.46);
     final heroOff = heroSize == HeroSize.off;
+    final hero = Align(
+          alignment: Alignment.bottomLeft,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: heroSize == HeroSize.quarter ? 18 : 28),
+            child: ValueListenableBuilder(
+                valueListenable: _hero, builder: (_, info, _) => HeroPanel(info: info, size: heroSize)),
+          ),
+        );
     return Stack(children: [
       Positioned.fill(
         child: ValueListenableBuilder(
@@ -696,28 +706,29 @@ class _HomePageState extends State<HomePage> {
           builder: (_, info, _) => Backdrop(url: info?.backdrop, dim: heroOff ? 0.35 : 0),
         ),
       ),
-      if (!heroOff)
+      if (!heroOff && !Phone.on)
         Positioned(
           left: contentLeft,
           top: 0,
           height: heroHeight,
-          right: 600,
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: heroSize == HeroSize.quarter ? 18 : 28),
-              child: ValueListenableBuilder(
-                  valueListenable: _hero, builder: (_, info, _) => HeroPanel(info: info, size: heroSize)),
-            ),
-          ),
+          right: Phone.right(600),
+          child: hero,
         ),
       Positioned.fill(
-        top: heroHeight,
+        top: Phone.on ? 0 : heroHeight,
         child: CardTrailers(
           child: RowsScrollView(
             controller: _scroll,
-            top: heroOff ? 64 : 40,
+            top: Phone.on ? (heroOff ? 24 : 0) : heroOff ? 64 : 40,
             children: [
+              if (Phone.on && !heroOff)
+                SizedBox(
+                  height: heroHeight,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: contentLeft, right: Phone.right(600)),
+                    child: hero,
+                  ),
+                ),
               if (_spotlight.isNotEmpty && !heroOff)
                 HomeSpotlight(entries: _spotlight, hero: _hero, onShow: (info) => _hero.set(info, immediate: true)),
               for (final (i, row) in rows.indexed) ...[

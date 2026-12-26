@@ -6,6 +6,7 @@ import '../../core/emby/models/emby_item.dart';
 import '../../data/folders.dart';
 import '../../data/folders_api.dart';
 import '../../data/libraries.dart';
+import '../../data/library_model.dart' show LibraryKind;
 import '../../l10n/l10n.dart';
 import '../core/artwork.dart';
 import '../core/card_marks.dart';
@@ -293,12 +294,15 @@ class _FoldersPageState extends State<FoldersPage> {
     return Stack(children: [
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
-          padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 120, bottom: 6),
+          padding: EdgeInsets.only(left: contentLeft, top: Phone.top(70), right: Phone.right(), bottom: 6),
           child: Row(children: [
-            Flexible(child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.headline)),
+            Flexible(
+              fit: Phone.on ? FlexFit.tight : FlexFit.loose,
+              child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.headline),
+            ),
             const SizedBox(width: 18),
-            if (_loaded) Text('${_shown.length}', style: Zt.title.copyWith(color: Zc.textFaint)),
-            const Spacer(),
+            if (_loaded && !Phone.on) Text('${_shown.length}', style: Zt.title.copyWith(color: Zc.textFaint)),
+            if (!Phone.on) const Spacer(),
             FocusZone(
               debugLabel: 'folders-toolbar',
               child: Row(children: [
@@ -337,15 +341,16 @@ class _FoldersPageState extends State<FoldersPage> {
           ]),
         ),
         Padding(
-          padding: const EdgeInsets.only(left: contentLeft, right: 120, bottom: 18),
+          padding: EdgeInsets.only(left: contentLeft, right: Phone.right(), bottom: 18),
           child: Text(crumbs, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.meta),
         ),
         Expanded(
           child: _loaded && _shown.isEmpty
-              ? Padding(padding: const EdgeInsets.only(left: contentLeft, top: 40), child: Text(l10n.folderEmpty, style: Zt.body))
+              ? Padding(padding: EdgeInsets.only(left: contentLeft, top: 40), child: Text(l10n.folderEmpty, style: Zt.body))
               : LayoutBuilder(builder: (context, box) {
-                  final columns = posterGridColumns(box.maxWidth, settings.posterSize.cardWidth);
-                  final cardW = posterGridCardWidth(box.maxWidth, columns);
+                  final letters = Phone.on && alphabet.isNotEmpty ? 30.0 : 0.0;
+                  final columns = posterGridColumns(box.maxWidth - letters, settings.posterSize.cardWidth);
+                  final cardW = posterGridCardWidth(box.maxWidth - letters, columns);
                   final caption = captionSpace(context, 66);
                   _columns = columns;
                   _rowExtent = cardW * 1.5 + caption + 26;
@@ -356,7 +361,7 @@ class _FoldersPageState extends State<FoldersPage> {
                       controller: _grid,
                       clipBehavior: Clip.none,
                       scrollCacheExtent: const ScrollCacheExtent.pixels(900),
-                      padding: EdgeInsets.fromLTRB(contentLeft, 16, alphabet.isEmpty ? 120 : 150, 140),
+                      padding: EdgeInsets.fromLTRB(contentLeft, 16, alphabet.isEmpty ? Phone.right() : Phone.right(150) + letters, 140),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
                         mainAxisSpacing: 26,
@@ -391,7 +396,7 @@ class _FoldersPageState extends State<FoldersPage> {
       ]),
       if (alphabet.isNotEmpty)
         Positioned(
-          right: 36,
+          right: Phone.on ? 6 : 36,
           top: 150,
           bottom: 60,
           width: 44,
@@ -500,7 +505,7 @@ class FolderCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title,
-                  maxLines: 2,
+                  maxLines: Phone.on ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: Zt.label.copyWith(color: focused ? Zc.text : Zc.textMuted)),
               if (subtitle != null) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.caption),

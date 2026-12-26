@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -205,10 +206,13 @@ class _CalendarPageState extends State<CalendarPage> {
         child: ValueListenableBuilder(valueListenable: _backdrop, builder: (_, url, _) => Backdrop(url: url)),
       ),
       Positioned.fill(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: Flex(direction: Phone.portrait ? Axis.vertical : Axis.horizontal, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
+            flex: 5,
             child: Padding(
-              padding: const EdgeInsets.only(left: contentLeft, top: 48, right: 36, bottom: 40),
+              padding: Phone.on
+                  ? EdgeInsets.fromLTRB(contentLeft, Zs.pageTop, Phone.portrait ? Phone.side : 16, 16)
+                  : EdgeInsets.only(left: contentLeft, top: 48, right: 36, bottom: 40),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _Eyebrow(l10n.calendar),
                 const SizedBox(height: 10),
@@ -220,10 +224,11 @@ class _CalendarPageState extends State<CalendarPage> {
               ]),
             ),
           ),
-          SizedBox(
-            width: 560,
+          _daySide(
             child: Padding(
-              padding: const EdgeInsets.only(top: 150, right: 72, bottom: 40),
+              padding: Phone.on
+                  ? EdgeInsets.fromLTRB(Phone.portrait ? Phone.side : 8, Phone.portrait ? 8 : 30, Phone.side, 12)
+                  : const EdgeInsets.only(top: 150, right: 72, bottom: 40),
               child: entries != null && entries.isEmpty
                   ? Text(l10n.calendarEmpty, style: Zt.body)
                   : _DayPanel(day: _day, entries: _day == null ? const [] : _byDay[_day] ?? const []),
@@ -233,6 +238,9 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
     ]);
   }
+
+  Widget _daySide({required Widget child}) =>
+      Phone.portrait ? Expanded(flex: 4, child: child) : SizedBox(width: Phone.on ? 440 : 560, child: child);
 
   Widget _header() {
     final l10n = context.l10n;
@@ -244,15 +252,20 @@ class _CalendarPageState extends State<CalendarPage> {
           _Arrow(icon: Icons.chevron_right_rounded, label: l10n.calendarNextMonth, onSelect: _canTurn(1) ? () => _turn(1) : null),
         ]),
       ),
-      const SizedBox(width: 24),
-      Text(_capitalize(l10n.calendarMonth(_month)), style: Zt.headline),
-      const Spacer(),
+      SizedBox(width: Phone.on ? 14 : 24),
+      if (Phone.on)
+        Expanded(
+          child: Text(_capitalize(l10n.calendarMonth(_month)),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.headline.copyWith(fontSize: 30)),
+        )
+      else ...[Text(_capitalize(l10n.calendarMonth(_month)), style: Zt.headline), const Spacer()],
       if (_undated.isNotEmpty)
         FocusZone(
           debugLabel: 'calendar-undated',
           child: TvButton(
             label: '${l10n.calendarNoDate}  ·  ${_undated.length}',
             icon: Icons.event_busy_rounded,
+            compact: Phone.on,
             onSelect: () => _choose(l10n.calendarNoDate, _undated),
           ),
         ),
@@ -266,10 +279,12 @@ class _CalendarPageState extends State<CalendarPage> {
       for (var i = 0; i < 7; i++)
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(left: 12),
+            padding: EdgeInsets.only(left: Phone.on ? 6 : 12),
             child: Text(
               format.format(start.add(Duration(days: i))).toUpperCase(),
-              style: Zt.caption.copyWith(letterSpacing: 2, fontWeight: FontWeight.w700),
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: Zt.caption.copyWith(letterSpacing: Phone.on ? 0 : 2, fontWeight: FontWeight.w700),
             ),
           ),
         ),
@@ -295,7 +310,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     child: () {
                       final day = DateTime(start.year, start.month, start.day + w * 7 + d);
                       return Padding(
-                        padding: const EdgeInsets.all(4),
+                        padding: EdgeInsets.all(Phone.on ? 2 : 4),
                         child: _DayCell(
                           day: day,
                           node: _cells[w * 7 + d],
@@ -390,7 +405,7 @@ class _DayCell extends StatelessWidget {
   final VoidCallback onSelect;
   final bool autofocus;
 
-  static const _maxCovers = 3;
+  static int get _maxCovers => Phone.portrait ? 1 : 3;
 
   @override
   Widget build(BuildContext context) {
@@ -413,11 +428,14 @@ class _DayCell extends StatelessWidget {
         child: Opacity(
           opacity: inMonth ? 1 : 0.45,
           child: LayoutBuilder(builder: (context, box) {
-            final coverHeight = (box.maxHeight - 52).clamp(0.0, 200.0);
+            final inset = Phone.on ? 6.0 : 12.0;
+            final coverHeight = (box.maxHeight - (Phone.on ? 42 : 52))
+                .clamp(0.0, Phone.on ? math.max(0.0, (box.maxWidth - 2 * inset) * 1.5) : 200.0)
+                .toDouble();
             return Stack(children: [
-              Positioned(left: 12, top: 8, child: _DayNumber(day: day, today: today)),
+              Positioned(left: inset, top: Phone.on ? 4 : 8, child: _DayNumber(day: day, today: today)),
               if (entries.isNotEmpty && coverHeight > 30)
-                Positioned(left: 12, right: 12, bottom: 10, height: coverHeight, child: _covers(context, coverHeight)),
+                Positioned(left: inset, right: inset, bottom: Phone.on ? 6 : 10, height: coverHeight, child: _covers(context, coverHeight)),
             ]);
           }),
         ),
@@ -483,7 +501,12 @@ class _Cover extends StatelessWidget {
         child: NetImage(
           url: url,
           width: width,
-          fallback: TitleArt(title: e.title, icon: e.isTv ? Icons.tv_rounded : Icons.movie_outlined),
+          fallback: width < 100
+              ? ColoredBox(
+                  color: Zc.surfaceHigh,
+                  child: Icon(e.isTv ? Icons.tv_rounded : Icons.movie_outlined, color: Colors.white38, size: width * 0.5),
+                )
+              : TitleArt(title: e.title, icon: e.isTv ? Icons.tv_rounded : Icons.movie_outlined),
         ),
       ),
     );
@@ -509,7 +532,7 @@ class _DayPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Flexible(child: Text(_capitalize(l10n.calendarDay(d)), style: Zt.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(_capitalize(l10n.calendarDay(d)), style: Phone.landscape ? Zt.title.copyWith(fontSize: 24) : Zt.title, maxLines: Phone.on ? 2 : 1, overflow: TextOverflow.ellipsis)),
             if (relative != null) ...[
               const SizedBox(width: 14),
               Pill(relative.toUpperCase(), color: relative == l10n.calendarToday ? Zc.accent : Zc.surfaceTop),

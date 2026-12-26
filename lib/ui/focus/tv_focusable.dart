@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/gamepad.dart';
 import '../core/input_mode.dart';
+import '../core/phone.dart';
 import '../core/ui_sounds.dart';
 import 'focus_zone.dart';
 
@@ -37,6 +38,7 @@ class _TvFocusableState extends State<TvFocusable> {
   FocusNode? _ownNode;
   FocusNode get _node => widget.focusNode ?? (_ownNode ??= FocusNode());
   bool _focused = false;
+  bool _pressed = false;
   DateTime? _okDown;
 
   @override
@@ -122,15 +124,24 @@ class _TvFocusableState extends State<TvFocusable> {
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onTapDown: Phone.on && widget.onSelect != null ? (_) => setState(() => _pressed = true) : null,
+          onTapCancel: () => _pressed ? setState(() => _pressed = false) : null,
           onTap: widget.onSelect == null
               ? null
               : () {
+                  if (_pressed) setState(() => _pressed = false);
                   _node.requestFocus();
                   _activate();
                 },
           onSecondaryTap: widget.onMenu,
           onLongPress: widget.onMenu,
-          child: widget.builder(context, _focused),
+          child: Phone.on
+              ? AnimatedOpacity(
+                  opacity: _pressed ? 0.6 : 1,
+                  duration: const Duration(milliseconds: 90),
+                  child: widget.builder(context, _focused && !InputMode.isPointer),
+                )
+              : widget.builder(context, _focused),
         ),
       ),
     );

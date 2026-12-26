@@ -41,7 +41,7 @@ class PlayerLoadingView extends StatelessWidget {
       ),
       Positioned(
         left: 120,
-        right: 120,
+        right: Phone.right(),
         bottom: 120,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (logo != null)

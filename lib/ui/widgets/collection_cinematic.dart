@@ -33,7 +33,7 @@ class CinematicCollectionCard extends StatelessWidget {
   static final _members = <String, Future<List<EmbyItem>>>{};
 
   static Future<List<EmbyItem>> _membersOf(AppServices s, EmbyItem c) {
-    final key = c.id.isNotEmpty ? c.id : 'tmdb:${c.tmdbId}';
+    final key = '${s.janus.session.serverUrl}|${c.id.isNotEmpty ? c.id : 'tmdb:${c.tmdbId}'}';
     return _members.putIfAbsent(key, () => s.catalog.collectionItems(c).catchError((Object _) {
           _members.remove(key);
           return const <EmbyItem>[];
@@ -97,7 +97,7 @@ class CinematicCollectionCard extends StatelessWidget {
               left: width * 0.045,
               top: height * 0.1,
               bottom: height * 0.1,
-              width: width * 0.48,
+              width: width * (Phone.on ? 0.5 : 0.48),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
                 Text(
                   l10n.collectionEyebrow.toUpperCase(),
@@ -222,7 +222,7 @@ class _Posters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catalog = AppServicesScope.read(context).catalog;
-    final shown = items.where((i) => catalog.poster(i) != null).take(4).toList();
+    final shown = items.where((i) => catalog.poster(i) != null).take(Phone.on ? 3 : 4).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
     final w = height / 1.5;
     final step = w * 0.62;

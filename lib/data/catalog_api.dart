@@ -137,6 +137,23 @@ final class CatalogApi {
     ];
   }
 
+  Future<List<String>> newestIds() async {
+    final json = await _janus.client.getJson('/Users/$_userId/Items', queryParameters: {
+      'Recursive': 'true',
+      'IncludeItemTypes': 'Movie,Episode',
+      'SortBy': 'DateCreated',
+      'SortOrder': 'Descending',
+      'Limit': '5',
+      'EnableImages': 'false',
+      'EnableUserData': 'false',
+      'EnableTotalRecordCount': 'false',
+    });
+    return [
+      for (final raw in (json['Items'] as List? ?? const []))
+        if (raw is Map && raw['Id'] is String) raw['Id'] as String,
+    ];
+  }
+
   Future<List<EmbyItem>> resume({int limit = 24}) => _list('/Users/$_userId/Items/Resume', {
         'Limit': '$limit',
         'MediaTypes': 'Video',

@@ -139,7 +139,12 @@ class TrailerController extends ChangeNotifier {
       _done = false;
       unawaited(_start());
     }
-    await navigator.push(_TheatreRoute(trailer: this, player: player, title: title));
+    Phone.playback.value = true;
+    try {
+      await navigator.push(_TheatreRoute(trailer: this, player: player, title: title));
+    } finally {
+      Phone.playback.value = false;
+    }
     _watching = false;
     if (_disposed) return;
     final now = player.state.value;

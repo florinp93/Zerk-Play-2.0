@@ -54,6 +54,7 @@ final class PlayerSettings {
     this.transcodeBitrate = 0,
     this.passthrough = const {},
     this.audioExclusive = false,
+    this.audioDevice = '',
     this.stereoDownmix = false,
     this.hdrPassthrough = true,
     this.autoHdr = true,
@@ -125,6 +126,7 @@ final class PlayerSettings {
   final Set<PassthroughCodec> passthrough;
 
   final bool audioExclusive;
+  final String audioDevice;
 
   final bool stereoDownmix;
 
@@ -238,6 +240,7 @@ final class PlayerSettings {
     int? transcodeBitrate,
     Set<PassthroughCodec>? passthrough,
     bool? audioExclusive,
+    String? audioDevice,
     bool? stereoDownmix,
     bool? hdrPassthrough,
     bool? autoHdr,
@@ -307,6 +310,7 @@ final class PlayerSettings {
       transcodeBitrate: transcodeBitrate ?? this.transcodeBitrate,
       passthrough: passthrough ?? this.passthrough,
       audioExclusive: audioExclusive ?? this.audioExclusive,
+      audioDevice: audioDevice ?? this.audioDevice,
       stereoDownmix: stereoDownmix ?? this.stereoDownmix,
       hdrPassthrough: hdrPassthrough ?? this.hdrPassthrough,
       autoHdr: autoHdr ?? this.autoHdr,
@@ -378,6 +382,7 @@ final class PlayerSettings {
         'transcodeBitrate': transcodeBitrate,
         'passthrough': passthrough.map((c) => c.name).toList(),
         'exclusive': audioExclusive,
+        'audioDevice': audioDevice,
         'stereo': stereoDownmix,
         'hdr': hdrPassthrough,
         'autoHdr': autoHdr,
@@ -461,6 +466,7 @@ final class PlayerSettings {
           ? {for (final n in rawPass) ?PassthroughCodec.values.asNameMap()[n]}
           : d.passthrough,
       audioExclusive: pick('exclusive', d.audioExclusive),
+      audioDevice: pick('audioDevice', d.audioDevice),
       stereoDownmix: pick('stereo', d.stereoDownmix),
       hdrPassthrough: pick('hdr', d.hdrPassthrough),
       autoHdr: pick('autoHdr', d.autoHdr),

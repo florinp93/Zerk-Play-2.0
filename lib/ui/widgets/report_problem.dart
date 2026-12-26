@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/phone_bleed.dart';
 import '../../app/app_services.dart';
 import '../../app/hub_link.dart';
 import '../../data/seerr_api.dart';
@@ -17,7 +18,7 @@ Future<void> reportProblem(BuildContext context,
   final seerr = s.seerr;
   if (seerr == null) return;
   final l10n = context.l10n;
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (_) => _ReportDialog(body: season == null ? l10n.reportMovieBody(title) : l10n.reportSeasonBody(title, season)),
   );

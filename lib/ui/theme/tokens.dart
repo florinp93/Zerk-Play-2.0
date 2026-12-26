@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../core/phone.dart';
+
+export '../core/phone.dart';
+
 abstract final class Zc {
   static const background = Color(0xFF0B0B12);
   static const surface = Color(0xFF16161F);
@@ -43,7 +47,7 @@ abstract final class Zc {
 
 abstract final class Zs {
   static const pageInset = 72.0;
-  static const pageTop = 110.0;
+  static double get pageTop => Phone.top(110);
   static const railCollapsed = 40.0;
   static const railExpanded = 300.0;
   static const rowGap = 44.0;

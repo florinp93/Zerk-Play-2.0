@@ -75,7 +75,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return ValueListenableBuilder<List<HubNotice>>(
       valueListenable: HubNotices.items,
       builder: (context, items, _) => ListView(
-        padding: const EdgeInsets.only(left: contentLeft, right: 120, top: 70, bottom: 120),
+        padding: EdgeInsets.only(left: contentLeft, right: Phone.right(), top: Phone.on ? Zs.pageTop : 70, bottom: 120),
         children: [
           Text(l10n.notifications, style: Zt.headline),
           const SizedBox(height: 10),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/phone_bleed.dart';
 import '../../app/app_services.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/sync/watch_together.dart';
@@ -288,7 +289,7 @@ Widget memberStatus(L10n l10n, RoomState room, RoomMember m) {
 }
 
 Future<void> showRoomDialog(BuildContext context) =>
-    showDialog<void>(context: context, builder: (_) => const _RoomDialog());
+    showAppDialog<void>(context: context, builder: (_) => const _RoomDialog());
 
 class _RoomDialog extends StatelessWidget {
   const _RoomDialog();

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_services.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/anime_rows.dart';
+import '../../data/library_model.dart' show LibraryKind;
 import '../../l10n/l10n.dart';
 import '../core/navigation.dart';
 import '../focus/focus_zone.dart';
@@ -142,6 +143,10 @@ class _AnimePageState extends State<AnimePage> {
     if (chosen != null && mounted) _browse('$chosen', filter: AnimeFilter(year: chosen));
   }
 
+  Widget _header(List<Widget> children) => Phone.on
+      ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: children))
+      : Row(children: children);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -150,7 +155,7 @@ class _AnimePageState extends State<AnimePage> {
       key: ValueKey(_shelf),
       rows: _rows,
       hero: _animeHero,
-      header: Row(children: [
+      header: _header([
         Text(l10n.anime, style: Zt.headline),
         const SizedBox(width: 18),
         Text('${index.total}', style: Zt.title.copyWith(color: Zc.textFaint)),

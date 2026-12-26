@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../core/card_marks.dart';
 import '../core/effects.dart';
@@ -116,6 +117,14 @@ class MetaLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = parts.whereType<String>().where((s) => s.isNotEmpty).toList();
+    if (Phone.on) {
+      return Wrap(
+        spacing: 18,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [...leading, for (final t in texts) Text(t, style: style ?? Zt.meta), ...trailing],
+      );
+    }
     final children = <Widget>[...leading];
     for (final t in texts) {
       if (children.isNotEmpty) children.add(Text('  ·  ', style: style ?? Zt.meta));
@@ -123,6 +132,74 @@ class MetaLine extends StatelessWidget {
     }
     children.addAll(trailing);
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: children);
+  }
+}
+
+class _CompactActions extends InheritedWidget {
+  const _CompactActions({required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_CompactActions>() != null;
+
+  @override
+  bool updateShouldNotify(_CompactActions old) => false;
+}
+
+class TitleActions extends StatelessWidget {
+  const TitleActions({super.key, required this.spacing, required this.runSpacing, required this.children});
+
+  final double spacing;
+  final double runSpacing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Phone.on) return Wrap(spacing: spacing, runSpacing: runSpacing, children: children);
+    Widget row(Iterable<Widget> items) =>
+        Wrap(runSpacing: 14, children: [for (final c in items) _GapAfter(gap: 14, child: c)]);
+    final first = children.firstOrNull;
+    if (!Phone.portrait || first is! TvButton || !first.primary) return row(children);
+    return _CompactActions(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: EdgeInsets.only(right: Phone.side), child: first),
+        const SizedBox(height: 16),
+        row(children.skip(1)),
+      ]),
+    );
+  }
+}
+
+class _GapAfter extends SingleChildRenderObjectWidget {
+  const _GapAfter({required this.gap, required super.child});
+
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderGapAfter(gap);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderGapAfter renderObject) => renderObject.gap = gap;
+}
+
+class _RenderGapAfter extends RenderProxyBox {
+  _RenderGapAfter(this._gap);
+
+  double _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  Size _with(Size s) => s.width == 0 ? Size.zero : Size(s.width + _gap, s.height);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(_with(child!.getDryLayout(constraints.loosen())));
+
+  @override
+  void performLayout() {
+    child!.layout(constraints.loosen(), parentUsesSize: true);
+    size = constraints.constrain(_with(child!.size));
   }
 }
 
@@ -166,7 +243,7 @@ class TvButton extends StatelessWidget {
         final bg = focused ? Colors.white : (primary ? accent ?? Zc.accent : Colors.white.withValues(alpha: 0.12));
         final fg = focused ? Zc.background : Colors.white;
         final ic = (focused ? focusedIconColor ?? iconColor : iconColor) ?? fg;
-        if (collapsed && icon != null) {
+        if ((collapsed || !primary && _CompactActions.of(context)) && icon != null) {
           return ExpandingPill(focused: focused, primary: primary, accent: accent, leading: Icon(icon, color: ic, size: 30),
               label: Text(label, style: Zt.label.copyWith(color: fg, fontSize: 22)));
         }
@@ -193,7 +270,13 @@ class TvButton extends StatelessWidget {
                 if (icon != null) Icon(icon, color: ic, size: 30),
                 if (!compact) ...[
                   if (icon != null) const SizedBox(width: 10),
-                  Text(label, style: Zt.label.copyWith(color: fg, fontSize: 22)),
+                  if (Phone.on)
+                    Flexible(
+                      child: Text(label,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.label.copyWith(color: fg, fontSize: 22)),
+                    )
+                  else
+                    Text(label, style: Zt.label.copyWith(color: fg, fontSize: 22)),
                 ],
               ]),
             ),

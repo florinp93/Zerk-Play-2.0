@@ -304,9 +304,9 @@ final class ReleaseCalendar {
     final k = '${tmdb != null ? 'tmdb' : 'seerr'}:$language:$key';
     final hit = _cache[k];
     if (hit != null && DateTime.now().difference(hit.at) < const Duration(minutes: 30)) return hit.json;
-    final json = fetch()..catchError((Object _) {
+    final json = fetch();
+    json.then<void>((_) {}, onError: (Object _) {
       _cache.remove(k);
-      return null;
     });
     _cache[k] = (at: DateTime.now(), json: json);
     return json;

@@ -28,11 +28,13 @@ final class MixedRowSpec {
 }
 
 class MixedRowsView extends StatefulWidget {
-  const MixedRowsView({super.key, required this.rows, this.left = contentLeft, this.header, this.hero});
+  const MixedRowsView({super.key, required this.rows, this.left, this.header, this.hero});
 
   final List<MixedRowSpec> rows;
 
-  final double left;
+  final double? left;
+
+  double get inset => left ?? contentLeft;
 
   final Widget? header;
 
@@ -75,37 +77,51 @@ class _MixedRowsViewState extends State<MixedRowsView> {
         : heroOff
             ? Zs.pageTop + 66
             : math.max(heroHeightOf(heroSize, height, full: 0.42), 340.0);
+    final hero = Align(
+          alignment: Alignment.bottomLeft,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: heroSize == HeroSize.quarter ? 16 : 24),
+            child: ValueListenableBuilder(
+                valueListenable: _hero, builder: (_, info, _) => HeroPanel(info: info, size: heroSize)),
+          ),
+        );
     return Stack(children: [
       Positioned.fill(
         child: ValueListenableBuilder(
             valueListenable: _hero, builder: (_, info, _) => Backdrop(url: info?.backdrop, dim: heroOff ? 0.35 : 0)),
       ),
-      if (widget.header != null) Positioned(left: widget.left, top: Zs.pageTop, child: widget.header!),
-      if (!heroOff)
+      if (widget.header != null && !Phone.on) Positioned(left: widget.inset, top: Zs.pageTop, child: widget.header!),
+      if (!heroOff && !Phone.on)
         Positioned(
-          left: widget.left,
-          right: 600,
+          left: widget.inset,
+          right: Phone.right(600),
           top: 0,
           height: heroHeight,
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: heroSize == HeroSize.quarter ? 16 : 24),
-              child: ValueListenableBuilder(
-                  valueListenable: _hero, builder: (_, info, _) => HeroPanel(info: info, size: heroSize)),
-            ),
-          ),
+          child: hero,
         ),
       Positioned.fill(
-        top: heroHeight,
+        top: Phone.on ? 0 : heroHeight,
         child: CardTrailers(
           child: FutureBuilder<int>(
             future: _firstNonEmpty,
             builder: (context, first) => RowsScrollView(
               key: ValueKey(first.data),
               controller: _scroll,
-              top: heroOff && widget.header == null ? 64 : 20,
+              top: Phone.on ? 0 : heroOff && widget.header == null ? 64 : 20,
               children: [
+                if (Phone.on && widget.header != null)
+                  Padding(
+                    padding: EdgeInsets.only(left: widget.inset, right: Phone.side, top: Zs.pageTop, bottom: heroOff ? 24 : 0),
+                    child: widget.header!,
+                  ),
+              if (Phone.on && !heroOff)
+                SizedBox(
+                  height: heroHeight,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: widget.inset, right: Phone.right(600)),
+                    child: hero,
+                  ),
+                ),
                 for (final (i, row) in widget.rows.indexed) _row(row, autofocus: first.data == i),
               ],
             ),
@@ -136,7 +152,7 @@ class _MixedRowsViewState extends State<MixedRowsView> {
         return Padding(
           padding: const EdgeInsets.only(bottom: Zs.rowGap),
           child: MediaRow(
-            left: widget.left,
+            left: widget.inset,
             title: row.title(context.l10n),
             height: cardAreaHeight(row.style),
             gap: row.style == CardStyle.ranked ? 8 : Zs.cardGap,

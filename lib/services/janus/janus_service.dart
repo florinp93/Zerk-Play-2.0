@@ -157,6 +157,19 @@ final class JanusService {
     return _session!;
   }
 
+  Future<void> adopt({
+    required String serverUrl,
+    required ServerKind kind,
+    required String accessToken,
+    required String userId,
+  }) async {
+    await _store.setString(_kServerUrl, serverUrl);
+    await _store.setString(_kServerKind, kind.name);
+    await _store.setString(_kAccessToken, accessToken);
+    await _store.setString(_kUserId, userId);
+    await restoreSession();
+  }
+
   Future<void> moveServer(Uri url) async {
     final current = session;
     final client = EmbyClient(
@@ -169,6 +182,7 @@ final class JanusService {
       accessToken: current.accessToken,
     );
     await client.getJson('/Users/${current.userId}');
+    if (!identical(_session, current)) throw StateError('The session changed.');
     await _store.setString(_kServerUrl, url.toString());
     _session = EmbySession(
       serverUrl: url,

@@ -214,19 +214,18 @@ class _RequestPageState extends State<RequestPage> {
         padding: EdgeInsets.only(top: size.height * 0.16, bottom: 120),
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: pageLeft, right: 120),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ClipRRect(
+            padding: EdgeInsets.only(left: pageLeft, right: Phone.right()),
+            child: PhoneSplit(
+              gap: 56,
+              leading: ClipRRect(
                 borderRadius: BorderRadius.circular(Zs.radius),
                 child: SizedBox(
-                  width: 280,
-                  height: 420,
+                  width: Phone.on ? 200 : 280,
+                  height: Phone.on ? 300 : 420,
                   child: NetImage(url: m.poster(width: 500), width: 280, fallback: TitleArt(title: m.title)),
                 ),
               ),
-              const SizedBox(width: 56),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Pill(statusLabel, color: statusColor, textColor: Zc.background),
                     if (release?.notOut ?? false) ...[const SizedBox(width: 10), ReleasePill(release)],
@@ -264,7 +263,7 @@ class _RequestPageState extends State<RequestPage> {
                   FocusZone(
                     debugLabel: 'request-actions',
                     revealsTop: true,
-                    child: Wrap(spacing: 18, children: [
+                    child: Wrap(spacing: 18, runSpacing: Phone.on ? 14 : 0, children: [
                       if (_libraryItem != null)
                         TvButton(
                           label: l10n.openInLibrary,
@@ -310,17 +309,16 @@ class _RequestPageState extends State<RequestPage> {
                       child: Text(_message!, style: Zt.body.copyWith(color: _messageIsError ? Zc.danger : Zc.success)),
                     ),
                 ]),
-              ),
-            ]),
+            ),
           ),
           if (m.isTv && m.seasons.isNotEmpty) ...[
             const SizedBox(height: 50),
             Padding(
-              padding: const EdgeInsets.only(left: pageLeft, bottom: 18),
+              padding: EdgeInsets.only(left: pageLeft, bottom: 18),
               child: Text(l10n.seasons, style: Zt.rowTitle),
             ),
             Padding(
-              padding: const EdgeInsets.only(left: pageLeft, right: 120),
+              padding: EdgeInsets.only(left: pageLeft, right: Phone.right()),
               child: FocusZone(
                 debugLabel: 'seasons',
                 child: Wrap(spacing: 16, runSpacing: 16, children: [

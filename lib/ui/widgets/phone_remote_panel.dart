@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/phone_bleed.dart';
 import '../../l10n/l10n.dart';
 import '../../services/phone_remote/phone_remote.dart';
 import '../focus/focus_zone.dart';
@@ -9,7 +10,7 @@ import '../theme/tokens.dart';
 import 'common.dart';
 import 'remote_setup_panel.dart' show QrView;
 
-Future<void> showPhoneRemoteDialog(BuildContext context) => showDialog<void>(
+Future<void> showPhoneRemoteDialog(BuildContext context) => showAppDialog<void>(
       context: context,
       builder: (context) => Dialog(
         backgroundColor: Zc.surfaceHigh,

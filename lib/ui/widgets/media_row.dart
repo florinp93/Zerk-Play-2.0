@@ -6,13 +6,13 @@ import '../theme/tokens.dart';
 import 'common.dart';
 import 'scroll_arrows.dart';
 
-const double contentLeft = Zs.railCollapsed + 56;
+double get contentLeft => Phone.on ? Phone.side : Zs.railCollapsed + 56;
 
 double posterGridCardWidth(double width, int columns) =>
-    ((width - contentLeft - 120 - Zs.cardGap * (columns - 1)) / columns).clamp(100.0, 600.0);
+    ((width - contentLeft - Phone.right() - Zs.cardGap * (columns - 1)) / columns).clamp(100.0, 600.0);
 
 int posterGridColumns(double width, double cardWidth) =>
-    ((width - contentLeft - 120 + Zs.cardGap) / (cardWidth + Zs.cardGap)).floor().clamp(1, 24);
+    ((width - contentLeft - Phone.right() + Zs.cardGap) / (cardWidth * (Phone.portrait ? 0.75 : 1) + Zs.cardGap)).floor().clamp(1, 24);
 
 double captionSpace(BuildContext context, double base) =>
     base + 48 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0.0, 2.0);
@@ -26,11 +26,13 @@ class MediaRow extends StatefulWidget {
     required this.height,
     this.trailingTitle,
     this.gap = Zs.cardGap,
-    this.left = contentLeft,
+    this.left,
     this.idOf,
   });
 
-  final double left;
+  final double? left;
+
+  double get inset => left ?? contentLeft;
 
   final String title;
   final Widget? trailingTitle;
@@ -46,7 +48,7 @@ class MediaRow extends StatefulWidget {
 }
 
 class _MediaRowState extends State<MediaRow> {
-  late final _controller = RevealController(mode: RevealMode.anchored, anchor: widget.left);
+  late final _controller = RevealController(mode: RevealMode.anchored, anchor: widget.inset);
 
   @override
   void dispose() {
@@ -72,7 +74,7 @@ class _MediaRowState extends State<MediaRow> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Padding(
-        padding: EdgeInsets.only(left: widget.left, bottom: 18),
+        padding: EdgeInsets.only(left: widget.inset, bottom: 18),
         child: Row(children: [
           Text(widget.title, style: Zt.rowTitle),
           if (widget.trailingTitle != null) ...[const SizedBox(width: 16), widget.trailingTitle!],
@@ -82,7 +84,7 @@ class _MediaRowState extends State<MediaRow> {
         height: widget.height,
         child: PointerScrollArrows(
           controller: _controller,
-          leftInset: widget.left,
+          leftInset: widget.inset,
           child: FocusZone(
             debugLabel: 'row:${widget.title}',
             child: ListView.separated(
@@ -90,7 +92,7 @@ class _MediaRowState extends State<MediaRow> {
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
-              padding: EdgeInsets.symmetric(horizontal: widget.left),
+              padding: EdgeInsets.symmetric(horizontal: widget.inset),
               itemCount: widget.itemCount,
               separatorBuilder: (_, _) => SizedBox(width: widget.gap),
               itemBuilder: _itemAt,
@@ -113,7 +115,7 @@ class SkeletonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Padding(
+      Padding(
         padding: EdgeInsets.only(left: contentLeft, bottom: 18),
         child: SkeletonBox(width: 240, height: 28, radius: 6),
       ),
@@ -122,7 +124,7 @@ class SkeletonRow extends StatelessWidget {
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: contentLeft),
+          padding: EdgeInsets.symmetric(horizontal: contentLeft),
           itemCount: count,
           separatorBuilder: (_, _) => const SizedBox(width: Zs.cardGap),
           itemBuilder: (_, _) => SkeletonBox(width: cardWidth, height: cardHeight),

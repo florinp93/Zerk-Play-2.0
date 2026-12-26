@@ -85,6 +85,7 @@ Map<String, String> audioOptions(PlayerSettings settings, {required bool linux})
     'audio-spdif': spdif,
     if (spdif.isNotEmpty) ...{'audio-stream-silence': 'yes', 'audio-buffer': '0.5'},
     if (!linux) 'audio-exclusive': settings.audioExclusive ? 'yes' : 'no',
+    if (settings.audioDevice.isNotEmpty) 'audio-device': settings.audioDevice,
     'audio-channels': downmix ? 'stereo' : 'auto',
     if (downmix) 'af': '@${DialogueDownmix.mpvLabel}:${DialogueDownmix.mpvFilter}',
   };

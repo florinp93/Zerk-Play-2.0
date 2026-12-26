@@ -110,7 +110,7 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
     final size = AppServicesScope.of(context).settings.posterSize;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(left: pageLeft, top: Zs.pageTop, right: 120, bottom: 26),
+        padding: EdgeInsets.only(left: pageLeft, top: Zs.pageTop, right: Phone.right(), bottom: 26),
         child: Row(children: [
           Text(widget.library.name, style: Zt.headline),
           const SizedBox(width: 18),
@@ -125,7 +125,7 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
       Expanded(
         child: albums != null && albums.isEmpty
             ? Padding(
-                padding: const EdgeInsets.only(left: pageLeft),
+                padding: EdgeInsets.only(left: pageLeft),
                 child: Text(_book ? l10n.noBooks : l10n.noAlbums, style: Zt.body),
               )
             : LayoutBuilder(builder: (context, box) {
@@ -136,7 +136,7 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
                   child: GridView.builder(
                     controller: _grid,
                     clipBehavior: Clip.none,
-                    padding: const EdgeInsets.fromLTRB(pageLeft, 16, 120, 140),
+                    padding: EdgeInsets.fromLTRB(pageLeft, 16, Phone.right(), 140),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
                       mainAxisSpacing: 26,
@@ -244,11 +244,15 @@ class _AlbumPageState extends State<AlbumPage> {
         final discs = tracks.map((t) => t.parentIndexNumber).toSet().length > 1;
         final resume = widget.book ? Audiobooks.resumePoint(tracks) : null;
         return PageScrollView(
-          padding: const EdgeInsets.only(top: Zs.pageTop, bottom: 120),
+          padding: EdgeInsets.only(top: Zs.pageTop, bottom: 120),
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: pageLeft, right: 120),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              padding: EdgeInsets.only(left: pageLeft, right: Phone.right()),
+              child: Flex(
+                  direction: Phone.portrait ? Axis.vertical : Axis.horizontal,
+                  mainAxisSize: Phone.portrait ? MainAxisSize.min : MainAxisSize.max,
+                  crossAxisAlignment: Phone.portrait ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+                  children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(Zs.radius),
                   child: SizedBox.square(
@@ -260,9 +264,11 @@ class _AlbumPageState extends State<AlbumPage> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 48),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SizedBox(width: 48, height: 24),
+                Flexible(
+                  flex: Phone.portrait ? 0 : 1,
+                  fit: Phone.portrait ? FlexFit.loose : FlexFit.tight,
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(album.name, style: Zt.display, maxLines: 2, overflow: TextOverflow.ellipsis),
                     if (album.albumArtist != null) ...[
                       const SizedBox(height: 10),
@@ -278,7 +284,7 @@ class _AlbumPageState extends State<AlbumPage> {
                     FocusZone(
                       debugLabel: 'album-actions',
                       revealsTop: true,
-                      child: Wrap(spacing: 18, children: [
+                      child: Wrap(spacing: 18, runSpacing: 12, children: [
                         TvButton(
                           label: resume == null ? l10n.play : l10n.resumeAction,
                           icon: Icons.play_arrow_rounded,
@@ -300,7 +306,7 @@ class _AlbumPageState extends State<AlbumPage> {
             FocusZone(
               debugLabel: 'album-tracks',
               child: Padding(
-                padding: const EdgeInsets.only(left: pageLeft - 24, right: 96),
+                padding: EdgeInsets.only(left: pageLeft - 24, right: Phone.on ? Phone.side : 96),
                 child: Column(children: [
                   for (final (i, t) in tracks.indexed)
                     _TrackRow(

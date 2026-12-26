@@ -48,6 +48,7 @@ class MainActivity : FlutterActivity() {
         if (flutterView != null && engine != null) ImeProxy.install(flutterView, engine.dartExecutor.binaryMessenger, tv)
         if (engine != null) Updater.install(this, engine.dartExecutor.binaryMessenger)
         if (engine != null) TvHome.install(this, engine.dartExecutor.binaryMessenger)
+        if (engine != null) PhoneOrientation.install(this, engine.dartExecutor.binaryMessenger, tv)
         if (engine != null) KeepAwake.install(this, engine.dartExecutor.binaryMessenger)
         if (engine != null) TlsTrust.install(engine.dartExecutor.binaryMessenger)
         if (engine != null) UiSounds.install(this, engine.dartExecutor.binaryMessenger) { player?.playing == true }

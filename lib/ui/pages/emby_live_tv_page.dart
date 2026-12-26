@@ -153,7 +153,7 @@ class _EmbyLiveTvPageState extends State<EmbyLiveTvPage> {
     return Stack(children: [
       Positioned.fill(child: Backdrop(url: current == null ? null : _tv.programArt(current), dim: 0.6)),
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 56),
+        padding: EdgeInsets.only(left: contentLeft, top: Phone.top(70), right: Phone.on ? Phone.side : 56),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
             Text(l10n.liveTv, style: Zt.headline),
@@ -191,8 +191,8 @@ class _EmbyLiveTvPageState extends State<EmbyLiveTvPage> {
                   ),
                 ),
               ),
-              const SizedBox(width: 36),
-              SizedBox(
+              if (!Phone.portrait) const SizedBox(width: 36),
+              if (!Phone.portrait) SizedBox(
                 width: 500,
                 child: _Schedule(
                   key: ValueKey(focused.id),
@@ -255,7 +255,7 @@ class _ChannelRow extends StatelessWidget {
             ),
             child: Row(children: [
               SizedBox(
-                width: 58,
+                width: Phone.portrait ? 44 : 58,
                 child: Text(channel.number ?? '', style: Zt.label.copyWith(fontSize: 20, color: muted)),
               ),
               ChannelLogo(channel: channel, url: logo),

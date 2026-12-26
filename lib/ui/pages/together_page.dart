@@ -22,7 +22,7 @@ class TogetherPage extends StatelessWidget {
         final l10n = context.l10n;
         final room = together.room;
         return Padding(
-          padding: const EdgeInsets.only(left: contentLeft, top: 90, right: 120),
+          padding: EdgeInsets.only(left: contentLeft, top: Phone.top(90), right: Phone.right()),
           child: FocusZone(
             debugLabel: 'together',
             child: ListView(padding: const EdgeInsets.only(bottom: 120), children: [

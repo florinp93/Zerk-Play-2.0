@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/phone_bleed.dart';
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
 import '../../app/hub_link.dart';
 import '../../app/promo.dart';
 import '../../app/release.dart';
+import '../../app/server_profiles.dart';
 import '../../core/host.dart';
 import '../../core/log/app_log.dart';
 import '../../core/log/log_upload.dart';
@@ -34,13 +36,16 @@ import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
 import '../shell/shell.dart';
 import '../theme/tokens.dart';
+import '../widgets/audio_device_row.dart';
 import '../widgets/common.dart';
 import '../widgets/display_setting_rows.dart';
 import '../widgets/exit_app.dart';
+import '../widgets/guide_timeline.dart';
 import '../widgets/media_row.dart';
 import '../widgets/phone_remote_panel.dart';
 import '../widgets/remote_setup_panel.dart';
 import '../widgets/setting_rows.dart';
+import '../widgets/side_panel.dart';
 import '../widgets/subtitle_preview.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/value_slider.dart';
@@ -151,7 +156,7 @@ class _SettingsPageState extends State<SettingsPage> {
       final id = await LogUpload.send();
       if (!context.mounted) return;
       UiSounds.play(UiSound.select);
-      await showDialog<void>(context: context, builder: (_) => _LogsSentDialog(id: id));
+      await showAppDialog<void>(context: context, builder: (_) => _LogsSentDialog(id: id));
     } catch (e) {
       UiSounds.play(UiSound.error);
       if (context.mounted) showToast(context, l10n.sendLogsFailed('$e'), duration: const Duration(seconds: 5));
@@ -162,8 +167,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (Phone.on) return _phone(context);
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, top: 90, right: 120),
+      padding: EdgeInsets.only(left: contentLeft, top: Phone.top(90), right: Phone.right()),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(
           width: 420,
@@ -208,28 +214,73 @@ class _SettingsPageState extends State<SettingsPage> {
           ]),
         ),
         const SizedBox(width: 70),
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: Zm.normal,
-            transitionBuilder: (child, animation) => ExcludeFocus(
-              excluding: child.key != ValueKey(_section),
-              child: FadeTransition(opacity: animation, child: child),
-            ),
-            child: KeyedSubtree(
-              key: ValueKey(_section),
-              child: FocusZone(
-                debugLabel: 'settings-${_section.name}',
-                child: ListView(
-                  padding: const EdgeInsets.only(top: 100, bottom: 120),
-                  children: _player == null ? const [] : _items(_section, _player!),
-                ),
-              ),
-            ),
-          ),
-        ),
+        Expanded(child: _pane()),
       ]),
     );
   }
+
+  Widget _pane() => AnimatedSwitcher(
+        duration: Zm.normal,
+        transitionBuilder: (child, animation) => ExcludeFocus(
+          excluding: child.key != ValueKey(_section),
+          child: FadeTransition(opacity: animation, child: child),
+        ),
+        child: KeyedSubtree(
+          key: ValueKey(_section),
+          child: FocusZone(
+            debugLabel: 'settings-${_section.name}',
+            child: ListView(
+              padding: EdgeInsets.only(top: Phone.on ? 8 : 100, bottom: Phone.on ? 48 : 120),
+              children: _player == null ? const [] : _items(_section, _player!),
+            ),
+          ),
+        ),
+      );
+
+  Widget _phone(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: EdgeInsets.only(left: contentLeft, top: Zs.pageTop, bottom: 20),
+          child: Text(context.l10n.settings, style: Zt.headline),
+        ),
+        SizedBox(
+          height: 60,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: contentLeft),
+            children: [
+              for (final s in _Section.values.where((s) => s.shown))
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: TvFocusable(
+                    onSelect: () => setState(() => _section = s),
+                    builder: (context, focused) {
+                      final lit = focused || s == _section;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        decoration: BoxDecoration(
+                          color: lit ? Colors.white : Zc.surfaceHigh,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Row(children: [
+                          Icon(s.icon, color: lit ? Zc.background : Zc.textMuted, size: 26),
+                          const SizedBox(width: 10),
+                          Text(s.label(context.l10n), style: Zt.label.copyWith(color: lit ? Zc.background : Zc.text)),
+                        ]),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: contentLeft),
+            child: _pane(),
+          ),
+        ),
+      ]);
 
   Widget _intro(String text) => Padding(padding: const EdgeInsets.only(bottom: 20), child: Text(text, style: Zt.body));
 
@@ -543,6 +594,12 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           SettingToggleRow(title: l10n.stereoDownmix, subtitle: l10n.stereoDownmixHint,
               value: p.stereoDownmix, enabled: !p.confOnly, onChanged: (v) => _savePlayer(p.copyWith(stereoDownmix: v))),
+          if (Host.isDesktop)
+            AudioDeviceRow(
+              value: p.audioDevice,
+              enabled: !p.confOnly,
+              onChanged: (v) => _savePlayer(p.copyWith(audioDevice: v)),
+            ),
           if (Host.isWindows)
             SettingToggleRow(title: l10n.exclusiveAudio, subtitle: l10n.exclusiveAudioHint,
                 value: p.audioExclusive, enabled: !p.confOnly, onChanged: (v) => _savePlayer(p.copyWith(audioExclusive: v))),
@@ -1081,6 +1138,13 @@ class _SettingsPageState extends State<SettingsPage> {
         ];
       case _Section.liveTv:
         return [
+          SettingChoiceRow<int>(
+            title: l10n.guideRange,
+            subtitle: l10n.guideRangeHint,
+            value: app.guideWindow,
+            options: {for (final m in guideWindowChoices) m: guideWindowLabel(l10n, m)},
+            onChanged: (v) => services.updateSettings(app.copyWith(guideWindow: v)),
+          ),
           _intro(l10n.liveTvIntro),
           SettingTextRow(
             title: l10n.xtreamServer,
@@ -1218,10 +1282,40 @@ class _SettingsPageState extends State<SettingsPage> {
             value: app.acceptInvalidCertificates,
             onChanged: (v) => services.updateSettings(app.copyWith(acceptInvalidCertificates: v)),
           ),
+          SettingHeader(l10n.savedServers),
+          for (final p in services.otherServers)
+            SettingActionRow(
+              title: p.label,
+              subtitle: p.detail,
+              icon: Icons.swap_horiz_rounded,
+              onSelect: () => services.switchServer(p),
+            ),
+          SettingActionRow(
+            title: l10n.addServer,
+            subtitle: l10n.addServerHint,
+            icon: Icons.add_rounded,
+            onSelect: () => services.addServer(),
+          ),
+          if (services.otherServers.isNotEmpty)
+            SettingActionRow(
+              title: l10n.removeServer,
+              subtitle: l10n.removeServerHint,
+              icon: Icons.delete_outline_rounded,
+              onSelect: () => _removeServer(services),
+            ),
+          const SizedBox(height: 26),
           SettingActionRow(title: l10n.signOut, icon: Icons.logout_rounded, onSelect: () => services.signOut()),
           SettingActionRow(title: l10n.exitApp, icon: Icons.power_settings_new_rounded, onSelect: () => confirmExit(context)),
         ];
     }
+  }
+
+  Future<void> _removeServer(AppServices services) async {
+    final chosen = await showSidePanel<ServerProfile>(context, title: context.l10n.removeServer, options: [
+      for (final p in services.otherServers)
+        PanelOption(value: p, title: p.label, subtitle: p.detail, icon: Icons.delete_outline_rounded),
+    ]);
+    if (chosen != null) await services.removeServer(chosen);
   }
 
   void _toast(String text) => showToast(context, text);
@@ -1276,7 +1370,7 @@ class _AdvancedVideoPageState extends State<_AdvancedVideoPage> {
     final l10n = context.l10n;
     final p = _p;
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, top: 90, right: 120),
+      padding: EdgeInsets.only(left: contentLeft, top: Phone.top(90), right: Phone.right()),
       child: SizedBox(
         width: 1100,
         child: FocusZone(

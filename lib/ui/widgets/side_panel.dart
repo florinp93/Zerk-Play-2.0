@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
+import '../core/phone_bleed.dart';
 import '../theme/tokens.dart';
 import 'net_image.dart';
 
@@ -20,15 +21,19 @@ Future<T?> showSidePanel<T>(BuildContext context,
     {required String title, required List<PanelOption<T>> options, ValueChanged<T>? onFocus, String? header}) {
   return Navigator.of(context).push<T>(PageRouteBuilder<T>(
     opaque: false,
-    barrierColor: Colors.black54,
+    barrierColor: Phone.on ? null : Colors.black54,
     barrierDismissible: true,
     transitionDuration: Zm.normal,
     reverseTransitionDuration: Zm.fast,
     pageBuilder: (_, _, _) => _SidePanel<T>(title: title, options: options, onFocus: onFocus, header: header),
-    transitionsBuilder: (_, anim, _, child) => SlideTransition(
-      position: Tween(begin: const Offset(0.15, 0), end: Offset.zero).animate(CurvedAnimation(parent: anim, curve: Zm.curve)),
-      child: FadeTransition(opacity: anim, child: child),
-    ),
+    transitionsBuilder: (_, anim, _, child) => Stack(fit: StackFit.expand, children: [
+      if (Phone.on)
+        IgnorePointer(child: FadeTransition(opacity: anim, child: const Bleed(child: ColoredBox(color: Colors.black54)))),
+      SlideTransition(
+        position: Tween(begin: const Offset(0.15, 0), end: Offset.zero).animate(CurvedAnimation(parent: anim, curve: Zm.curve)),
+        child: FadeTransition(opacity: anim, child: child),
+      ),
+    ]),
   ));
 }
 
@@ -48,11 +53,13 @@ class _SidePanel<T> extends StatelessWidget {
       child: Material(
         color: Zc.surface,
         child: SizedBox(
-          width: 680,
+          width: Phone.portrait ? 600 : 680,
           height: double.infinity,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: Stack(fit: StackFit.expand, children: [
+            Bleed(insets: PhoneBleed.of(context).copyWith(left: 0), child: const ColoredBox(color: Zc.surface)),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(56, 72, 56, header == null ? 28 : 10),
+              padding: EdgeInsets.fromLTRB(Phone.on ? 40 : 56, Phone.on ? 40 : 72, Phone.on ? 40 : 56, header == null ? 28 : 10),
               child: Text(title, style: Zt.headline),
             ),
             if (header != null)
@@ -118,6 +125,7 @@ class _SidePanel<T> extends StatelessWidget {
                 ),
               ),
             ),
+          ]),
           ]),
         ),
       ),

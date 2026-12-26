@@ -149,7 +149,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: 70, right: 120, bottom: 30),
+        padding: EdgeInsets.only(left: contentLeft, top: Phone.top(70), right: Phone.right(), bottom: 30),
         child: Row(children: [
           Text(context.l10n.collections, style: Zt.headline),
           const Spacer(),
@@ -195,13 +195,13 @@ class _CollectionsPageState extends State<CollectionsPage> {
           builder: (context, snap) {
             if (!snap.hasData) {
               return snap.hasError
-                  ? Padding(padding: const EdgeInsets.only(left: contentLeft), child: Text('${snap.error}', style: Zt.body))
+                  ? Padding(padding: EdgeInsets.only(left: contentLeft), child: Text('${snap.error}', style: Zt.body))
                   : const _BuildProgress();
             }
             final items = _sorted(snap.data!);
             if (items.isEmpty) {
               return Padding(
-                padding: const EdgeInsets.only(left: contentLeft),
+                padding: EdgeInsets.only(left: contentLeft),
                 child: Text(
                     AppServicesScope.read(context).catalog.collections == null
                         ? context.l10n.noCollectionsTmdb
@@ -218,9 +218,9 @@ class _CollectionsPageState extends State<CollectionsPage> {
                 controller: _grid,
                 clipBehavior: Clip.none,
                 scrollCacheExtent: const ScrollCacheExtent.pixels(800),
-                padding: const EdgeInsets.fromLTRB(contentLeft, 10, 120, 140),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
+                padding: EdgeInsets.fromLTRB(contentLeft, 10, Phone.right(), 140),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: Phone.on ? (Phone.portrait ? 1 : 2) : 3,
                   mainAxisSpacing: 36,
                   crossAxisSpacing: 36,
                   childAspectRatio: 1 / 0.42,
@@ -249,10 +249,10 @@ class _CollectionsPageState extends State<CollectionsPage> {
           controller: _grid,
           clipBehavior: Clip.none,
           scrollCacheExtent: const ScrollCacheExtent.pixels(700),
-          padding: const EdgeInsets.fromLTRB(contentLeft, 10, 120, 140),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 40,
+          padding: EdgeInsets.fromLTRB(contentLeft, 10, Phone.right(), 140),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: Phone.portrait ? 1 : 2,
+            mainAxisSpacing: Phone.on ? 24 : 40,
             crossAxisSpacing: 40,
             childAspectRatio: 1 / CinematicCollectionCard.aspect,
           ),
@@ -278,7 +278,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
             controller: _grid,
             clipBehavior: Clip.none,
             scrollCacheExtent: const ScrollCacheExtent.pixels(900),
-            padding: const EdgeInsets.fromLTRB(contentLeft, 10, 120, 140),
+            padding: EdgeInsets.fromLTRB(contentLeft, 10, Phone.right(), 140),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: columns,
               mainAxisSpacing: 26,
@@ -314,7 +314,7 @@ class _BuildProgress extends StatelessWidget {
       builder: (context, p, _) => p == null
           ? const SizedBox.shrink()
           : Padding(
-              padding: const EdgeInsets.only(left: contentLeft),
+              padding: EdgeInsets.only(left: contentLeft),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(context.l10n.buildingCollections((p * 100).round()), style: Zt.body),
                 const SizedBox(height: 16),

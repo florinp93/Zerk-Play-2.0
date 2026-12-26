@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/phone_bleed.dart';
 import '../../l10n/l10n.dart';
 import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
@@ -119,7 +120,14 @@ class SettingChoiceRow<T> extends StatelessWidget {
         title: title,
         subtitle: subtitle,
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(options[value] ?? '$value', style: Zt.label.copyWith(color: _trailingColor(focused))),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: Phone.portrait ? 210 : double.infinity),
+            child: Text(options[value] ?? '$value',
+                maxLines: Phone.portrait ? 2 : null,
+                overflow: Phone.portrait ? TextOverflow.ellipsis : null,
+                textAlign: TextAlign.end,
+                style: Zt.label.copyWith(color: _trailingColor(focused))),
+          ),
           const SizedBox(width: 8),
           const Icon(Icons.chevron_right_rounded, size: 30),
         ]),
@@ -142,7 +150,7 @@ class SettingTextRow extends StatelessWidget {
     final shown = value.isEmpty ? context.l10n.notSet : (obscure ? '•' * value.length.clamp(0, 16) : value);
     return TvFocusable(
       onSelect: () async {
-        final result = await showDialog<String>(context: context, builder: (_) => _TextDialog(title: title, initial: value, hint: hint, obscure: obscure));
+        final result = await showAppDialog<String>(context: context, builder: (_) => _TextDialog(title: title, initial: value, hint: hint, obscure: obscure));
         if (result != null) onChanged(result.trim());
       },
       builder: (context, focused) => _RowShell(
@@ -160,7 +168,7 @@ class SettingTextRow extends StatelessWidget {
 
 Future<String?> showTextInputDialog(BuildContext context,
         {required String title, String initial = '', String? hint, String? action, String? Function(String)? validate}) =>
-    showDialog<String>(
+    showAppDialog<String>(
         context: context,
         builder: (_) => _TextDialog(title: title, initial: initial, hint: hint, action: action, validate: validate));
 

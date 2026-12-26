@@ -126,6 +126,12 @@ class _EventPageState extends State<EventPage> {
         _ => null,
       };
 
+  Widget _actions(List<Widget> children) => Phone.portrait
+      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, c) in children.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 14), child: c),
+        ])
+      : Wrap(spacing: 16, runSpacing: 16, children: children);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -155,7 +161,7 @@ class _EventPageState extends State<EventPage> {
             padding: EdgeInsets.only(top: math.max(MediaQuery.sizeOf(context).height * 0.16, Zs.pageTop), bottom: 120),
             children: [
               Padding(
-                padding: const EdgeInsets.only(left: pageLeft, right: 700),
+                padding: EdgeInsets.only(left: pageLeft, right: Phone.right(700)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Pill(content.event.name.toUpperCase(), color: accent, textColor: Colors.white),
                   const SizedBox(height: 14),
@@ -165,12 +171,12 @@ class _EventPageState extends State<EventPage> {
                     Text(text, style: Zt.body),
                   ],
                   const SizedBox(height: 22),
-                  EventStatus(content: content),
+                  EventStatus(content: content, barWidth: Phone.portrait ? double.infinity : 320),
                   const SizedBox(height: 30),
                   FocusZone(
                     debugLabel: 'event-page-actions',
                     revealsTop: true,
-                    child: Wrap(spacing: 16, runSpacing: 16, children: [
+                    child: _actions([
                       if (next != null)
                         TvButton(
                           label: l10n.watchNextTitle(next.name),

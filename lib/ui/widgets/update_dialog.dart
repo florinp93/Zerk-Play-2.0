@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../core/phone_bleed.dart';
 import '../../l10n/l10n.dart';
 import '../../services/updater/updater.dart';
 import '../core/playback_launcher.dart';
@@ -24,7 +25,7 @@ Future<void> checkForUpdate(BuildContext context, {bool quiet = true}) async {
     if (!quiet) showToast(context, l10n.upToDate);
     return;
   }
-  await showDialog<void>(context: context, builder: (_) => _UpdateDialog(update: update!));
+  await showAppDialog<void>(context: context, builder: (_) => _UpdateDialog(update: update!));
 }
 
 class _UpdateDialog extends StatefulWidget {

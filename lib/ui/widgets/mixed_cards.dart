@@ -32,7 +32,7 @@ enum CardStyle {
 }
 
 const double spotlightWidth = 640;
-const double _rankWidth = 118;
+double get _rankWidth => Phone.on ? 64 : 118;
 
 double cardAreaHeight(CardStyle style) => cardImageHeight(style) + cardCaptionSpace(style);
 
@@ -188,7 +188,7 @@ class RankedCard extends StatelessWidget {
             ]),
           ),
         ),
-        Padding(padding: const EdgeInsets.only(left: _rankWidth), child: child),
+        Padding(padding: EdgeInsets.only(left: _rankWidth), child: child),
       ]),
     );
   }

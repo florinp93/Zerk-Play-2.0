@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/host.dart';
 import '../focus/focus_zone.dart';
 import 'navigation.dart';
+import 'phone.dart';
 import 'text_focus.dart';
 
 abstract final class InputMode {
@@ -67,6 +68,7 @@ class _InputModeDetectorState extends State<InputModeDetector> {
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || !_navKeys.contains(event.logicalKey)) return false;
     if (focusedTextField() != null) {
+      if (Phone.on) return false;
       InputMode.pointer.value = false;
       return false;
     }
@@ -83,6 +85,7 @@ class _InputModeDetectorState extends State<InputModeDetector> {
         if (_isMouse(e) && e.delta.distanceSquared > 4) InputMode.usePointer();
       },
       onPointerDown: (e) {
+        if (Phone.on) InputMode.usePointer();
         if (!_isMouse(e)) return;
         InputMode.usePointer();
         if (e.buttons & kBackMouseButton != 0) {

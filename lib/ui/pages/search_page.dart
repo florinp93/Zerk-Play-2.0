@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../core/emby/models/emby_item.dart';
-import '../../core/host.dart';
 import '../../data/catalog_api.dart';
 import '../../data/recommendations.dart';
 import '../../data/seerr_api.dart';
 import '../../l10n/l10n.dart';
 import '../core/playback_launcher.dart';
+import '../core/device_keyboard.dart';
 import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
 import '../core/cover_text.dart';
@@ -28,6 +28,7 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   final _controller = TextEditingController();
   final _field = FocusNode(debugLabel: 'search-field');
+  late final _keyboard = DeviceKeyboard(_field);
   Timer? _debounce;
   String _query = '';
   bool _searching = false;
@@ -50,6 +51,7 @@ class _SearchPageState extends State<SearchPage> {
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
+    _keyboard.dispose();
     _field.dispose();
     super.dispose();
   }
@@ -184,14 +186,14 @@ class _SearchPageState extends State<SearchPage> {
     final nothing = _query.length >= 2 && !_searching && _movies.isEmpty && _shows.isEmpty &&
         _episodes.isEmpty && _collections.isEmpty && _requestable.isEmpty;
     return ListView(
-      padding: const EdgeInsets.only(top: 70, bottom: 140),
+      padding: EdgeInsets.only(top: Phone.top(70), bottom: 140),
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: contentLeft, right: 600, bottom: 28),
+          padding: EdgeInsets.only(left: contentLeft, right: Phone.right(600), bottom: 28),
           child: FocusZone(
             debugLabel: 'search-field',
             child: ListenableBuilder(
-              listenable: _field,
+              listenable: Listenable.merge([_field, _keyboard]),
               builder: (context, _) => AnimatedContainer(
                 duration: Zm.fast,
                 padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 6),
@@ -208,7 +210,7 @@ class _SearchPageState extends State<SearchPage> {
                       controller: _controller,
                       focusNode: _field,
                       autofocus: true,
-                      keyboardType: Host.isAndroid ? TextInputType.none : null,
+                      keyboardType: _keyboard.type,
                       onChanged: _onChanged,
                       onSubmitted: (v) {
                         _search(v.trim());
@@ -229,13 +231,17 @@ class _SearchPageState extends State<SearchPage> {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: contentLeft, bottom: 40),
-          child: TvKeyboard(controller: _controller, onChanged: _onChanged),
+        if (!Phone.on) Padding(
+          padding: EdgeInsets.only(left: contentLeft, bottom: 40),
+          child: TvKeyboard(
+            controller: _controller,
+            onChanged: _onChanged,
+            onDeviceKeyboard: _keyboard.available ? _keyboard.open : null,
+          ),
         ),
         if (nothing)
           Padding(
-            padding: const EdgeInsets.only(left: contentLeft),
+            padding: EdgeInsets.only(left: contentLeft),
             child: Text(context.l10n.noResultsFor(_query), style: Zt.body),
           ),
         if (_movies.isNotEmpty) _posterRow(context.l10n.movies, _movies),

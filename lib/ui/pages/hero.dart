@@ -115,7 +115,14 @@ class HeroInfo {
       );
 }
 
-double heroHeightOf(HeroSize size, double screenHeight, {required double full}) => switch (size) {
+double heroHeightOf(HeroSize size, double screenHeight, {required double full}) => Phone.on
+    ? switch (size) {
+        HeroSize.off => 0,
+        HeroSize.quarter => 260,
+        HeroSize.half => 330,
+        HeroSize.full => Phone.portrait ? 640 : screenHeight * 0.72,
+      }
+    : switch (size) {
       HeroSize.full => screenHeight * full,
       HeroSize.half => screenHeight * 0.34,
       HeroSize.quarter => screenHeight * 0.25,
@@ -155,7 +162,7 @@ class HeroPanel extends StatelessWidget {
           ? const SizedBox.shrink()
           : SizedBox(
               key: ValueKey(i.key),
-              width: 980,
+              width: Phone.portrait ? MediaQuery.sizeOf(context).width - 2 * Phone.side : 980,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 if (i.eyebrow != null) ...[
                   Text(i.eyebrow!.toUpperCase(),
@@ -265,7 +272,7 @@ class _RequestBanner extends StatelessWidget {
     final waiting = release?.notOut ?? false;
     final text = switch (a) {
       Availability.pending || Availability.processing when waiting => l10n.bannerAwaitingRelease,
-      Availability.none => l10n.bannerNotInLibrary,
+      Availability.none => Phone.on ? l10n.notInLibrary : l10n.bannerNotInLibrary,
       Availability.pending => l10n.bannerPending,
       Availability.processing => l10n.bannerProcessing,
       Availability.downloading => l10n.bannerDownloading,

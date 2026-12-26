@@ -118,7 +118,7 @@ class _MoodShelfState extends State<MoodShelf> {
           padding: const EdgeInsets.only(bottom: Zs.rowGap),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
-              padding: const EdgeInsets.only(left: contentLeft, bottom: 18),
+              padding: EdgeInsets.only(left: contentLeft, bottom: 18),
               child: Text(context.l10n.moodShelfTitle, style: Zt.rowTitle),
             ),
             SizedBox(
@@ -132,7 +132,7 @@ class _MoodShelfState extends State<MoodShelf> {
                   controller: _controller,
                   scrollDirection: Axis.horizontal,
                   clipBehavior: Clip.none,
-                  padding: const EdgeInsets.only(left: contentLeft, right: contentLeft, top: 14),
+                  padding: EdgeInsets.only(left: contentLeft, right: contentLeft, top: 14),
                   itemCount: moods.length,
                   separatorBuilder: (_, _) => const SizedBox(width: Zs.cardGap),
                   itemBuilder: (context, i) {

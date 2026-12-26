@@ -10,7 +10,6 @@ import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
 import '../widgets/media_row.dart';
 import '../widgets/mixed_cards.dart';
-import 'details_parts.dart';
 import 'tag_page.dart';
 
 void openTag(BuildContext context, TitleTag tag) =>
@@ -35,16 +34,18 @@ String? tagRowTitle(L10n l10n, TitleTag tag) {
 }
 
 class TagRow extends StatelessWidget {
-  const TagRow({super.key, required this.tags, this.left = pageLeft});
+  const TagRow({super.key, required this.tags, this.left});
 
   final List<TitleTag> tags;
-  final double left;
+  final double? left;
+
+  double get inset => left ?? contentLeft;
 
   @override
   Widget build(BuildContext context) {
     if (tags.isEmpty) return const SizedBox.shrink();
     return MediaRow(
-      left: left,
+      left: inset,
       title: context.l10n.tags,
       height: 84,
       gap: 14,
@@ -84,16 +85,18 @@ class _TagChip extends StatelessWidget {
 }
 
 class MoreLikeThisRow extends StatelessWidget {
-  const MoreLikeThisRow({super.key, required this.items, this.left = pageLeft});
+  const MoreLikeThisRow({super.key, required this.items, this.left});
 
   final MixedItems items;
-  final double left;
+  final double? left;
+
+  double get inset => left ?? contentLeft;
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     return MediaRow(
-      left: left,
+      left: inset,
       title: context.l10n.moreLikeThis,
       height: cardAreaHeight(CardStyle.poster),
       itemCount: items.length,

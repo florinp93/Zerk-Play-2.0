@@ -264,7 +264,7 @@ class _SeriesPageState extends State<SeriesPage> {
         padding: EdgeInsets.only(top: size.height * 0.16, bottom: 120),
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: pageLeft, right: 700),
+            padding: EdgeInsets.only(left: pageLeft, right: Phone.right(700)),
             child: TitleBlock(
               item: series,
               logo: c.logo(series),
@@ -278,21 +278,21 @@ class _SeriesPageState extends State<SeriesPage> {
           ),
           if (series.overview != null)
             Padding(
-              padding: const EdgeInsets.only(left: pageLeft, right: 760, top: 22),
+              padding: EdgeInsets.only(left: pageLeft, right: Phone.right(760), top: 22),
               child: OverviewText(title: series.name, text: series.overview!, maxLines: 3),
             ),
           if (next != null)
             Padding(
-              padding: const EdgeInsets.only(left: pageLeft, top: 18),
+              padding: EdgeInsets.only(left: pageLeft, top: 18),
               child: Text(l10n.upNextEpisode('${next.episodeCode ?? ''}  ${next.name}'), style: Zt.meta.copyWith(color: Zc.text)),
             ),
           const SizedBox(height: 30),
           Padding(
-            padding: const EdgeInsets.only(left: pageLeft),
+            padding: EdgeInsets.only(left: pageLeft),
             child: FocusZone(
               debugLabel: 'series-actions',
               revealsTop: true,
-              child: Wrap(spacing: 18, children: [
+              child: TitleActions(spacing: 18, runSpacing: 0, children: [
                 TvButton(focusNode: _playNode, label: playLabel, icon: Icons.play_arrow_rounded, primary: true, onSelect: _playMain),
                 if (next?.resumePosition != null)
                   TvButton(label: l10n.fromBeginning, icon: Icons.replay_rounded, collapsed: true, onSelect: () => _playEpisode(next!, fromStart: true)),
@@ -387,7 +387,7 @@ class _SeriesPageState extends State<SeriesPage> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
-            padding: const EdgeInsets.symmetric(horizontal: pageLeft),
+            padding: EdgeInsets.symmetric(horizontal: pageLeft),
             itemCount: _seasons.length,
             separatorBuilder: (_, _) => SizedBox(width: posters ? 22 : 12),
             itemBuilder: (context, i) {

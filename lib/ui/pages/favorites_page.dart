@@ -112,10 +112,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
           ),
         );
     return PageScrollView(
-      padding: const EdgeInsets.only(top: 70, bottom: 120),
+      padding: EdgeInsets.only(top: Phone.top(70), bottom: 120),
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: contentLeft, right: 120, bottom: 26),
+          padding: EdgeInsets.only(left: contentLeft, right: Phone.right(), bottom: 26),
           child: Row(children: [
             Text(l10n.favorites, style: Zt.headline),
             const Spacer(),
@@ -136,7 +136,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           SkeletonRow(cardWidth: posterW, cardHeight: posterW * 1.5)
         else if (empty)
           Padding(
-            padding: const EdgeInsets.only(left: contentLeft, right: 120),
+            padding: EdgeInsets.only(left: contentLeft, right: Phone.right()),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
               child: Text(l10n.favoritesEmpty, style: Zt.body),

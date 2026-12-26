@@ -129,7 +129,7 @@ class _ChannelPageState extends State<ChannelPage> {
     return Stack(children: [
       Positioned.fill(child: Backdrop(url: selected == null ? null : tv.programArt(selected), dim: 0.2)),
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120),
+        padding: EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: Phone.right()),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             ChannelLogo(channel: channel, url: tv.logo(channel), width: 132, height: 84),

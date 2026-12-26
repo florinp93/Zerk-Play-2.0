@@ -11,12 +11,14 @@ import '../../l10n/l10n.dart';
 import '../core/clock_format.dart';
 import '../core/navigation.dart';
 import '../core/playback_launcher.dart';
+import '../core/input_mode.dart';
 import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
 import '../widgets/backdrop.dart';
 import '../widgets/channel_card.dart';
 import '../widgets/common.dart';
 import '../widgets/live_loaders.dart';
+import '../widgets/guide_timeline.dart';
 import '../widgets/media_row.dart' show contentLeft;
 import '../widgets/net_image.dart';
 import 'channel_page.dart';
@@ -161,10 +163,10 @@ class _EmbyGuidePageState extends State<EmbyGuidePage> {
         child: ValueListenableBuilder(valueListenable: _art, builder: (context, art, _) => Backdrop(url: art, dim: 0.55)),
       ),
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 48),
+        padding: EdgeInsets.only(left: contentLeft, top: Phone.on ? 12 : Zs.pageTop, right: Phone.on ? Phone.side : 48),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
-            height: 200,
+            height: Phone.on ? 150 : 200,
             child: ValueListenableBuilder(
               valueListenable: _focus,
               builder: (context, f, _) {
@@ -218,26 +220,26 @@ class _Preview extends StatelessWidget {
       ClipRRect(
         borderRadius: BorderRadius.circular(Zs.radius),
         child: SizedBox(
-          width: 320,
-          height: 180,
+          width: Phone.on ? 230 : 320,
+          height: Phone.on ? 130 : 180,
           child: Stack(fit: StackFit.expand, children: [
             const ColoredBox(color: Zc.surface),
             if (art != null) NetImage(url: art, width: 320, fallback: const SizedBox.shrink()),
             if (art == null)
-              Center(child: ChannelLogo(channel: channel, url: tv.logo(channel), width: 180, height: 110))
+              Center(child: ChannelLogo(channel: channel, url: tv.logo(channel), width: Phone.on ? 130 : 180, height: Phone.on ? 80 : 110))
             else
               Positioned(left: 10, top: 10, child: ChannelLogo(channel: channel, url: tv.logo(channel), width: 80, height: 50)),
             if (on) Positioned(left: 0, right: 0, bottom: 0, child: ProgressStrip(p.progress(now), height: 5)),
           ]),
         ),
       ),
-      const SizedBox(width: 32),
+      SizedBox(width: Phone.on ? 20 : 32),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text([if (channel.number != null) channel.number, channel.name].join('  ·  '),
               maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.caption.copyWith(fontSize: 19, color: Zc.textMuted)),
           const SizedBox(height: 8),
-          Text(p?.title ?? l10n.liveNoGuide, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.headline.copyWith(fontSize: 38)),
+          Text(p?.title ?? l10n.liveNoGuide, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.headline.copyWith(fontSize: Phone.on ? 28 : 38)),
           if (p != null) ...[
             const SizedBox(height: 8),
             Row(children: [
@@ -261,7 +263,7 @@ class _Preview extends StatelessWidget {
             ]),
             if (p.overview != null) ...[
               const SizedBox(height: 10),
-              Text(p.overview!, maxLines: 2, overflow: TextOverflow.ellipsis, style: Zt.caption.copyWith(fontSize: 18, color: Zc.textMuted)),
+              Text(p.overview!, maxLines: Phone.on ? 1 : 2, overflow: TextOverflow.ellipsis, style: Zt.caption.copyWith(fontSize: 18, color: Zc.textMuted)),
             ],
           ],
         ]),
@@ -272,8 +274,7 @@ class _Preview extends StatelessWidget {
 
 const _rowHeight = 84.0;
 const _headerHeight = 44.0;
-const _channelWidth = 290.0;
-const _window = Duration(minutes: 150);
+double get _channelWidth => Phone.portrait ? 176 : 290;
 const _slot = Duration(minutes: 30);
 
 DateTime _floorSlot(DateTime t) => DateTime(t.year, t.month, t.day, t.hour, t.minute - t.minute % 30);
@@ -312,6 +313,15 @@ class _GridState extends State<_Grid> {
   int _row = 0;
   late DateTime _cursor = widget.now;
   late DateTime _start = _floorSlot(widget.now);
+
+  Duration get _window => guideWindowOf(AppServicesScope.read(context).settings);
+
+  void _pan(int slots) => setState(() {
+        _start = panGuide(_start, _slot * slots, earliest: _floorSlot(_earliest), latest: _floorSlot(_latest), window: _window);
+        if (_cursor.isBefore(_start)) _cursor = _start;
+        final end = _start.add(_window);
+        if (!_cursor.isBefore(end)) _cursor = end.subtract(_slot);
+      });
 
   DateTime get _earliest => widget.from;
   DateTime get _latest => widget.from.add(_span);
@@ -416,8 +426,9 @@ class _GridState extends State<_Grid> {
     return Focus(
       focusNode: _node,
       onKeyEvent: _onKey,
-      onFocusChange: (f) => setState(() => _focused = f),
-      child: LayoutBuilder(builder: (context, box) {
+      onFocusChange: (f) => setState(() => _focused = f && !(Phone.on && InputMode.isPointer)),
+      child: GuidePan(onPan: _pan, child: LayoutBuilder(builder: (context, box) {
+        AppServicesScope.of(context);
         final width = box.maxWidth - _channelWidth;
         final perMinute = width / _window.inMinutes;
         double x(DateTime t) => t.difference(_start).inSeconds / 60 * perMinute;
@@ -429,8 +440,7 @@ class _GridState extends State<_Grid> {
               child: Row(children: [
                 SizedBox(
                   width: _channelWidth,
-                  child: Text(DateFormat.MMMEd(l10n.localeName).format(_start),
-                      style: Zt.caption.copyWith(fontSize: 17, color: Zc.textMuted)),
+                  child: GuideCorner(start: _start, onPan: _pan),
                 ),
                 Expanded(
                   child: Stack(clipBehavior: Clip.hardEdge, children: [
@@ -471,7 +481,7 @@ class _GridState extends State<_Grid> {
               child: IgnorePointer(child: Container(width: 2, color: Zc.accent.withValues(alpha: 0.85))),
             ),
         ]);
-      }),
+      })),
     );
   }
 
@@ -528,19 +538,19 @@ class _GridState extends State<_Grid> {
             onTap: () => tap(widget.now),
             onLongPress: () => widget.onMenu(c),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: EdgeInsets.symmetric(horizontal: Phone.portrait ? 6 : 12),
               decoration: BoxDecoration(
                 color: cursorRow && _focused ? Colors.white.withValues(alpha: 0.12) : Zc.background.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(children: [
-                SizedBox(
+                if (!Phone.portrait) SizedBox(
                   width: 52,
                   child: Text(c.number ?? '', style: Zt.caption.copyWith(fontSize: 18, color: cursorRow ? Zc.text : Zc.textFaint)),
                 ),
-                ChannelLogo(channel: c, url: tv.logo(c), width: 84, height: 56),
-                const SizedBox(width: 12),
-                Expanded(child: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Zt.label.copyWith(fontSize: 17))),
+                ChannelLogo(channel: c, url: tv.logo(c), width: Phone.portrait ? 60 : 84, height: Phone.portrait ? 40 : 56),
+                SizedBox(width: Phone.portrait ? 8 : 12),
+                Expanded(child: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Zt.label.copyWith(fontSize: Phone.portrait ? 15 : 17))),
               ]),
             ),
           ),

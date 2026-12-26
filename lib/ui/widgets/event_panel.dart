@@ -75,6 +75,98 @@ class EventPanel extends StatelessWidget {
   final void Function(Object item)? onFocusItem;
   final bool autofocus;
 
+  Widget _cards(BuildContext context, List<Object> upNext, double left, double height) => MediaRow(
+        left: left,
+        title: context.l10n.upNext,
+        height: height,
+        itemCount: upNext.length,
+        itemBuilder: (context, i) => Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: mixedCard(
+            context,
+            upNext[i],
+            style: CardStyle.poster,
+            onFocus: () => onFocusItem?.call(upNext[i]),
+          ),
+        ),
+      );
+
+  Widget _sideBySide(BuildContext context, List<TvButton> buttons) => LayoutBuilder(builder: (context, box) {
+        const gap = 14.0, chrome = 102.0;
+        final each = (box.maxWidth - gap * (buttons.length - 1)) / buttons.length;
+        final fits = buttons.every((b) {
+          final text = TextPainter(
+            text: TextSpan(text: b.label, style: DefaultTextStyle.of(context).style.merge(Zt.label.copyWith(fontSize: 22))),
+            textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final width = text.width;
+          text.dispose();
+          return width + chrome <= each;
+        });
+        return Flex(
+          direction: fits ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: fits ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, b) in buttons.indexed) ...[
+              if (i > 0) const SizedBox(width: gap, height: gap),
+              fits ? Expanded(child: b) : b,
+            ],
+          ],
+        );
+      });
+
+  Widget _portrait(BuildContext context, Color accent, Object? next, List<Object> upNext, double cardH) {
+    final l10n = context.l10n;
+    final line = BorderSide(color: accent.withValues(alpha: 0.45), width: 1.5);
+    return Container(
+      clipBehavior: Clip.hardEdge,
+      padding: const EdgeInsets.only(top: 28, bottom: 6),
+      decoration: BoxDecoration(
+        border: Border(top: line, bottom: line),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.lerp(Zc.background, accent, 0.30)!.withValues(alpha: 0.92),
+            Color.lerp(Zc.background, accent, 0.08)!.withValues(alpha: 0.82),
+          ],
+        ),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: contentLeft),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Pill(content.event.name.toUpperCase(), color: accent, textColor: Colors.white),
+            const SizedBox(height: 12),
+            EventStatus(content: content, barWidth: double.infinity),
+            const SizedBox(height: 22),
+            FocusZone(
+              debugLabel: 'event-actions',
+              child: _sideBySide(context, [
+                TvButton(
+                  label: l10n.openEvent,
+                  icon: Icons.auto_awesome_rounded,
+                  primary: true,
+                  accent: accent,
+                  autofocus: autofocus,
+                  onSelect: onOpen,
+                ),
+                if (next != null)
+                  TvButton(label: l10n.watchNext, icon: Icons.play_arrow_rounded, onSelect: () => onOpenItem(next)),
+              ]),
+            ),
+          ]),
+        ),
+        if (upNext.isNotEmpty) ...[
+          const SizedBox(height: 30),
+          _cards(context, upNext, contentLeft, cardH),
+        ],
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -82,9 +174,10 @@ class EventPanel extends StatelessWidget {
     final next = content.next;
     final upNext = content.upNext();
     final cardH = cardAreaHeight(CardStyle.poster);
+    if (Phone.portrait) return _portrait(context, accent, next, upNext, cardH);
     return RevealBox(
       child: Padding(
-        padding: const EdgeInsets.only(left: contentLeft - 24, right: 48),
+        padding: EdgeInsets.only(left: contentLeft - 24, right: Phone.on ? Phone.side - 24 : 48),
         child: Container(
           clipBehavior: Clip.antiAlias,
           foregroundDecoration: BoxDecoration(
@@ -143,21 +236,7 @@ class EventPanel extends StatelessWidget {
               Expanded(
                 child: upNext.isEmpty
                     ? const SizedBox.shrink()
-                    : MediaRow(
-                        left: 0,
-                        title: l10n.upNext,
-                        height: cardH,
-                        itemCount: upNext.length,
-                        itemBuilder: (context, i) => Padding(
-                          padding: const EdgeInsets.only(top: 14),
-                          child: mixedCard(
-                            context,
-                            upNext[i],
-                            style: CardStyle.poster,
-                            onFocus: () => onFocusItem?.call(upNext[i]),
-                          ),
-                        ),
-                      ),
+                    : _cards(context, upNext, 0, cardH),
               ),
             ]),
           ),

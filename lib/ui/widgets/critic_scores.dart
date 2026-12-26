@@ -56,7 +56,7 @@ class _CriticScoresState extends State<CriticScores> {
         if (r == null) return const SizedBox.shrink();
         final style = Zt.meta.copyWith(color: Zc.text);
         Widget score(Widget mark, String value) => Padding(
-              padding: const EdgeInsets.only(left: 22),
+              padding: Phone.on ? const EdgeInsets.only(right: 18) : const EdgeInsets.only(left: 22),
               child: Row(mainAxisSize: MainAxisSize.min, children: [mark, const SizedBox(width: 8), Text(value, style: style)]),
             );
         return Row(mainAxisSize: MainAxisSize.min, children: [

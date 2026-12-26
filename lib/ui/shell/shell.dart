@@ -12,10 +12,12 @@ import '../../app/notifications.dart';
 import '../../app/promo.dart';
 import '../../core/log/app_log.dart';
 import '../../data/user_profile.dart';
+import '../../data/library_model.dart' show LibraryKind;
 import '../../l10n/l10n.dart';
 import '../../playback/live_session.dart' show LiveShare;
 import '../../playback/sync/watch_together.dart';
 import '../../services/updater/updater.dart';
+import '../core/phone_bleed.dart';
 import '../core/input_mode.dart';
 import '../core/navigation.dart';
 import '../core/playback_launcher.dart';
@@ -49,6 +51,7 @@ import '../widgets/wall_clock.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/media_row.dart' show contentLeft;
 import '../widgets/net_image.dart';
+import '../widgets/side_panel.dart';
 import '../widgets/server_status.dart';
 import '../widgets/zerk_logo.dart';
 
@@ -150,12 +153,14 @@ class _ShellState extends State<Shell> {
   StreamSubscription<RoomState>? _roomSub;
   String? _roomCode;
 
+  void _goTo(ShellTab tab) {
+    if (mounted && _tab != tab) _select(tab);
+  }
+
   @override
   void initState() {
     super.initState();
-    Shell._go = (tab) {
-      if (mounted && _tab != tab) _select(tab);
-    };
+    Shell._go = _goTo;
     if (kReleaseMode && Updater.supported) {
       Future.delayed(const Duration(seconds: 5), () => mounted ? checkForUpdate(context) : null);
     }
@@ -302,7 +307,7 @@ class _ShellState extends State<Shell> {
 
   @override
   void dispose() {
-    Shell._go = null;
+    if (Shell._go == _goTo) Shell._go = null;
     unawaited(_roomSub?.cancel());
     playbackActiveNotifier.removeListener(_onPlayback);
     _services.promo.moment.removeListener(_onPromoMoment);
@@ -331,6 +336,7 @@ class _ShellState extends State<Shell> {
       _tab = tab;
       _visited.add(tab);
     });
+    if (Phone.on) return;
     final top = _services.settings.menuLayout == MenuLayout.top;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!ZoneNavigator.move(top ? TraversalDirection.down : TraversalDirection.right)) _enterPage(tab);
@@ -357,7 +363,7 @@ class _ShellState extends State<Shell> {
   }
 
   bool _onBack() {
-    if (!_railFocused) {
+    if (!_railFocused && !Phone.on) {
       _focusRail();
       UiSounds.play(UiSound.back);
       return true;
@@ -398,15 +404,16 @@ class _ShellState extends State<Shell> {
             ),
           ),
       if (effect != null) Positioned.fill(child: EventEffectLayer(effect: effect)),
-      if (clock && layout != MenuLayout.top)
+      if (clock && !Phone.on && layout != MenuLayout.top)
         const Positioned(top: 44, right: 72, child: IgnorePointer(child: WallClock(shadow: true))),
       Positioned(
-        top: 28,
+        top: Phone.on ? 12 : 28,
         left: contentLeft,
-        right: clock && layout != MenuLayout.top ? 300 : 72,
+        right: Phone.on ? Phone.side : clock && layout != MenuLayout.top ? 300 : 72,
         child: ServerStatusBanner(home: _tab == ShellTab.home),
       ),
     ]);
+    if (Phone.on) return _phoneShell(context, services, tabs, pages);
     if (layout == MenuLayout.top) {
       return BackHandler(
         onBack: _onBack,
@@ -506,10 +513,93 @@ class _ShellState extends State<Shell> {
     );
   }
 
-  static const _railPush = Zs.railExpanded + 24 - contentLeft;
+  static double get _railPush => Zs.railExpanded + 24 - contentLeft;
   static const _railPinnedInset = 24.0;
   static const _railHide = Zs.railExpanded + 140;
   static const _topBarHeight = 104.0;
+
+  static const _phoneOrder = [
+    ShellTab.home,
+    ShellTab.search,
+    ShellTab.movies,
+    ShellTab.shows,
+    ShellTab.liveTv,
+    ShellTab.myList,
+    ShellTab.favorites,
+    ShellTab.libraries,
+  ];
+
+  Widget _phoneShell(BuildContext context, AppServices services, List<ShellTab> tabs, Widget pages) {
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom;
+    final portrait = Phone.portrait;
+    final barHeight = !portrait || keyboard > 0 ? 0.0 : Phone.barHeight;
+    final left = portrait ? 0.0 : Phone.railWidth;
+    final bottom = barHeight + keyboard;
+    final safe = PhoneBleed.of(context);
+    final bleed = portrait ? EdgeInsets.only(top: safe.top) : safe.copyWith(left: 0, bottom: keyboard > 0 ? 0 : safe.bottom);
+    final size = Size(media.size.width - left, media.size.height - bottom);
+    return BackHandler(
+      onBack: _onBack,
+      child: Material(
+        color: Zc.background,
+        child: Stack(children: [
+          Positioned(
+            left: left,
+            top: 0,
+            right: 0,
+            bottom: bottom,
+            child: ClipRect(
+              clipper: BleedClipper(bleed),
+              child: MediaQuery(
+                data: media.copyWith(size: size, viewInsets: EdgeInsets.zero),
+                child: PhoneBleed(insets: bleed, child: pages),
+              ),
+            ),
+          ),
+          if (portrait ? barHeight > 0 : true)
+            Positioned(
+              left: 0,
+              top: portrait ? null : 0,
+              right: portrait ? 0 : null,
+              bottom: 0,
+              width: portrait ? null : Phone.railWidth,
+              height: portrait ? Phone.barHeight : null,
+              child: _menu(FocusZone(
+                key: _railZoneKey,
+                debugLabel: 'phone-bar',
+                preferredEntry: () => _railNodes[_tab],
+                child: _PhoneBar(
+                  tabs: [for (final t in _phoneOrder) if (tabs.contains(t)) t].take(4).toList(),
+                  current: _tab,
+                  vertical: !portrait,
+                  nodes: _railNodes,
+                  onSelect: _select,
+                  onMenu: () => _phoneMenu(context, services, tabs),
+                ),
+              )),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _phoneMenu(BuildContext context, AppServices services, List<ShellTab> tabs) async {
+    final l10n = context.l10n;
+    final locked = _locked(services, tabs);
+    final ordered = [
+      for (final entry in _railOrder)
+        for (final t in entry is _Group ? entry.tabs : [entry as ShellTab])
+          if (tabs.contains(t)) t,
+      if (tabs.contains(ShellTab.profile)) ShellTab.profile,
+      ShellTab.settings,
+    ];
+    final chosen = await showSidePanel<ShellTab>(context, title: l10n.menu, options: [
+      for (final t in ordered)
+        PanelOption(value: t, title: t.label(l10n), icon: locked.contains(t) ? Icons.lock_rounded : t.icon, selected: t == _tab),
+    ]);
+    if (chosen != null && mounted) _select(chosen);
+  }
 
   Set<ShellTab> _locked(AppServices services, List<ShellTab> tabs) =>
       {for (final t in tabs) if (_promoShown(services, t) && !services.pairedJustNow) t};
@@ -1133,4 +1223,70 @@ class BrandLogo extends StatelessWidget {
             ),
     );
   }
+}
+
+class _PhoneBar extends StatelessWidget {
+  const _PhoneBar({
+    required this.tabs,
+    required this.current,
+    required this.vertical,
+    required this.nodes,
+    required this.onSelect,
+    required this.onMenu,
+  });
+
+  final List<ShellTab> tabs;
+  final ShellTab current;
+  final bool vertical;
+  final Map<ShellTab, FocusNode> nodes;
+  final ValueChanged<ShellTab> onSelect;
+  final VoidCallback onMenu;
+
+  Widget _item(IconData icon, String label, bool selected, VoidCallback onTap, {FocusNode? node, bool dot = false}) => Expanded(
+        child: TvFocusable(
+          focusNode: node,
+          reveal: false,
+          onSelect: onTap,
+          builder: (context, focused) {
+            final color = focused || selected ? Zc.text : Zc.textFaint;
+            return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              AnimatedContainer(
+                duration: Zm.fast,
+                width: 72,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: focused ? Zc.accent : (selected ? Zc.accent.withValues(alpha: 0.35) : Colors.transparent),
+                  borderRadius: BorderRadius.circular(21),
+                ),
+                child: Badge(isLabelVisible: dot, backgroundColor: Zc.danger, child: Icon(icon, size: 30, color: color)),
+              ),
+              const SizedBox(height: 4),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.caption.copyWith(fontSize: 17, color: color)),
+            ]);
+          },
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        Bleed(
+          insets: vertical ? PhoneBleed.of(context).copyWith(right: 0) : PhoneBleed.of(context).copyWith(top: 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFF101019),
+              border: vertical
+                  ? const Border(right: BorderSide(color: Color(0x14FFFFFF)))
+                  : const Border(top: BorderSide(color: Color(0x14FFFFFF))),
+            ),
+          ),
+        ),
+        ValueListenableBuilder<int>(
+          valueListenable: HubNotices.unread,
+          builder: (context, unread, _) => Flex(direction: vertical ? Axis.vertical : Axis.horizontal, children: [
+            for (final t in tabs) _item(t.icon, t.label(context.l10n), t == current, () => onSelect(t), node: nodes[t]),
+            _item(Icons.menu_rounded, context.l10n.menu, !tabs.contains(current), onMenu, dot: unread > 0),
+          ]),
+        ),
+      ]);
 }

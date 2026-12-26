@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr/qr.dart';
 
+import '../core/phone_bleed.dart';
 import '../../app/app_services.dart';
 import '../../l10n/l10n.dart';
 import '../../services/remote_setup/remote_setup_server.dart';
@@ -169,7 +170,7 @@ class _QrPainter extends CustomPainter {
   bool shouldRepaint(_QrPainter old) => old.image != image;
 }
 
-Future<void> showRemoteSetupDialog(BuildContext context) => showDialog<void>(
+Future<void> showRemoteSetupDialog(BuildContext context) => showAppDialog<void>(
   context: context,
   builder: (context) => Dialog(
     backgroundColor: Zc.surfaceHigh,

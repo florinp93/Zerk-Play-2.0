@@ -36,6 +36,54 @@ enum LibrarySort {
       };
 }
 
+final class SortChoice {
+  const SortChoice(this.sort, this.descending);
+
+  SortChoice.of(this.sort) : descending = sort.descending;
+
+  static SortChoice? parse(String? raw, List<LibrarySort> allowed) {
+    final parts = (raw ?? '').split(':');
+    final sort = LibrarySort.values.asNameMap()[parts.first];
+    if (sort == null || !allowed.contains(sort)) return null;
+    return SortChoice(sort, parts.length < 2 ? sort.descending : parts[1] == 'desc');
+  }
+
+  final LibrarySort sort;
+  final bool descending;
+
+  bool get directed => sort != LibrarySort.random;
+
+  SortChoice get flipped => SortChoice(sort, !descending);
+
+  String get stored => '${sort.name}:${descending ? 'desc' : 'asc'}';
+
+  static String pageKey({required String kind, required List<String> libraryIds, required bool anime}) =>
+      !anime && libraryIds.length == 1 ? 'library:${libraryIds.first}' : kind;
+
+  static String _nameKey(String name) => name.toLowerCase().replaceFirst(RegExp(r'^(the|a|an)\s+'), '');
+
+  void order(List<EmbyItem> items, {bool byName = true}) {
+    int newest(DateTime? a, DateTime? b) => (b ?? DateTime(1900)).compareTo(a ?? DateTime(1900));
+    switch (sort) {
+      case LibrarySort.name:
+        if (byName) items.sort((a, b) => _nameKey(a.name).compareTo(_nameKey(b.name)));
+      case LibrarySort.added:
+        items.sort((a, b) => newest(a.dateCreated, b.dateCreated));
+      case LibrarySort.episodeAdded:
+        items.sort((a, b) => newest(a.dateLastMediaAdded ?? a.dateCreated, b.dateLastMediaAdded ?? b.dateCreated));
+      case LibrarySort.released:
+        items.sort((a, b) => newest(a.premiereDate, b.premiereDate));
+      case LibrarySort.rating:
+        items.sort((a, b) => (b.communityRating ?? 0).compareTo(a.communityRating ?? 0));
+      case LibrarySort.played:
+        items.sort((a, b) => newest(a.lastPlayedDate, b.lastPlayedDate));
+      case LibrarySort.random:
+        items.shuffle();
+    }
+    if (directed && descending != sort.descending) items.setAll(0, items.reversed.toList());
+  }
+}
+
 enum LibraryFilter {
   all,
   unwatched,
@@ -60,7 +108,7 @@ enum LibraryFilter {
 }
 
 final class LibraryModel extends ChangeNotifier {
-  LibraryModel(this._s, this.kind, {this.parentId, this.animeTypes, this.animeFilter = const AnimeFilter()}) : sort = kind == LibraryKind.folder ? LibrarySort.name : LibrarySort.added;
+  LibraryModel(this._s, this.kind, {this.parentId, this.animeTypes, this.animeFilter = const AnimeFilter()});
 
   static const pageSize = 120;
 
@@ -73,7 +121,18 @@ final class LibraryModel extends ChangeNotifier {
   String? picked;
   List<String> choiceIds = const [];
 
-  LibrarySort sort;
+  SortChoice get _default => SortChoice.of(kind == LibraryKind.folder ? LibrarySort.name : LibrarySort.added);
+
+  String get _sortKey => SortChoice.pageKey(kind: kind.name, libraryIds: libraryIds, anime: kind == LibraryKind.anime);
+
+  SortChoice get choice {
+    final s = _s;
+    if (!s.isSignedIn) return _default;
+    return SortChoice.parse(s.settings.librarySortOf(s.janus.session.userId, _sortKey), sorts) ?? _default;
+  }
+
+  LibrarySort get sort => choice.sort;
+
   LibraryFilter filter = LibraryFilter.all;
   String? genre;
   List<String> genres = const [];
@@ -169,8 +228,15 @@ final class LibraryModel extends ChangeNotifier {
   }
 
   void setSort(LibrarySort value) {
-    if (value == sort) return;
-    sort = value;
+    if (value != sort) _setChoice(SortChoice.of(value));
+  }
+
+  void flipSort() => _setChoice(choice.flipped);
+
+  void _setChoice(SortChoice value) {
+    if (_s.isSignedIn) {
+      _s.updateSettings(_s.settings.withLibrarySort(_s.janus.session.userId, _sortKey, value.stored));
+    }
     reload();
   }
 
@@ -194,6 +260,7 @@ final class LibraryModel extends ChangeNotifier {
     if (_loading || (_serverTotal >= 0 && _offset >= _serverTotal)) return;
     _loading = true;
     final generation = this.generation;
+    final choice = this.choice;
     if (kind == LibraryKind.anime) return _loadAnime(generation);
     if (_multi || grouped) return _loadAll(generation, grouped: grouped);
     try {
@@ -205,8 +272,8 @@ final class LibraryModel extends ChangeNotifier {
           parentId: _parentId,
           recursive: kind != LibraryKind.folder,
           types: types,
-          sortBy: sort.field,
-          descending: sort.descending,
+          sortBy: choice.sort.field,
+          descending: choice.descending,
           start: _offset,
           limit: first ? _firstLimit : pageSize,
           genres: genres,
@@ -232,28 +299,6 @@ final class LibraryModel extends ChangeNotifier {
     }
   }
 
-  static String _nameKey(String name) => name.toLowerCase().replaceFirst(RegExp(r'^(the|a|an)\s+'), '');
-
-  void _order(List<EmbyItem> items, {bool byName = true}) {
-    int newest(DateTime? a, DateTime? b) => (b ?? DateTime(1900)).compareTo(a ?? DateTime(1900));
-    switch (sort) {
-      case LibrarySort.name:
-        if (byName) items.sort((a, b) => _nameKey(a.name).compareTo(_nameKey(b.name)));
-      case LibrarySort.added:
-        items.sort((a, b) => newest(a.dateCreated, b.dateCreated));
-      case LibrarySort.episodeAdded:
-        items.sort((a, b) => newest(a.dateLastMediaAdded ?? a.dateCreated, b.dateLastMediaAdded ?? b.dateCreated));
-      case LibrarySort.released:
-        items.sort((a, b) => newest(a.premiereDate, b.premiereDate));
-      case LibrarySort.rating:
-        items.sort((a, b) => (b.communityRating ?? 0).compareTo(a.communityRating ?? 0));
-      case LibrarySort.played:
-        items.sort((a, b) => newest(a.lastPlayedDate, b.lastPlayedDate));
-      case LibrarySort.random:
-        items.shuffle();
-    }
-  }
-
   Future<void> _loadAnime(int generation) async {
     try {
       final index = _s.anime;
@@ -267,7 +312,7 @@ final class LibraryModel extends ChangeNotifier {
           .byIds(ids, genres: genre == null ? null : [genre!], filters: filter.filters, fields: AnimeShelf.fields);
       if (_disposed || generation != this.generation) return;
       final found = [for (final i in fetched) if (animeFilter.matches(i)) i];
-      _order(found);
+      choice.order(found);
       if (plain) genres = AnimeShelf.genresOf(found);
       items
         ..clear()
@@ -344,7 +389,7 @@ final class LibraryModel extends ChangeNotifier {
       ];
       final found = grouped ? await _withTmdbCollections(merged) : merged;
       if (_disposed || generation != this.generation) return;
-      _order(found, byName: pages.length > 1);
+      choice.order(found, byName: pages.length > 1);
       items
         ..clear()
         ..addAll(found);

@@ -11,6 +11,7 @@ import '../../data/catalog_api.dart' show CatalogApi, ServerLibrary;
 import '../../data/collection_index.dart';
 import '../../data/folders.dart';
 import '../../data/libraries.dart';
+import '../../data/library_model.dart' show LibraryKind, LibrarySort, SortChoice;
 import '../../l10n/l10n.dart';
 import '../core/age_rating.dart';
 import '../core/artwork.dart';
@@ -29,8 +30,6 @@ import 'details_parts.dart';
 import 'folders_page.dart';
 import 'music_pages.dart';
 import 'routes.dart';
-
-enum LibraryKind { movies, shows, folder, anime }
 
 bool opensAsFolder(EmbyItem item) => item.isFolder && !item.isSeries && !item.isSeason && !item.isCollection;
 
@@ -55,31 +54,6 @@ void openLibrary(BuildContext context, ServerLibrary library) {
       name: 'library:${library.id}'));
 }
 
-enum _Sort {
-  name('SortName', false),
-  added('DateCreated,SortName', true),
-  episodeAdded('DateLastContentAdded,SortName', true),
-  released('PremiereDate,SortName', true),
-  rating('CommunityRating,SortName', true),
-  played('DatePlayed,SortName', true),
-  random('Random', false);
-
-  const _Sort(this.field, this.descending);
-
-  final String field;
-  final bool descending;
-
-  String label(L10n l10n) => switch (this) {
-        name => l10n.sortAToZ,
-        added => l10n.sortRecentlyAdded,
-        episodeAdded => l10n.sortLastEpisodeAdded,
-        released => l10n.sortReleaseDate,
-        rating => l10n.sortRating,
-        played => l10n.sortRecentlyWatched,
-        random => l10n.sortRandom,
-      };
-}
-
 enum _Watched { all, unwatched, watched, favorites }
 
 class LibraryPage extends StatefulWidget {
@@ -101,7 +75,31 @@ class LibraryPage extends StatefulWidget {
 class _LibraryPageState extends State<LibraryPage> {
   static const _pageSize = 120;
 
-  late _Sort _sort = widget.kind == LibraryKind.folder ? _Sort.name : _Sort.added;
+  SortChoice get _defaultSort => SortChoice.of(widget.kind == LibraryKind.folder ? LibrarySort.name : LibrarySort.added);
+
+  String get _sortKey => SortChoice.pageKey(kind: widget.kind.name, libraryIds: _libraryIds, anime: _anime);
+
+  SortChoice get _sort => _services.isSignedIn
+      ? SortChoice.parse(_services.settings.librarySortOf(_services.janus.session.userId, _sortKey), _sorts) ?? _defaultSort
+      : _defaultSort;
+
+  Future<void> _setSort(SortChoice next) async {
+    if (_services.isSignedIn) {
+      await _services.updateSettings(
+          _services.settings.withLibrarySort(_services.janus.session.userId, _sortKey, next.stored));
+    }
+    if (mounted) _reload();
+  }
+
+  Future<void> _pickSort() async {
+    final l10n = context.l10n;
+    final current = _sort;
+    final chosen = await showSidePanel<LibrarySort>(context, title: l10n.sortBy, options: [
+      for (final s in _sorts) PanelOption(value: s, title: s.label(l10n), selected: s == current.sort),
+    ]);
+    if (chosen != null && chosen != current.sort && mounted) await _setSort(SortChoice.of(chosen));
+  }
+
   _Watched _watched = _Watched.all;
   String? _genre;
   List<String> _genres = const [];
@@ -154,9 +152,9 @@ class _LibraryPageState extends State<LibraryPage> {
         LibraryKind.anime => widget.types ?? const ['Movie', 'Series'],
       };
 
-  List<_Sort> get _sorts => [
-        for (final s in _Sort.values)
-          if (s != _Sort.episodeAdded || (_types?.contains('Series') ?? false)) s,
+  List<LibrarySort> get _sorts => [
+        for (final s in LibrarySort.values)
+          if (s != LibrarySort.episodeAdded || (_types?.contains('Series') ?? false)) s,
       ];
 
   String? get _filters => switch (_watched) {
@@ -262,6 +260,7 @@ class _LibraryPageState extends State<LibraryPage> {
     _loading = true;
     final generation = _generation;
     final settings = _services.settings;
+    final sort = _sort;
     if (_anime) return _loadAnime(generation);
     if (_multi || _grouped(settings)) return _loadAll(generation, grouped: _grouped(settings));
     try {
@@ -273,8 +272,8 @@ class _LibraryPageState extends State<LibraryPage> {
           parentId: _parentId,
           recursive: widget.kind != LibraryKind.folder,
           types: _types,
-          sortBy: _sort.field,
-          descending: _sort.descending,
+          sortBy: sort.sort.field,
+          descending: sort.descending,
           start: _offset,
           limit: first ? _firstLimit : _pageSize,
           genres: genres,
@@ -309,9 +308,6 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  static String _nameKey(String name) =>
-      name.toLowerCase().replaceFirst(RegExp(r'^(the|a|an)\s+'), '');
-
   Future<void> _loadAll(int generation, {required bool grouped}) async {
     try {
       final catalog = _services.catalog;
@@ -338,7 +334,7 @@ class _LibraryPageState extends State<LibraryPage> {
       ];
       final items = grouped ? await _withTmdbCollections(merged) : merged;
       if (!mounted || generation != _generation) return;
-      _order(items, byName: pages.length > 1);
+      _sort.order(items, byName: pages.length > 1);
       setState(() {
         _items
           ..clear()
@@ -350,26 +346,6 @@ class _LibraryPageState extends State<LibraryPage> {
       debugPrint('[library] grouped: $e');
     } finally {
       _loading = false;
-    }
-  }
-
-  void _order(List<EmbyItem> items, {bool byName = true}) {
-    int newest(DateTime? a, DateTime? b) => (b ?? DateTime(1900)).compareTo(a ?? DateTime(1900));
-    switch (_sort) {
-      case _Sort.name:
-        if (byName) items.sort((a, b) => _nameKey(a.name).compareTo(_nameKey(b.name)));
-      case _Sort.added:
-        items.sort((a, b) => newest(a.dateCreated, b.dateCreated));
-      case _Sort.episodeAdded:
-        items.sort((a, b) => newest(a.dateLastMediaAdded ?? a.dateCreated, b.dateLastMediaAdded ?? b.dateCreated));
-      case _Sort.released:
-        items.sort((a, b) => newest(a.premiereDate, b.premiereDate));
-      case _Sort.rating:
-        items.sort((a, b) => (b.communityRating ?? 0).compareTo(a.communityRating ?? 0));
-      case _Sort.played:
-        items.sort((a, b) => newest(a.lastPlayedDate, b.lastPlayedDate));
-      case _Sort.random:
-        items.shuffle();
     }
   }
 
@@ -385,7 +361,7 @@ class _LibraryPageState extends State<LibraryPage> {
           .byIds(ids, genres: _genre == null ? null : [_genre!], filters: _filters, fields: AnimeShelf.fields);
       if (!mounted || generation != _generation) return;
       final items = [for (final i in fetched) if (widget.animeFilter.matches(i)) i];
-      _order(items);
+      _sort.order(items);
       setState(() {
         if (plain) _genres = AnimeShelf.genresOf(items);
         _items
@@ -550,102 +526,117 @@ class _LibraryPageState extends State<LibraryPage> {
         };
     final view = services.settings.libraryView;
     final size = _sizeOf(services);
+    final toolbar =     FocusZone(
+      debugLabel: 'library-toolbar',
+      child: Row(children: [
+        if (services.settings.foldersView &&
+            widget.parentId != null &&
+            !_anime &&
+            services.knownLibraries.any((l) => l.id == widget.parentId)) ...[
+          TvButton(
+            label: l10n.foldersButton,
+            icon: Icons.folder_open_rounded,
+            onSelect: () => openFolders(context, widget.parentId!, widget.title ?? ''),
+          ),
+          const SizedBox(width: 14),
+        ],
+        if (choices.length > 1 || _picked != null) ...[
+          TvButton(
+            label: _short(pickedName ?? l10n.allLibraries),
+            icon: Icons.video_library_outlined,
+            primary: _picked != null,
+            onSelect: _pickLibrary,
+          ),
+          const SizedBox(width: 14),
+        ],
+        TvButton(
+          label: _sort.sort.label(l10n),
+          icon: Icons.sort_rounded,
+          onSelect: _pickSort,
+        ),
+        if (_sort.directed) ...[
+          const SizedBox(width: 14),
+          TvButton(
+            label: _sort.descending ? l10n.sortDescending : l10n.sortAscending,
+            icon: _sort.descending ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+            collapsed: true,
+            onSelect: () => _setSort(_sort.flipped),
+          ),
+        ],
+        if (widget.kind != LibraryKind.folder) ...[
+          const SizedBox(width: 14),
+          TvButton(
+            label: _genre ?? l10n.allGenres,
+            icon: Icons.category_outlined,
+            onSelect: () => _pick<String>(l10n.genre, {'': l10n.allGenres, for (final g in _genres) g: g}, _genre ?? '',
+                (v) => _genre = v.isEmpty ? null : v),
+          ),
+        ],
+        const SizedBox(width: 14),
+        TvButton(
+          label: switch (_watched) {
+            _Watched.all => l10n.filterAll,
+            _Watched.unwatched => l10n.unwatched,
+            _Watched.watched => l10n.watched,
+            _Watched.favorites => l10n.favorites,
+          },
+          icon: Icons.filter_list_rounded,
+          onSelect: () => _pick(l10n.filterShow, {
+            _Watched.all: l10n.filterEverything,
+            _Watched.unwatched: l10n.unwatched,
+            _Watched.watched: l10n.watched,
+            _Watched.favorites: l10n.favorites,
+          }, _watched, (v) => _watched = v),
+        ),
+        if (widget.kind == LibraryKind.movies) ...[
+          const SizedBox(width: 14),
+          TvButton(
+            label: l10n.groupCollections,
+            icon: services.settings.groupCollections ? Icons.collections_bookmark_rounded : Icons.collections_bookmark_outlined,
+            collapsed: true,
+            primary: services.settings.groupCollections,
+            onSelect: () => _toggleGrouping(services),
+          ),
+        ],
+        const SizedBox(width: 14),
+        if (view != LibraryView.list) ...[
+          TvButton(
+            label: _sizeLabel(l10n, size),
+            icon: Icons.photo_size_select_large_rounded,
+            collapsed: true,
+            primary: _sizeOverridden(services),
+            onSelect: () => _pickSize(services),
+          ),
+          const SizedBox(width: 14),
+        ],
+        TvButton(
+          label: _viewLabel(l10n, view),
+          icon: _viewIcon(view),
+          collapsed: true,
+          onSelect: () => _pickView(services),
+        ),
+      ]),
+    );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120, bottom: 26),
+        padding: EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: Phone.right(), bottom: 26),
         child: Row(children: [
           Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Zt.headline)),
           const SizedBox(width: 18),
           if (_total >= 0) Text('$_total', style: Zt.title.copyWith(color: Zc.textFaint)),
-          const Spacer(),
-          FocusZone(
-            debugLabel: 'library-toolbar',
-            child: Row(children: [
-              if (services.settings.foldersView &&
-                  widget.parentId != null &&
-                  !_anime &&
-                  services.knownLibraries.any((l) => l.id == widget.parentId)) ...[
-                TvButton(
-                  label: l10n.foldersButton,
-                  icon: Icons.folder_open_rounded,
-                  onSelect: () => openFolders(context, widget.parentId!, widget.title ?? ''),
-                ),
-                const SizedBox(width: 14),
-              ],
-              if (choices.length > 1 || _picked != null) ...[
-                TvButton(
-                  label: _short(pickedName ?? l10n.allLibraries),
-                  icon: Icons.video_library_outlined,
-                  primary: _picked != null,
-                  onSelect: _pickLibrary,
-                ),
-                const SizedBox(width: 14),
-              ],
-              TvButton(
-                label: _sort.label(l10n),
-                icon: Icons.sort_rounded,
-                onSelect: () => _pick(l10n.sortBy, {for (final s in _sorts) s: s.label(l10n)}, _sort, (v) => _sort = v),
-              ),
-              if (widget.kind != LibraryKind.folder) ...[
-                const SizedBox(width: 14),
-                TvButton(
-                  label: _genre ?? l10n.allGenres,
-                  icon: Icons.category_outlined,
-                  onSelect: () => _pick<String>(l10n.genre, {'': l10n.allGenres, for (final g in _genres) g: g}, _genre ?? '',
-                      (v) => _genre = v.isEmpty ? null : v),
-                ),
-              ],
-              const SizedBox(width: 14),
-              TvButton(
-                label: switch (_watched) {
-                  _Watched.all => l10n.filterAll,
-                  _Watched.unwatched => l10n.unwatched,
-                  _Watched.watched => l10n.watched,
-                  _Watched.favorites => l10n.favorites,
-                },
-                icon: Icons.filter_list_rounded,
-                onSelect: () => _pick(l10n.filterShow, {
-                  _Watched.all: l10n.filterEverything,
-                  _Watched.unwatched: l10n.unwatched,
-                  _Watched.watched: l10n.watched,
-                  _Watched.favorites: l10n.favorites,
-                }, _watched, (v) => _watched = v),
-              ),
-              if (widget.kind == LibraryKind.movies) ...[
-                const SizedBox(width: 14),
-                TvButton(
-                  label: l10n.groupCollections,
-                  icon: services.settings.groupCollections ? Icons.collections_bookmark_rounded : Icons.collections_bookmark_outlined,
-                  collapsed: true,
-                  primary: services.settings.groupCollections,
-                  onSelect: () => _toggleGrouping(services),
-                ),
-              ],
-              const SizedBox(width: 14),
-              if (view != LibraryView.list) ...[
-                TvButton(
-                  label: _sizeLabel(l10n, size),
-                  icon: Icons.photo_size_select_large_rounded,
-                  collapsed: true,
-                  primary: _sizeOverridden(services),
-                  onSelect: () => _pickSize(services),
-                ),
-                const SizedBox(width: 14),
-              ],
-              TvButton(
-                label: _viewLabel(l10n, view),
-                icon: _viewIcon(view),
-                collapsed: true,
-                onSelect: () => _pickView(services),
-              ),
-            ]),
-          ),
+          if (!Phone.on) ...[const Spacer(), toolbar],
         ]),
       ),
+      if (Phone.on)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.only(left: contentLeft, right: Phone.side, bottom: 14),
+          child: toolbar,
+        ),
       Expanded(
         child: _total == 0
             ? Padding(
-                padding: const EdgeInsets.only(left: contentLeft, top: 40),
+                padding: EdgeInsets.only(left: contentLeft, top: 40),
                 child: Text(l10n.nothingWithFilters, style: Zt.body),
               )
             : LayoutBuilder(builder: (context, box) {
@@ -654,7 +645,7 @@ class _LibraryPageState extends State<LibraryPage> {
                   LibraryView.cards => posterGridColumns(box.maxWidth, size.cardWidth * 1.75),
                   LibraryView.list => 1,
                 };
-                final cardW = view == LibraryView.list ? box.maxWidth - contentLeft - 120 : posterGridCardWidth(box.maxWidth, columns);
+                final cardW = view == LibraryView.list ? box.maxWidth - contentLeft - Phone.right() : posterGridCardWidth(box.maxWidth, columns);
                 return FocusZone(
                   debugLabel: 'library-grid',
                   child: GridView.builder(
@@ -662,7 +653,7 @@ class _LibraryPageState extends State<LibraryPage> {
                     controller: _grid,
                     clipBehavior: Clip.none,
                     scrollCacheExtent: const ScrollCacheExtent.pixels(900),
-                    padding: const EdgeInsets.fromLTRB(contentLeft, 16, 120, 140),
+                    padding: EdgeInsets.fromLTRB(contentLeft, 16, Phone.right(), 140),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
                       mainAxisSpacing: 26,

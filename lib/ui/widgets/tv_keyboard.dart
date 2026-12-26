@@ -7,10 +7,11 @@ import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
 
 class TvKeyboard extends StatelessWidget {
-  const TvKeyboard({super.key, required this.controller, required this.onChanged});
+  const TvKeyboard({super.key, required this.controller, required this.onChanged, this.onDeviceKeyboard});
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+  final VoidCallback? onDeviceKeyboard;
 
   static const _rows = ['abcdefghijklm', 'nopqrstuvwxyz', '1234567890'];
 
@@ -44,6 +45,13 @@ class TvKeyboard extends StatelessWidget {
                   },
                 ),
                 _Key(label: context.l10n.keyClear, width: 120, onSelect: () => _set('')),
+                if (onDeviceKeyboard != null)
+                  _Key(
+                    icon: Icons.keyboard_voice_outlined,
+                    label: context.l10n.deviceKeyboard,
+                    width: 290,
+                    onSelect: onDeviceKeyboard!,
+                  ),
               ],
             ]),
           ),
@@ -77,9 +85,17 @@ class _Key extends StatelessWidget {
             color: focused ? Colors.white : Zc.surfaceHigh,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: icon != null
-              ? Icon(icon, size: 26, color: focused ? Zc.background : Zc.text)
-              : Text(label!, style: Zt.label.copyWith(fontSize: 22, color: focused ? Zc.background : Zc.text)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) Icon(icon, size: 26, color: focused ? Zc.background : Zc.text),
+            if (icon != null && label != null) const SizedBox(width: 10),
+            if (label != null)
+              Flexible(
+                child: Text(label!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Zt.label.copyWith(fontSize: 22, color: focused ? Zc.background : Zc.text)),
+              ),
+          ]),
         ),
       ),
     );

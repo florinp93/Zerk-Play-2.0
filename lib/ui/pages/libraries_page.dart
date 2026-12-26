@@ -58,13 +58,17 @@ class _LibrariesPageState extends State<LibrariesPage> {
     final libraries = services.visibleLibraries;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120, bottom: 30),
-        child: Text(l10n.libraries, style: Zt.headline),
+        padding: EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: Phone.right(), bottom: 30),
+        child: Container(
+          constraints: BoxConstraints(minHeight: Phone.on ? 64 : 0),
+          alignment: Phone.on ? Alignment.centerLeft : null,
+          child: Text(l10n.libraries, style: Zt.headline),
+        ),
       ),
       Expanded(
         child: libraries.isEmpty
             ? Padding(
-                padding: const EdgeInsets.only(left: contentLeft),
+                padding: EdgeInsets.only(left: contentLeft),
                 child: _loaded ? Text(l10n.librariesNone, style: Zt.body) : const SizedBox.shrink(),
               )
             : FocusZone(
@@ -73,12 +77,12 @@ class _LibrariesPageState extends State<LibrariesPage> {
                   controller: _grid,
                   clipBehavior: Clip.none,
                   scrollCacheExtent: const ScrollCacheExtent.pixels(800),
-                  padding: const EdgeInsets.fromLTRB(contentLeft, 10, 120, 140),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 30,
-                    crossAxisSpacing: 30,
-                    childAspectRatio: 16 / 11.5,
+                  padding: EdgeInsets.fromLTRB(contentLeft, 10, Phone.right(), 140),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: Phone.portrait ? 2 : 4,
+                    mainAxisSpacing: Phone.on ? 20 : 30,
+                    crossAxisSpacing: Phone.on ? 20 : 30,
+                    childAspectRatio: Phone.on ? 16 / 9 : 16 / 11.5,
                   ),
                   itemCount: libraries.length,
                   itemBuilder: (context, i) => LibraryTile(
@@ -150,7 +154,7 @@ class _LibrariesSettingsPageState extends State<LibrariesSettingsPage> {
     final services = AppServicesScope.of(context);
     final hidden = services.hiddenLibraries;
     return Padding(
-      padding: const EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: 120),
+      padding: EdgeInsets.only(left: contentLeft, top: Zs.pageTop, right: Phone.right()),
       child: SizedBox(
         width: 1100,
         child: FutureBuilder<List<ServerLibrary>>(
