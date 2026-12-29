@@ -833,6 +833,12 @@ class _SettingsPageState extends State<SettingsPage> {
             },
             onChanged: (v) => services.updateSettings(app.copyWith(heroSize: v)),
           ),
+          SettingToggleRow(
+            title: l10n.rotateBackdrops,
+            subtitle: l10n.rotateBackdropsHint,
+            value: app.rotateBackdrops,
+            onChanged: (v) => services.updateSettings(app.copyWith(rotateBackdrops: v)),
+          ),
           SettingChoiceRow<int>(
             title: l10n.spotlightInterval,
             subtitle: l10n.spotlightIntervalHint,
@@ -1138,6 +1144,12 @@ class _SettingsPageState extends State<SettingsPage> {
         ];
       case _Section.liveTv:
         return [
+          SettingToggleRow(
+            title: l10n.liveTvGuideFirst,
+            subtitle: l10n.liveTvGuideFirstHint,
+            value: app.guideFirst,
+            onChanged: (v) => services.updateSettings(app.copyWith(guideFirst: v)),
+          ),
           SettingChoiceRow<int>(
             title: l10n.guideRange,
             subtitle: l10n.guideRangeHint,

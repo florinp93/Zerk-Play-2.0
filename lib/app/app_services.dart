@@ -271,17 +271,32 @@ final class AppServices extends ChangeNotifier {
           final views = await catalog.views();
           final before = [for (final l in knownLibraries) '${l.id}:${l.name}'].join('|');
           _libraries = views;
+          _librariesError = null;
           if (before != [for (final l in views) '${l.id}:${l.name}'].join('|')) notifyListeners();
           unawaited(refreshAnime());
           return views;
         } catch (e) {
           debugPrint('[libraries] $e');
           _librariesLoad = null;
+          _librariesError = e;
           return knownLibraries;
         }
       }();
 
+  Object? _librariesError;
+
+  Object? get librariesError => _librariesError;
+
+  bool get noLibraries => _libraries?.isEmpty ?? false;
+
+  Future<List<ServerLibrary>> reloadLibraries() {
+    _librariesLoad = null;
+    _librariesError = null;
+    return libraries();
+  }
+
   void _forgetLibraries() {
+    _librariesError = null;
     _libraries = null;
     _librariesLoad = null;
     _syncHidden();
@@ -654,8 +669,8 @@ final class AppServices extends ChangeNotifier {
   }
 
   Future<void> signIn(
-      {required String server, ServerKind kind = ServerKind.emby, required String username, required String password}) async {
-    await janus.login(serverUrl: server, kind: kind, username: username, password: password);
+      {required String server, ServerKind kind = ServerKind.emby, required String username, required String password, String? quickSecret}) async {
+    await janus.login(serverUrl: server, kind: kind, username: username, password: password, quickSecret: quickSecret);
     _forgetLibraries();
     HubLink.droppedMessage = null;
     catalog.collections?.invalidate();
@@ -668,6 +683,24 @@ final class AppServices extends ChangeNotifier {
     unawaited(_rememberServer(username: username));
     _admin = null;
     unawaited(_detectRole().then((_) => _checkSecondDevice()));
+  }
+
+  Future<void> signInOneTime(HubInvite invite) async {
+    final quick = invite.existing ? await janus.startQuickConnect(invite.url, invite.kind) : null;
+    if (quick == null) await janus.reach(invite.url, invite.kind);
+    final used = await HubLink.useOneTime(invite, quickCode: quick?.code);
+    final config = await linkHub(used.code, hub: invite.hub);
+    try {
+      await signIn(
+          server: config.serverUrl,
+          kind: config.serverKind,
+          username: used.username,
+          password: used.password ?? '',
+          quickSecret: quick?.secret);
+    } catch (_) {
+      await unlinkHub();
+      rethrow;
+    }
   }
 
   Future<HubConfig> linkHub(String code, {String? hub}) async {

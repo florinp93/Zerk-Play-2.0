@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +9,8 @@ import '../../app/server_profiles.dart';
 import '../../core/emby/server_kind.dart';
 import '../../core/host.dart';
 import '../../l10n/l10n.dart';
+import '../../services/remote_setup/remote_setup_server.dart';
+import '../../services/updater/updater.dart';
 import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
@@ -16,6 +19,7 @@ import '../widgets/common.dart';
 import '../widgets/remote_setup_panel.dart';
 import '../widgets/setting_rows.dart';
 import '../widgets/side_panel.dart';
+import '../widgets/update_dialog.dart';
 import '../widgets/zerk_logo.dart';
 import 'onboarding_page.dart';
 
@@ -30,6 +34,7 @@ class _SignInPageState extends State<SignInPage> {
   final _server = TextEditingController();
   final _user = TextEditingController();
   final _pass = TextEditingController();
+  final _email = TextEditingController();
   final _code = TextEditingController(text: _CodeFormatter.format(HubLink.code ?? ''));
   final _hub = TextEditingController(text: HubLink.hub);
   final _userNode = FocusNode();
@@ -37,10 +42,14 @@ class _SignInPageState extends State<SignInPage> {
   bool _manual = false;
   String? _error = HubLink.droppedMessage;
   bool _busy = false;
+  HubInvite? _invite;
 
   @override
   void initState() {
     super.initState();
+    if (kReleaseMode && Updater.supported) {
+      Future.delayed(const Duration(seconds: 5), () => mounted ? checkForUpdate(context) : null);
+    }
     final janus = AppServicesScope.read(context).janus;
     janus.getServerUrl().then((url) {
       if (mounted && url.isNotEmpty) _server.text = url;
@@ -52,7 +61,7 @@ class _SignInPageState extends State<SignInPage> {
 
   @override
   void dispose() {
-    for (final c in [_server, _user, _pass, _code, _hub]) {
+    for (final c in [_server, _user, _pass, _email, _code, _hub]) {
       c.dispose();
     }
     _userNode.dispose();
@@ -80,7 +89,7 @@ class _SignInPageState extends State<SignInPage> {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       UiSounds.play(UiSound.error);
-      if (mounted) setState(() => _error = _describe(context.l10n, e));
+      if (mounted) setState(() => _error = context.l10n.serverProblem(e, signIn: true));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -89,7 +98,16 @@ class _SignInPageState extends State<SignInPage> {
   Future<void> _redeem() => _run(() async {
         final code = _code.text.trim();
         if (code.isEmpty) return;
-        await AppServicesScope.read(context).linkHub(code, hub: _hub.text);
+        try {
+          await AppServicesScope.read(context).linkHub(code, hub: _hub.text);
+        } on HubLinkException catch (e) {
+          if (e.code != 'invite-code' && e.code != 'one-time-code') rethrow;
+          final invite = await HubLink.invite(code, hub: _hub.text);
+          if (!mounted) return;
+          if (!invite.usable && !invite.canRetry) throw HubLinkException('unusable', context.l10n.inviteUnusable);
+          if (invite.oneTime) return await AppServicesScope.read(context).signInOneTime(invite);
+          _invite = invite;
+        }
         if (!mounted) return;
         UiSounds.play(UiSound.select);
         setState(() {});
@@ -98,11 +116,36 @@ class _SignInPageState extends State<SignInPage> {
         });
       });
 
-  Future<void> _signInLinked() => _run(() async {
-        final config = HubLink.config!;
-        await AppServicesScope.read(context).signIn(
-            server: config.serverUrl, kind: config.serverKind, username: _user.text.trim(), password: _pass.text);
+  Future<void> _signInLinked() => _run(_signInWithConfig);
+
+  Future<void> _signInWithConfig() async {
+    final config = HubLink.config!;
+    await AppServicesScope.read(context).signIn(
+        server: config.serverUrl, kind: config.serverKind, username: _user.text.trim(), password: _pass.text);
+  }
+
+  Future<void> _acceptInvite() => _run(() async {
+        final invite = _invite!;
+        final services = AppServicesScope.read(context);
+        final l10n = context.l10n;
+        final username = _user.text.trim();
+        if (username.isEmpty) return;
+        if (_pass.text.length < 6) throw HubLinkException('password', l10n.invitePasswordShort);
+        final code = await HubLink.acceptInvite(invite, username: username, password: _pass.text, email: _email.text.trim());
+        _code.text = _CodeFormatter.format(code);
+        _invite = null;
+        await services.linkHub(code, hub: invite.hub);
+        if (mounted) await _signInWithConfig();
       });
+
+  Future<String?> _fromPhone(String username, String password, String email) async {
+    if (!mounted || _busy) return 'The TV is busy. Try again in a moment.';
+    _user.text = username;
+    _pass.text = password;
+    _email.text = email;
+    await (_invite != null ? _acceptInvite() : _signInLinked());
+    return mounted ? _error : null;
+  }
 
   Future<void> _signInManual() => _run(() async {
         var url = _server.text.trim();
@@ -115,18 +158,30 @@ class _SignInPageState extends State<SignInPage> {
     await AppServicesScope.read(context).unlinkHub();
     if (!mounted) return;
     setState(() {
+      _invite = null;
       _code.clear();
       _error = null;
     });
   }
 
-  static String _describe(L10n l10n, Object e) {
-    final s = '$e';
-    if (s.contains('401')) return l10n.errorWrongCredentials;
-    if (s.contains('HandshakeException') || s.contains('CERTIFICATE_VERIFY_FAILED')) return l10n.errorCertificate;
-    if (s.contains('SocketException') || s.contains('Connection')) return l10n.errorUnreachable;
-    return s;
-  }
+  Widget _phonePanel(L10n l10n, HubInvite? invite) => Padding(
+        padding: const EdgeInsets.only(top: 44),
+        child: RemoteSetupPanel(
+          key: ValueKey(invite?.code ?? 'sign-in'),
+          signIn: PhoneSignIn(
+            title: invite == null ? l10n.codeSignInTitle : l10n.inviteTitle(invite.server),
+            create: invite != null,
+            askEmail: invite?.asksEmail ?? false,
+            submit: _fromPhone,
+          ),
+        ),
+      );
+
+  Widget _updateButton(L10n l10n) => TvButton(
+        label: l10n.checkForUpdates,
+        icon: Icons.system_update_rounded,
+        onSelect: () => checkForUpdate(context, quiet: false),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -181,7 +236,12 @@ class _SignInPageState extends State<SignInPage> {
             ),
           ),
         )
-      : Center(child: Row(mainAxisSize: MainAxisSize.min, children: children));
+      : Center(
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: children),
+          ),
+        );
 
   List<Widget> _features(L10n l10n, String site, double width) => [
         const SizedBox(height: 40),
@@ -229,7 +289,8 @@ class _SignInPageState extends State<SignInPage> {
 
   Widget _codeLayout(BuildContext context, bool firstRun) {
     final l10n = context.l10n;
-    final linked = HubLink.linked;
+    final invite = _invite;
+    final linked = HubLink.linked && invite == null;
     final site = Uri.tryParse(Release.hub)?.host ?? '';
     final portrait = Phone.on;
     return _arrange(
@@ -257,7 +318,8 @@ class _SignInPageState extends State<SignInPage> {
               ),
               const SizedBox(height: 22),
               Text(l10n.codePitch, style: Zt.body.copyWith(fontSize: 24)),
-              if (!portrait) ..._features(l10n, site, 391),
+              if (!portrait)
+                if (linked || invite != null) _phonePanel(l10n, invite) else ..._features(l10n, site, 391),
             ],
           ),
         ),
@@ -279,7 +341,37 @@ class _SignInPageState extends State<SignInPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (!linked) ...[
+                  if (invite != null) ...[
+                    Text(l10n.inviteTitle(invite.server), style: Zt.headline.copyWith(fontSize: 36)),
+                    const SizedBox(height: 8),
+                    Text(l10n.inviteBody, style: Zt.caption.copyWith(fontSize: 20)),
+                    const SizedBox(height: 26),
+                    _Field(controller: _user, label: l10n.username, focusNode: _userNode, autofocus: Host.isDesktop),
+                    _Field(
+                      controller: _pass,
+                      label: l10n.password,
+                      obscure: true,
+                      onSubmit: invite.asksEmail ? null : _acceptInvite,
+                    ),
+                    if (invite.asksEmail) ...[
+                      _Field(controller: _email, label: l10n.inviteEmail, onSubmit: _acceptInvite),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 18),
+                        child: Text(l10n.inviteEmailHint('${invite.accessDays}'), style: Zt.caption.copyWith(fontSize: 18)),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 16, runSpacing: 16, children: [
+                      TvButton(
+                        label: _busy ? l10n.inviteCreating : l10n.inviteCreate,
+                        icon: Icons.person_add_alt_1_rounded,
+                        primary: true,
+                        autofocus: !Host.isDesktop,
+                        onSelect: _acceptInvite,
+                      ),
+                      TvButton(label: l10n.unlinkHub, icon: Icons.swap_horiz_rounded, onSelect: _otherCode),
+                    ]),
+                  ] else if (!linked) ...[
                     Text(l10n.codeEnterTitle, style: Zt.headline.copyWith(fontSize: 36)),
                     const SizedBox(height: 8),
                     Text(l10n.codeEnterHint, style: Zt.caption.copyWith(fontSize: 20)),
@@ -348,6 +440,7 @@ class _SignInPageState extends State<SignInPage> {
                   Wrap(spacing: 16, runSpacing: 16, children: [
                     TvButton(label: l10n.signInManually, icon: Icons.tune_rounded, onSelect: () => _showManual(true)),
                     ..._savedServers(context),
+                    if (!Updater.store) _updateButton(l10n),
                   ]),
                 ],
               ),
@@ -419,6 +512,7 @@ class _SignInPageState extends State<SignInPage> {
                     onSelect: _signInManual,
                   ),
                   TvButton(label: l10n.codeBack, icon: Icons.qr_code_2_rounded, onSelect: () => _showManual(false)),
+                  if (!Updater.store) _updateButton(l10n),
                 ]),
                 _errorText(),
               ],

@@ -106,13 +106,27 @@ class CastRow extends StatelessWidget {
     final cast = people.where((p) => p.type == 'Actor' || p.type == 'GuestStar').take(24).toList();
     final directors = people.where((p) => p.type == 'Director').toList();
     final shown = [...directors.take(1), ...cast];
+    return PeopleRow(title: context.l10n.castAndCrew, people: shown, left: inset);
+  }
+}
+
+class PeopleRow extends StatelessWidget {
+  const PeopleRow({super.key, required this.title, required this.people, this.left});
+
+  final String title;
+  final List<Person> people;
+  final double? left;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = people;
     if (shown.isEmpty) return const SizedBox.shrink();
     final catalog = AppServicesScope.read(context).catalog;
     final round = CardMarks.roundCast;
     final photoHeight = round ? 140.0 : 210.0;
     return MediaRow(
-      left: inset,
-      title: context.l10n.castAndCrew,
+      left: left ?? contentLeft,
+      title: title,
       height: photoHeight + 120,
       itemCount: shown.length,
       itemBuilder: (context, i) {

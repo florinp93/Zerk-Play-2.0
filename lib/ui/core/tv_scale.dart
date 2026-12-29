@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show FlutterView;
 
 import 'package:flutter/widgets.dart';
 
@@ -25,9 +26,23 @@ class TvScale extends StatefulWidget {
 
   static final videoUnderlay = ValueNotifier(false);
 
+  static Size displaySize(FlutterView view) {
+    try {
+      final size = view.display.size;
+      _displayMissing = false;
+      return size;
+    } on Error {
+      if (!_displayMissing) debugPrint('[display] the display of this window is not reported, using the window size');
+      _displayMissing = true;
+      return view.physicalSize;
+    }
+  }
+
+  static bool _displayMissing = false;
+
   static double decodeRatio(BuildContext context) {
     final view = View.maybeOf(context);
-    final display = view?.display.size;
+    final display = view == null ? null : displaySize(view);
     if (display == null || display.isEmpty) return MediaQuery.devicePixelRatioOf(context);
     return math.min(display.width / designWidth, display.height / designHeight) * _interface;
   }

@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart' show Locale;
 
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
+import '../../core/emby/emby_api_exception.dart';
 import '../../core/emby/server_kind.dart';
 import '../../l10n/l10n.dart';
 import '../../playback/language.dart';
@@ -17,8 +18,19 @@ import 'setup_page.dart';
 
 enum RemoteSetupEvent { phoneConnected, applying, applied, failed }
 
+final class PhoneSignIn {
+  const PhoneSignIn({required this.title, required this.submit, this.create = false, this.askEmail = false});
+
+  final String title;
+  final bool create;
+  final bool askEmail;
+  final Future<String?> Function(String username, String password, String email) submit;
+}
+
 final class RemoteSetupServer {
-  RemoteSetupServer(this._services);
+  RemoteSetupServer(this._services, {this.signIn});
+
+  final PhoneSignIn? signIn;
 
   final AppServices _services;
 
@@ -85,6 +97,10 @@ final class RemoteSetupServer {
       }
       if (req.method == 'GET' && segments.length == 1) {
         _emit(RemoteSetupEvent.phoneConnected);
+        final only = signIn;
+        if (only != null) {
+          return await _html(res, signInFormPage(title: only.title, create: only.create, askEmail: only.askEmail));
+        }
         return await _html(res, setupFormPage(await _currentValues()));
       }
       if (req.method == 'POST' && segments.length == 2 && segments[1] == 'apply') {
@@ -98,7 +114,7 @@ final class RemoteSetupServer {
           return await _send(res, HttpStatus.badRequest, 'Bad JSON.');
         }
         _emit(RemoteSetupEvent.applying);
-        final result = await _apply(input);
+        final result = signIn == null ? await _apply(input) : await _signInOnly(signIn!, input);
         _emit(result.values.every((r) => r['ok'] != false) ? RemoteSetupEvent.applied : RemoteSetupEvent.failed);
         res.headers.contentType = ContentType.json;
         res.write(jsonEncode(result));
@@ -220,11 +236,26 @@ final class RemoteSetupServer {
     return result;
   }
 
+  static Future<Map<String, Map<String, Object?>>> _signInOnly(PhoneSignIn signIn, Map<String, dynamic> input) async {
+    String field(String key) => input[key] is String ? input[key] as String : '';
+    final username = field('username').trim();
+    if (username.isEmpty) {
+      return {
+        'signIn': {'ok': false, 'message': 'Enter a username.'},
+      };
+    }
+    final problem = await signIn.submit(username, field('password'), field('email').trim());
+    return {
+      'signIn': {'ok': problem == null, 'message': problem ?? 'Signed in as $username. You can put your phone away.'},
+    };
+  }
+
   static String _describeSignInError(Object e) {
     final s = '$e';
-    if (s.contains('401')) return 'Wrong username or password.';
-    if (s.contains('SocketException') || s.contains('Connection')) return 'The TV could not reach the server. Check the address.';
-    return s;
+    if (e is! EmbyApiException && (s.contains('SocketException') || s.contains('Connection'))) {
+      return 'The TV could not reach the server. Check the address.';
+    }
+    return lookupL10n(const Locale('en')).serverProblem(e, signIn: true);
   }
 
   static Future<String?> _readBody(HttpRequest req) async {

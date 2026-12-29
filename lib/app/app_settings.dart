@@ -176,6 +176,8 @@ final class AppSettings {
     this.librarySorts = const {},
     this.collectionLayout = CollectionLayout.timeline,
     this.guideWindow = 150,
+    this.guideFirst = false,
+    this.rotateBackdrops = true,
     this.newestFirstSeries = const [],
     this.ratingSources = defaultRatingSources,
   });
@@ -270,6 +272,10 @@ final class AppSettings {
   final Map<String, String> librarySorts;
   final CollectionLayout collectionLayout;
   final int guideWindow;
+
+  final bool guideFirst;
+
+  final bool rotateBackdrops;
   final List<String> newestFirstSeries;
 
   final List<RatingSource> ratingSources;
@@ -435,6 +441,8 @@ final class AppSettings {
     Map<String, String>? librarySorts,
     CollectionLayout? collectionLayout,
     int? guideWindow,
+    bool? guideFirst,
+    bool? rotateBackdrops,
     List<String>? newestFirstSeries,
     List<RatingSource>? ratingSources,
   }) =>
@@ -503,6 +511,8 @@ final class AppSettings {
         librarySorts: librarySorts ?? this.librarySorts,
         collectionLayout: collectionLayout ?? this.collectionLayout,
         guideWindow: guideWindow ?? this.guideWindow,
+        guideFirst: guideFirst ?? this.guideFirst,
+        rotateBackdrops: rotateBackdrops ?? this.rotateBackdrops,
         newestFirstSeries: newestFirstSeries ?? this.newestFirstSeries,
         ratingSources: ratingSources ?? this.ratingSources,
       );
@@ -623,6 +633,8 @@ final class AppSettings {
         },
         collectionLayout: CollectionLayout.values.asNameMap()[j['collectionLayout']] ?? CollectionLayout.timeline,
         guideWindow: guideWindowChoices.contains(j['guideWindow']) ? j['guideWindow'] as int : 150,
+        guideFirst: j['guideFirst'] == true,
+        rotateBackdrops: j['rotateBackdrops'] != false,
         newestFirstSeries: [for (final id in (j['newestFirstSeries'] as List?) ?? const []) if (id is String) id],
         ratingSources: j['ratingSources'] is List
             ? [for (final n in j['ratingSources'] as List) ?RatingSource.values.asNameMap()[n]]
@@ -706,6 +718,8 @@ final class AppSettings {
         'librarySorts': librarySorts,
         'collectionLayout': collectionLayout.name,
         'guideWindow': guideWindow,
+        'guideFirst': guideFirst,
+        'rotateBackdrops': rotateBackdrops,
         'newestFirstSeries': newestFirstSeries,
         'ratingSources': [for (final s in ratingSources) s.name],
       }),

@@ -218,6 +218,33 @@ final class HubLinkException implements Exception {
   String toString() => message;
 }
 
+final class HubInvite {
+  HubInvite.fromJson(this.code, this.hub, Map<String, Object?> j)
+      : server = j['server'] is String ? j['server'] as String : '',
+        usable = j['usable'] == true,
+        accessDays = (j['accessDays'] as num?)?.toInt(),
+        mail = j['mail'] == true,
+        oneTime = j['oneTime'] == true,
+        existing = j['existing'] == true,
+        url = j['url'] is String ? j['url'] as String : '',
+        kind = ServerKind.parse(j['kind'] as String?);
+
+  final String code;
+  final String hub;
+  final String server;
+  final bool usable;
+  final int? accessDays;
+  final bool mail;
+  final bool oneTime;
+  final bool existing;
+  final String url;
+  final ServerKind kind;
+
+  bool get canRetry => oneTime && url.isNotEmpty;
+
+  bool get asksEmail => mail && accessDays != null;
+}
+
 abstract final class HubLink {
   static const _key = 'hub.link.v1';
 
@@ -283,11 +310,71 @@ abstract final class HubLink {
     return _config != null && (at == null || DateTime.now().difference(at) > age);
   }
 
-  static Uri _endpoint(String hub) {
+  static Uri _endpoint(String hub, [String path = '/api/app/link']) {
     var h = hub.trim();
     if (!h.contains('://')) h = 'https://$h';
     final uri = Uri.parse(h);
-    return uri.replace(path: '/api/app/link', query: null, fragment: null);
+    return Uri(scheme: uri.scheme, host: uri.host, port: uri.hasPort ? uri.port : null, path: path);
+  }
+
+  static String _target(String? hub) => (hub == null || hub.trim().isEmpty) ? defaultHub : hub.trim();
+
+  static Future<Map<String, Object?>> _call(String target, Future<http.Response> Function() send) async {
+    final http.Response res;
+    try {
+      res = await send().timeout(const Duration(seconds: 30));
+    } catch (e) {
+      throw HubLinkException('unreachable', 'Could not reach $target. Check your connection and try again.');
+    }
+    Object? json;
+    try {
+      json = jsonDecode(utf8.decode(res.bodyBytes));
+    } on FormatException {
+      json = null;
+    }
+    if (res.statusCode == 200 && json is Map<String, Object?>) return json;
+    final map = json is Map ? json : const {};
+    throw HubLinkException('${map['code'] ?? 'http-${res.statusCode}'}', '${map['message'] ?? 'The hub answered ${res.statusCode}.'}');
+  }
+
+  static Uri _inviteEndpoint(String hub, String code) =>
+      _endpoint(hub, '/api/app/invite/${code.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '')}');
+
+  static Future<HubInvite> invite(String code, {String? hub}) async {
+    final target = _target(hub);
+    final json = await _call(target, () => http.get(_inviteEndpoint(target, code), headers: {'accept': 'application/json'}));
+    return HubInvite.fromJson(code, target, json);
+  }
+
+  static Future<String> acceptInvite(HubInvite invite, {required String username, required String password, String email = ''}) async {
+    final json = await _call(
+      invite.hub,
+      () => http.post(
+        _inviteEndpoint(invite.hub, invite.code),
+        headers: {'content-type': 'application/json', 'accept': 'application/json'},
+        body: jsonEncode({'username': username, 'password': password, if (email.isNotEmpty) 'email': email}),
+      ),
+    );
+    final code = json['code'];
+    if (code is! String || code.isEmpty) throw const HubLinkException('bad-config', 'The hub sent an incomplete setup.');
+    return code;
+  }
+
+  static Future<({String code, String username, String? password})> useOneTime(HubInvite invite, {String? quickCode}) async {
+    final device = await deviceId();
+    final json = await _call(
+      invite.hub,
+      () => http.post(
+        _inviteEndpoint(invite.hub, invite.code),
+        headers: {'content-type': 'application/json', 'accept': 'application/json'},
+        body: jsonEncode({'device': device, 'quickCode': ?quickCode}),
+      ),
+    );
+    final code = json['code'], username = json['username'], password = json['password'];
+    if (code is! String || username is! String || (password is! String && quickCode == null)) {
+      throw const HubLinkException('bad-config', 'The hub sent an incomplete setup.');
+    }
+    return (code: code, username: username, password: password is String ? password : null);
   }
 
   static Future<String> deviceId() async {
@@ -317,7 +404,7 @@ abstract final class HubLink {
     final prefs = await SharedPreferences.getInstance();
     final device = await deviceId();
     final era = _era;
-    final target = (hub == null || hub.trim().isEmpty) ? defaultHub : hub.trim();
+    final target = _target(hub);
     if (target.isEmpty) throw const HubLinkException('no-hub', 'Enter the hub address your server owner gave you.');
     final http.Response res;
     try {

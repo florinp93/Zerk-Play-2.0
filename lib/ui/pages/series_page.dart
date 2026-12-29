@@ -16,13 +16,13 @@ import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
 import '../focus/tv_focusable.dart';
 import '../theme/tokens.dart';
-import '../widgets/backdrop.dart';
 import '../widgets/cards.dart';
 import '../widgets/common.dart';
 import '../widgets/media_row.dart';
 import '../widgets/net_image.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/report_problem.dart';
+import '../widgets/rotating_backdrop.dart';
 import '../widgets/rows_scroll_view.dart';
 import '../widgets/trailer.dart';
 import 'details_parts.dart';
@@ -258,7 +258,7 @@ class _SeriesPageState extends State<SeriesPage> {
             : l10n.playEpisode(next.episodeCode ?? '');
 
     return Stack(children: [
-      Positioned.fill(child: Backdrop(url: c.backdrop(series), drift: true, video: TrailerVideo(controller: _trailer))),
+      Positioned.fill(child: RotatingBackdrop(urls: c.backdrops(series), trailer: _trailer)),
       PageScrollView(
         controller: _scroll,
         padding: EdgeInsets.only(top: size.height * 0.16, bottom: 120),
@@ -292,7 +292,7 @@ class _SeriesPageState extends State<SeriesPage> {
             child: FocusZone(
               debugLabel: 'series-actions',
               revealsTop: true,
-              child: TitleActions(spacing: 18, runSpacing: 0, children: [
+              child: TitleActions(spacing: 18, runSpacing: 18, children: [
                 TvButton(focusNode: _playNode, label: playLabel, icon: Icons.play_arrow_rounded, primary: true, onSelect: _playMain),
                 if (next?.resumePosition != null)
                   TvButton(label: l10n.fromBeginning, icon: Icons.replay_rounded, collapsed: true, onSelect: () => _playEpisode(next!, fromStart: true)),

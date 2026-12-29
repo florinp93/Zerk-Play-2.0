@@ -127,7 +127,7 @@ final class CatalogApi {
     final json = await _janus.client.getJson('/Users/$_userId/Views');
     return [
       for (final raw in (json['Items'] as List? ?? const []))
-        if (raw is Map)
+        if (raw is Map && raw['Id'] is String)
           LibraryView(
             id: raw['Id'] as String,
             name: (raw['Name'] as String?) ?? '',
@@ -642,6 +642,20 @@ final class CatalogApi {
       'quality': kind == ImageKind.logo ? null : '88',
       'tag': tag,
     });
+  }
+
+  Future<List<Person>> searchPeople(String term, {int limit = 24}) async {
+    final json = await _janus.client.getJson('/Persons', queryParameters: {
+      'SearchTerm': term,
+      'UserId': _userId,
+      'Limit': '$limit',
+      'EnableImageTypes': 'Primary',
+      'EnableUserData': 'false',
+    });
+    return [
+      for (final i in _parse(json))
+        if (i.id.isNotEmpty && i.name.isNotEmpty) Person(id: i.id, name: i.name, imageTag: i.primaryImageTag),
+    ];
   }
 
   Uri personImage(Person p, {int width = 240}) =>

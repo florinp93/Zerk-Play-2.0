@@ -16,6 +16,7 @@ import '../core/cover_text.dart';
 import '../widgets/cards.dart';
 import '../widgets/media_row.dart';
 import '../widgets/tv_keyboard.dart';
+import 'details_parts.dart';
 import 'routes.dart';
 
 class SearchPage extends StatefulWidget {
@@ -36,6 +37,7 @@ class _SearchPageState extends State<SearchPage> {
   List<EmbyItem> _shows = const [];
   List<EmbyItem> _episodes = const [];
   List<EmbyItem> _collections = const [];
+  List<Person> _people = const [];
   List<SeerrMedia> _requestable = const [];
 
   List<EmbyItem> _libraryMovies = const [];
@@ -69,6 +71,7 @@ class _SearchPageState extends State<SearchPage> {
       _queued = null;
       setState(() {
         _movies = _shows = _episodes = _collections = _libraryMovies = _libraryShows = const [];
+        _people = const [];
         _requestable = const [];
         _external = const [];
         _parts = 0;
@@ -79,11 +82,15 @@ class _SearchPageState extends State<SearchPage> {
     final s = AppServicesScope.read(context);
     final hasExternal = s.tmdb != null || s.seerr != null;
     setState(() {
-      _parts = hasExternal ? 3 : 2;
+      _parts = hasExternal ? 4 : 3;
       _searching = true;
     });
     unawaited(_runLibrary(q, token));
     unawaited(_matchingCollections(s.catalog, q).then((cols) => _partDone(token, () => _collections = cols)));
+    unawaited(s.catalog.searchPeople(q).then<List<Person>>((v) => v, onError: (Object e) {
+      debugPrint('[search] people: $e');
+      return const <Person>[];
+    }).then((found) => _partDone(token, () => _people = found)));
     if (hasExternal) {
       unawaited(s.recommender.search(q).then(s.recommender.resolve).then<MixedItems>((v) => v, onError: (Object e) {
         debugPrint('[search] TMDB / Seerr: $e');
@@ -184,7 +191,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final nothing = _query.length >= 2 && !_searching && _movies.isEmpty && _shows.isEmpty &&
-        _episodes.isEmpty && _collections.isEmpty && _requestable.isEmpty;
+        _episodes.isEmpty && _collections.isEmpty && _people.isEmpty && _requestable.isEmpty;
     return ListView(
       padding: EdgeInsets.only(top: Phone.top(70), bottom: 140),
       children: [
@@ -246,6 +253,11 @@ class _SearchPageState extends State<SearchPage> {
           ),
         if (_movies.isNotEmpty) _posterRow(context.l10n.movies, _movies),
         if (_shows.isNotEmpty) _posterRow(context.l10n.shows, _shows),
+        if (_people.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Zs.rowGap),
+            child: PeopleRow(title: context.l10n.people, people: _people),
+          ),
         if (_collections.isNotEmpty) _posterRow(context.l10n.collections, _collections),
         if (_episodes.isNotEmpty)
           Padding(

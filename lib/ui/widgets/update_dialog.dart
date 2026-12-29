@@ -10,6 +10,8 @@ import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
 
+String? _offered;
+
 Future<void> checkForUpdate(BuildContext context, {bool quiet = true}) async {
   final l10n = context.l10n;
   final AppUpdate? update;
@@ -25,6 +27,8 @@ Future<void> checkForUpdate(BuildContext context, {bool quiet = true}) async {
     if (!quiet) showToast(context, l10n.upToDate);
     return;
   }
+  if (quiet && _offered == update.tag) return;
+  _offered = update.tag;
   await showAppDialog<void>(context: context, builder: (_) => _UpdateDialog(update: update!));
 }
 

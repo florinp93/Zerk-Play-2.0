@@ -60,9 +60,19 @@ extension Artwork on CatalogApi {
       return image(item.id, ImageKind.backdrop, tag: item.backdropImageTags[i], width: width, index: i);
     }
     if (item.parentBackdropItemId != null && item.parentBackdropImageTags.isNotEmpty) {
-      return image(item.parentBackdropItemId!, ImageKind.backdrop, tag: item.parentBackdropImageTags.first, width: width);
+      final i = index.clamp(0, item.parentBackdropImageTags.length - 1);
+      return image(item.parentBackdropItemId!, ImageKind.backdrop, tag: item.parentBackdropImageTags[i], width: width, index: i);
     }
     return null;
+  }
+
+  List<Uri> backdrops(EmbyItem item, {int width = 1920, int max = 12}) {
+    final own = item.backdropImageTags.length;
+    final count = own > 0 ? own : item.parentBackdropImageTags.length;
+    return [
+      ?backdrop(item, width: width),
+      for (var i = 1; i < count && i < max; i++) ?backdrop(item, width: width, index: i),
+    ];
   }
 
   Uri? logo(EmbyItem item, {int width = 640}) {

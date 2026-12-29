@@ -20,12 +20,12 @@ import '../core/playback_launcher.dart';
 import '../core/ui_sounds.dart';
 import '../focus/focus_zone.dart';
 import '../theme/tokens.dart';
-import '../widgets/backdrop.dart';
 import '../widgets/cards.dart';
 import '../widgets/common.dart';
 import '../widgets/media_row.dart';
 import '../widgets/profile_widgets.dart';
 import '../widgets/report_problem.dart';
+import '../widgets/rotating_backdrop.dart';
 import '../widgets/rows_scroll_view.dart';
 import '../widgets/side_panel.dart';
 import '../widgets/trailer.dart';
@@ -330,10 +330,9 @@ class _DetailsPageState extends State<DetailsPage> {
 
     return Stack(children: [
       Positioned.fill(
-        child: Backdrop(
-          url: c.backdrop(item) ?? c.landscape(item, width: 1600),
-          drift: true,
-          video: TrailerVideo(controller: _trailer),
+        child: RotatingBackdrop(
+          urls: switch (c.backdrops(item)) { [] => [?c.landscape(item, width: 1600)], final all => all },
+          trailer: _trailer,
         ),
       ),
       PageScrollView(

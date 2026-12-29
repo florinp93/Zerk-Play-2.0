@@ -78,7 +78,7 @@ final class DisplayRefreshMatcher {
         _viaConfig = false;
       }
       _device = device;
-      KeptDisplay.restoreRefresh = null;
+      KeptDisplay.restoreRefresh = _restore;
 
       final after = DisplayConfig.rates(device);
       final signal = after == null || after.signal <= 0 ? target : after.signal;

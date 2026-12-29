@@ -39,6 +39,49 @@ ${wrongCode ? '<p class="result bad">That code doesn\'t match. Check the TV and 
 <button type="submit">Continue</button>
 </section></form>''');
 
+String signInFormPage({required String title, required bool create, required bool askEmail}) => _shell('Zerk Play', '''
+<h1>${_text(title)}</h1>
+<p class="lead">${create ? 'Pick a username and password for your new account.' : 'Enter your username and password.'} They go straight to your TV over your own network.</p>
+<form id="f"><section>
+  <label for="username">Username</label>
+  <input id="username" name="username" autocapitalize="off" spellcheck="false" autocomplete="username" required autofocus>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="${create ? 'new-password' : 'current-password'}">
+  ${create ? '<label for="again">Password again</label><input id="again" type="password" autocomplete="new-password">' : ''}
+  ${askEmail ? '<label for="email">Email (optional, for a reminder before your access ends)</label><input id="email" name="email" type="email" autocomplete="email">' : ''}
+</section>
+<button id="save" type="submit">${create ? 'Create my account' : 'Sign in on the TV'}</button>
+<p class="result" id="overall"></p>
+</form>
+<script>
+const f = document.getElementById('f');
+const btn = document.getElementById('save');
+const out = document.getElementById('overall');
+const again = document.getElementById('again');
+const label = btn.textContent;
+function show(ok, message) { out.textContent = message; out.className = 'result ' + (ok ? 'ok' : 'bad'); }
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (again && again.value !== f.password.value) return show(false, 'The two passwords are different.');
+  btn.disabled = true; btn.textContent = 'One moment…'; out.textContent = '';
+  try {
+    const res = await fetch(location.pathname.replace(/\\/\$/, '') + '/apply', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(Object.fromEntries(new FormData(f))),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const r = await res.json();
+    show(r.signIn.ok, r.signIn.message);
+    if (r.signIn.ok) { f.password.value = ''; if (again) again.value = ''; f.querySelector('section').hidden = true; btn.hidden = true; }
+  } catch (err) {
+    show(false, 'Could not reach the TV. Is the sign-in screen still open? ' + (err.message || ''));
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+});
+</script>''');
+
 String setupFormPage(Map<String, Object?> values) {
   final json = jsonEncode(values).replaceAll('<', r'\u003c');
   String options(Map<String, String> entries) =>

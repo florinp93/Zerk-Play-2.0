@@ -8,6 +8,7 @@ import '../../app/app_settings.dart';
 import '../../app/home_rows.dart';
 import '../../app/hub_link.dart';
 import '../../app/promo.dart';
+import '../../core/emby/emby_api_exception.dart';
 import '../../core/emby/models/emby_item.dart';
 import '../../data/anime_rows.dart';
 import '../../data/catalog_api.dart';
@@ -30,6 +31,7 @@ import '../widgets/cards.dart';
 import '../widgets/channel_card.dart';
 import '../widgets/cinema_loader.dart';
 import '../widgets/event_panel.dart';
+import '../widgets/home_silence.dart';
 import '../widgets/item_menu.dart';
 import '../widgets/media_row.dart';
 import '../widgets/rows_scroll_view.dart';
@@ -100,6 +102,8 @@ class _HomePageState extends State<HomePage> {
   static const _parallelRows = 3;
 
   final _resolved = <_Row, MixedItems>{};
+  final _failures = <_Row, Object>{};
+  Object? _shownSilence;
   bool _heroSet = false;
 
   Future<void>? _spotlightReady;
@@ -201,6 +205,7 @@ class _HomePageState extends State<HomePage> {
       final kept = rows.toSet();
       _data.removeWhere((r, _) => !kept.contains(r));
       _resolved.removeWhere((r, _) => !kept.contains(r));
+      _failures.removeWhere((r, _) => !kept.contains(r));
       _allowed.removeWhere((r) => !kept.contains(r));
       if (_allowed.isEmpty) _allowFirstRows();
       _syncGates();
@@ -300,6 +305,7 @@ class _HomePageState extends State<HomePage> {
 
   void refresh() {
     setState(() {
+      _failures.clear();
       _data.removeWhere((row, _) => !row.shuffled || !_resolved.containsKey(row));
       _taste = null;
       _tasteTags = null;
@@ -439,6 +445,7 @@ class _HomePageState extends State<HomePage> {
       HomeRowIds.myMedia => [
           _Row((l) => l.myMedia, () async {
             await s.libraries();
+            if (s.librariesError case final e? when s.knownLibraries.isEmpty) throw e;
             return [for (final l in s.visibleLibraries) l];
           }, kind: _Kind.libraries, style: CardStyle.landscape, recommends: false),
         ],
@@ -628,16 +635,46 @@ class _HomePageState extends State<HomePage> {
   Future<MixedItems> _load(_Row row, {bool counted = false}) => _data.putIfAbsent(row, () async {
         if (!counted) _loading++;
         try {
-          var items = await row.load();
+          var items = await _fetch(row);
           await _spotlightReady;
           if (row.recommends) items = [for (final i in items) if (i.keptInRecommendations) i];
           _resolved[row] = items;
+          _failures.remove(row);
           return items;
+        } catch (e) {
+          if (!row.recommends) _failures[row] = e;
+          rethrow;
         } finally {
           _loading--;
-          scheduleMicrotask(() => mounted ? _pump() : null);
+          scheduleMicrotask(() {
+            if (!mounted) return;
+            _pump();
+            if (_loaded && _silence != _shownSilence) setState(() {});
+          });
         }
       });
+
+  static Future<MixedItems> _fetch(_Row row) async {
+    try {
+      return await row.load();
+    } on EmbyApiException catch (e) {
+      if (row.recommends || !e.temporary) rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      return row.load();
+    }
+  }
+
+  Object? get _silence {
+    final s = _services;
+    if (!_loaded || s == null || !s.isSignedIn) return null;
+    if (_resolved.entries.any((e) => !e.key.recommends && e.key.kind != _Kind.event && e.value.isNotEmpty)) return null;
+    return _failures.values.firstOrNull ?? s.librariesError ?? (s.noLibraries ? HomeSilence.noLibraries : null);
+  }
+
+  void _retry() {
+    unawaited(_services!.reloadLibraries());
+    refresh();
+  }
 
   HeroInfo _libraryHero(ServerLibrary library) {
     final key = 'library:${library.id}';
@@ -687,6 +724,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final rows = _rows!;
+    final silence = _shownSilence = _silence;
     final height = MediaQuery.sizeOf(context).height;
     final heroSize = AppServicesScope.of(context).settings.heroSize;
     final heroHeight = heroHeightOf(heroSize, height, full: 0.46);
@@ -731,6 +769,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               if (_spotlight.isNotEmpty && !heroOff)
                 HomeSpotlight(entries: _spotlight, hero: _hero, onShow: (info) => _hero.set(info, immediate: true)),
+              if (silence != null) HomeSilence(cause: silence, onRetry: _retry),
               for (final (i, row) in rows.indexed) ...[
                 _buildRow(row, first: i == 0),
                 if (i == math.min(1, rows.length - 1))

@@ -663,7 +663,7 @@ class _ShellState extends State<Shell> {
     ShellTab.libraries => const LibrariesPage(),
     ShellTab.discover => const DiscoverPage(),
     ShellTab.calendar => const CalendarPage(),
-    ShellTab.liveTv => AppServicesScope.read(context).liveTvAvailable ? const LiveTvPage() : const EmbyLiveTvPage(),
+    ShellTab.liveTv => AppServicesScope.read(context).liveTvAvailable ? const LiveTvPage() : const ServerLiveTvPage(),
     ShellTab.together => const TogetherPage(),
     ShellTab.notifications => const NotificationsPage(),
     ShellTab.myList => const MyListPage(),

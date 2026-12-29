@@ -20,6 +20,14 @@ import '../widgets/net_image.dart';
 import 'channel_page.dart';
 import 'emby_guide_page.dart';
 
+class ServerLiveTvPage extends StatelessWidget {
+  const ServerLiveTvPage({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      AppServicesScope.of(context).settings.guideFirst ? const EmbyGuidePage() : const EmbyLiveTvPage();
+}
+
 class EmbyLiveTvPage extends StatefulWidget {
   const EmbyLiveTvPage({super.key});
 

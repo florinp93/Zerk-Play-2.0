@@ -13,7 +13,9 @@ import '../theme/tokens.dart';
 import 'common.dart';
 
 class RemoteSetupPanel extends StatefulWidget {
-  const RemoteSetupPanel({super.key});
+  const RemoteSetupPanel({super.key, this.signIn});
+
+  final PhoneSignIn? signIn;
 
   @override
   State<RemoteSetupPanel> createState() => _RemoteSetupPanelState();
@@ -27,7 +29,7 @@ class _RemoteSetupPanelState extends State<RemoteSetupPanel> {
   @override
   void initState() {
     super.initState();
-    _server = RemoteSetupServer(AppServicesScope.read(context));
+    _server = RemoteSetupServer(AppServicesScope.read(context), signIn: widget.signIn);
     _server.event.addListener(_onEvent);
     _server.start().then(
       (_) {
@@ -52,7 +54,7 @@ class _RemoteSetupPanelState extends State<RemoteSetupPanel> {
     switch (_server.event.value) {
       case RemoteSetupEvent.applied:
         UiSounds.play(UiSound.select);
-        showToast(context, context.l10n.phoneSetupReceived);
+        if (widget.signIn == null) showToast(context, context.l10n.phoneSetupReceived);
       case RemoteSetupEvent.failed:
         UiSounds.play(UiSound.error);
       default:
@@ -67,9 +69,9 @@ class _RemoteSetupPanelState extends State<RemoteSetupPanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(context.l10n.phoneSetupTitle, style: Zt.title.copyWith(fontSize: 30)),
+        Text(widget.signIn == null ? context.l10n.phoneSetupTitle : context.l10n.phoneSignInTitle, style: Zt.title.copyWith(fontSize: 30)),
         const SizedBox(height: 10),
-        Text(context.l10n.phoneSetupBody, style: Zt.body),
+        Text(widget.signIn == null ? context.l10n.phoneSetupBody : context.l10n.phoneSignInBody, style: Zt.body),
         const SizedBox(height: 28),
         if (_noNetwork)
           Text(context.l10n.phoneSetupNoNetwork, style: Zt.body.copyWith(color: Zc.danger))

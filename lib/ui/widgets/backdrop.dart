@@ -15,6 +15,7 @@ class Backdrop extends StatelessWidget {
   const Backdrop({
     super.key,
     required this.url,
+    this.next,
     this.drift = false,
     this.dim = 0.0,
     this.scrims = true,
@@ -24,6 +25,7 @@ class Backdrop extends StatelessWidget {
   });
 
   final Uri? url;
+  final Uri? next;
   final bool drift;
 
   final double dim;
@@ -57,8 +59,18 @@ class Backdrop extends StatelessWidget {
     final current = width > 0 && height > 0 ? url : null;
     final drifting = drift && !reduced;
     final bakeScrims = Host.isAndroid && video == null && !drifting && !reduced;
+    final upcoming = current == null || next == current ? null : next;
     return RepaintBoundary(child: Stack(fit: StackFit.expand, children: [
+      if (upcoming != null)
+        Opacity(
+          opacity: 0,
+          child: Image(
+            image: BakedBackdrop(upcoming, width: width, height: height, dim: bakeScrims ? dim : 0, scrims: bakeScrims && scrims),
+            errorBuilder: (_, _, _) => const SizedBox.expand(),
+          ),
+        ),
       AnimatedSwitcher(
+        key: const ValueKey('backdrop'),
         duration: reduced ? Duration.zero : fade,
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeIn,

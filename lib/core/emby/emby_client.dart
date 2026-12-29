@@ -152,9 +152,9 @@ final class EmbyClient {
     final response = await _http.get(uri, headers: _headers());
     Object? decoded;
     try {
-      decoded = jsonDecode(response.body);
+      decoded = jsonDecode(_text(response));
     } catch (_) {
-      decoded = response.body;
+      decoded = _text(response);
     }
     if (response.statusCode >= 200 && response.statusCode < 300 && decoded is List) return decoded;
     throw EmbyApiException(
@@ -194,9 +194,9 @@ final class EmbyClient {
 
     Object? decodedBody;
     try {
-      decodedBody = jsonDecode(response.body);
+      decodedBody = jsonDecode(_text(response));
     } catch (_) {
-      decodedBody = response.body;
+      decodedBody = _text(response);
     }
     throw EmbyApiException(
       statusCode: response.statusCode,
@@ -213,7 +213,7 @@ final class EmbyClient {
       body: base64Encode(bytes),
     );
     if (response.statusCode >= 200 && response.statusCode < 300) return;
-    throw EmbyApiException(statusCode: response.statusCode, reasonPhrase: response.reasonPhrase, body: response.body, uri: uri);
+    throw EmbyApiException(statusCode: response.statusCode, reasonPhrase: response.reasonPhrase, body: _text(response), uri: uri);
   }
 
   Future<void> deleteNoContent(
@@ -231,9 +231,9 @@ final class EmbyClient {
 
     Object? decodedBody;
     try {
-      decodedBody = jsonDecode(response.body);
+      decodedBody = jsonDecode(_text(response));
     } catch (_) {
-      decodedBody = response.body;
+      decodedBody = _text(response);
     }
     throw EmbyApiException(
       statusCode: response.statusCode,
@@ -243,12 +243,14 @@ final class EmbyClient {
     );
   }
 
+  static String _text(http.Response response) => utf8.decode(response.bodyBytes, allowMalformed: true);
+
   Map<String, dynamic> _decodeJsonResponse(http.Response response) {
     Object? decodedBody;
     try {
-      decodedBody = jsonDecode(response.body);
+      decodedBody = jsonDecode(_text(response));
     } catch (_) {
-      decodedBody = response.body;
+      decodedBody = _text(response);
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {

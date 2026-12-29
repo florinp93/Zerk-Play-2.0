@@ -155,7 +155,23 @@ class _EmbyGuidePageState extends State<EmbyGuidePage> {
     final channels = _channels;
     if (channels == null) {
       if (_error == null) return const LiveTvLoader();
-      return Center(child: Text(l10n.liveLoadFailed('$_error'), style: Zt.body, textAlign: TextAlign.center));
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(l10n.liveLoadFailed(l10n.serverProblem(_error!)), style: Zt.body, textAlign: TextAlign.center),
+          const SizedBox(height: 24),
+          FocusZone(
+            child: TvButton(
+              label: l10n.tryAgain,
+              icon: Icons.refresh_rounded,
+              autofocus: true,
+              onSelect: () {
+                setState(() => _error = null);
+                unawaited(_load());
+              },
+            ),
+          ),
+        ]),
+      );
     }
     if (channels.isEmpty) return Center(child: Text(l10n.liveNoChannels, style: Zt.body));
     return Stack(children: [

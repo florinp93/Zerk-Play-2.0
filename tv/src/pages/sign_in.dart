@@ -363,7 +363,16 @@ class SignInPage extends Page {
   Future<void> _redeem() => _run(() async {
         final code = _dashed(_codeChars);
         if (code.isEmpty) return;
-        await s.linkHub(code, hub: _hub.value);
+        try {
+          await s.linkHub(code, hub: _hub.value);
+        } on HubLinkException catch (e) {
+          if (e.code != 'one-time-code') rethrow;
+          final invite = await HubLink.invite(code, hub: _hub.value);
+          if (!invite.usable && !invite.canRetry) throw HubLinkException('unusable', l10n.inviteUnusable);
+          await s.signInOneTime(invite);
+          onSignedIn();
+          return;
+        }
         _build(_Mode.linked);
       });
 

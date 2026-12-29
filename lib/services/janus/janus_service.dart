@@ -97,11 +97,31 @@ final class JanusService {
     return true;
   }
 
+  Future<EmbyClient> _guest(String serverUrl, ServerKind kind) async => EmbyClient(
+        serverUrl: Uri.parse(serverUrl),
+        kind: kind,
+        clientName: _clientName,
+        deviceName: _deviceName,
+        deviceId: await _ensureDeviceId(),
+        appVersion: _appVersion,
+      );
+
+  Future<void> reach(String serverUrl, ServerKind kind) async =>
+      (await _guest(serverUrl, kind)).getJson('/System/Info/Public');
+
+  Future<({String code, String secret})> startQuickConnect(String serverUrl, ServerKind kind) async {
+    final json = await (await _guest(serverUrl, kind)).postJson('/QuickConnect/Initiate');
+    final code = json['Code'], secret = json['Secret'];
+    if (code is! String || secret is! String) throw StateError('The server did not start Quick Connect.');
+    return (code: code, secret: secret);
+  }
+
   Future<EmbySession> login({
     String? serverUrl,
     ServerKind kind = ServerKind.emby,
     required String username,
     required String password,
+    String? quickSecret,
   }) async {
     final url = Uri.parse(
       serverUrl ??
@@ -119,13 +139,15 @@ final class JanusService {
       appVersion: _appVersion,
     );
 
-    final auth = await client.postJson(
-      '/Users/AuthenticateByName',
-      body: {
-        'Username': username,
-        'Pw': password,
-      },
-    );
+    final auth = quickSecret != null
+        ? await client.postJson('/Users/AuthenticateWithQuickConnect', body: {'Secret': quickSecret})
+        : await client.postJson(
+            '/Users/AuthenticateByName',
+            body: {
+              'Username': username,
+              'Pw': password,
+            },
+          );
 
     final token = (auth['AccessToken'] as String?) ?? '';
     final user = auth['User'];

@@ -11,6 +11,7 @@ import '../../playback/media3/media3_backend.dart';
 import '../../playback/player_settings.dart';
 import '../../services/janus/janus_service.dart';
 import '../../ui/core/input_mode.dart';
+import '../../ui/core/tv_scale.dart';
 import '../../ui/focus/focus_zone.dart';
 import '../../ui/pages/home_page.dart';
 import '../../ui/pages/home_spotlight.dart';
@@ -54,7 +55,7 @@ abstract final class PerfBench {
     String size(Size s) => '${s.width.round()}x${s.height.round()}';
     final mode = kReleaseMode ? 'release' : kProfileMode ? 'profile' : 'debug';
     debugPrint('[bench] $mode build, view ${size(view.physicalSize)} dpr ${view.devicePixelRatio} '
-        'display ${size(view.display.size)}${_memory()}; waiting for Home');
+        'display ${size(TvScale.displaySize(view))}${_memory()}; waiting for Home');
     final launch = Stopwatch()..start();
     while (HomePage.firstLoad.value) {
       await _wait(200);

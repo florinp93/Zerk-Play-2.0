@@ -163,6 +163,17 @@ final class PlaybackSession {
   bool _finishing = false;
   bool _lastPaused = false;
 
+  static const _reconnectDelays = [
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 10),
+    Duration(seconds: 15),
+  ];
+  static const _steadyAfter = Duration(minutes: 1);
+  int _reconnects = 0;
+  bool _reconnecting = false;
+
   bool _hdrAutoEnabled = false;
 
   final _trickplay = <String, Future<Trickplay?>>{};
@@ -342,6 +353,8 @@ final class PlaybackSession {
       _prefetchNext(item);
     } catch (e) {
       debugPrint('[session] load failed: $e');
+      final refused = e is PlaybackRefusedException && e.code == 'NotAllowed';
+      if (_reconnecting && !refused && _reconnect('$e')) return;
       _loading = false;
       var message = _friendlyError(l10n, e);
       if (e is SocketException || e is TimeoutException || (e is EmbyApiException && e.statusCode >= 500)) {
@@ -386,6 +399,11 @@ final class PlaybackSession {
     if (cur == null) return;
     _loadWatchdog?.cancel();
     _loading = false;
+    if (_reconnecting) {
+      debugPrint('[session] live stream is back after $_reconnects attempt(s)');
+      _reconnecting = false;
+      _player.setPaused(false);
+    }
     final firstLoad = !cur.reportedStart;
     if (firstLoad) {
       cur.reportedStart = true;
@@ -781,6 +799,8 @@ final class PlaybackSession {
     final cur = _current;
     if (cur == null) return;
     debugPrint('[session] player could not open stream: $error');
+    final dropped = !_loading && cur.item.isChannel && _lastPosition >= _steadyAfter;
+    if ((_reconnecting || dropped) && _reconnect(error ?? 'unknown')) return;
     if (cur.stream.method == PlayMethod.directPlay && cur.stream.moreAddresses) {
       _addressSkip = _addressItem == cur.item.id ? _addressSkip + 1 : 1;
       _addressItem = cur.item.id;
@@ -1007,12 +1027,57 @@ final class PlaybackSession {
       unawaited(_report(_api.reportProgress, eventName: s.paused ? 'Pause' : 'Unpause'));
     }
     if (s.ended && !_finishing) {
-      if (_nextEpisode != null && !_nextCancelled && (_settings.autoPlayNextEpisode || _queue.isNotEmpty)) {
+      if (_current!.item.isChannel) {
+        if (!_reconnect('the stream ended')) _liveLost(_current!);
+      } else if (_nextEpisode != null && !_nextCancelled && (_settings.autoPlayNextEpisode || _queue.isNotEmpty)) {
         unawaited(_playNext());
       } else {
         unawaited(_finish(PlaybackEndReason.finished));
       }
     }
+  }
+
+  bool _reconnect(String why) {
+    final cur = _current;
+    if (cur == null || _finishing || !cur.item.isChannel) return false;
+    if (!_reconnecting && _lastPosition >= _steadyAfter) _reconnects = 0;
+    if (_reconnects >= _reconnectDelays.length) return false;
+    final wait = _reconnectDelays[_reconnects++];
+    debugPrint('[session] live stream of "${cur.item.name}" dropped at $_lastPosition ($why), '
+        'reconnecting in ${wait.inSeconds} s ($_reconnects of ${_reconnectDelays.length})');
+    _loading = true;
+    _reconnecting = true;
+    cur.noTracksReported = true;
+    _loadWatchdog?.cancel();
+    _progressTimer?.cancel();
+    _osdState('loading', cur.item);
+    unawaited(_reopen(cur, wait));
+    return true;
+  }
+
+  Future<void> _reopen(_Current cur, Duration wait) async {
+    final transcoded = cur.stream.method == PlayMethod.transcode;
+    final pause = Future<void>.delayed(wait);
+    if (cur.reportedStart) {
+      final stop = _reportStop();
+      cur.reportedStart = false;
+      await stop.timeout(const Duration(seconds: 5), onTimeout: () {});
+      if (transcoded) unawaited(_api.stopTranscode(cur.stream.playSessionId));
+    }
+    await pause;
+    if (_finishing || !identical(cur, _current)) return;
+    await _play(
+      PlaybackRequest(cur.item, audioIndex: cur.audioIndex, subtitleIndex: cur.subtitleIndex ?? -1),
+      forceTranscode: transcoded,
+    );
+  }
+
+  void _liveLost(_Current cur) {
+    debugPrint('[session] live stream of "${cur.item.name}" keeps ending, giving up');
+    _loading = true;
+    cur.noTracksReported = true;
+    _progressTimer?.cancel();
+    _osdState('error', cur.item, message: l10n.liveStreamLost);
   }
 
   void _osd(String command, Object? data) => _player.osd(command, data);
@@ -1023,7 +1088,7 @@ final class PlaybackSession {
     _osd('state', {
       'phase': phase,
       'title': title,
-      'subtitle': subtitle,
+      'subtitle': phase == 'loading' && _reconnecting ? l10n.liveReconnecting : subtitle,
       'message': ?message,
       'backdrop': ?(phase == 'loading' ? art?.backdrop?.toString() : null),
       'logo': ?art?.logo?.toString(),
@@ -1175,6 +1240,7 @@ final class PlaybackSession {
       return;
     }
     _hdrAutoEnabled = true;
+    KeptDisplay.hdrOn = true;
     await NativeWindow.waitForHdr(true);
     await Future<void>.delayed(const Duration(milliseconds: 600));
   }
@@ -1285,9 +1351,9 @@ final class PlaybackSession {
     if (_hdrAutoEnabled) {
       if (_settings.keepHdr) {
         debugPrint('[session] leaving Windows HDR on (keep after playback)');
-        KeptDisplay.hdrOn = true;
       } else {
         debugPrint('[session] turning Windows HDR back off');
+        KeptDisplay.hdrOn = false;
         unawaited(NativeWindow.setHdr(false));
       }
     }

@@ -163,6 +163,7 @@ Every screen works with a TV remote, a gamepad or a keyboard first, and the mous
 The app is free and always will be. If you're the one running the server, the **[Zerk Play Dashboard](https://zerk.digital)** saves you from setting it up on every TV in the family.
 
 - **Sync codes instead of addresses and API keys.** Set your server up once on the web and give each person a short code. They type it into the app with their own username and password, and everything is ready.
+- **One-time codes for one person.** Make a code that signs a single person in on one device, with no password to type.
 - **Watch together:** one person plays, pauses or seeks, and everyone stays in step.
 - **Profiles and My list** for everyone on your server.
 - **Requests without sharing your Seerr key.** The key stays on the dashboard, and each request is made as the person who asked.
@@ -200,7 +201,7 @@ To update, install the newest file the same way. The Samsung version doesn't upd
 
 Then:
 
-1. Choose **Emby or Jellyfin** and sign in, or enter a **sync code** from your server owner.
+1. Choose **Emby or Jellyfin** and sign in, or enter a **sync code** or **one-time code** from your server owner.
 2. *(Optional)* Add a free **TMDB API key** for your language, tags, collections and trailers.
 3. *(Optional)* Add your **Seerr** address and API key for requests. The address has to be reachable from the device, so don't use `localhost` unless Seerr runs on that same machine.
 

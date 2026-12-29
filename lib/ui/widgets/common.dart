@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -153,9 +155,8 @@ class TitleActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!Phone.on) return Wrap(spacing: spacing, runSpacing: runSpacing, children: children);
-    Widget row(Iterable<Widget> items) =>
-        Wrap(runSpacing: 14, children: [for (final c in items) _GapAfter(gap: 14, child: c)]);
+    if (!Phone.on) return ActionWrap(spacing: spacing, runSpacing: runSpacing, reserve: true, children: children);
+    Widget row(Iterable<Widget> items) => ActionWrap(spacing: 14, runSpacing: 14, children: items.toList());
     final first = children.firstOrNull;
     if (!Phone.portrait || first is! TvButton || !first.primary) return row(children);
     return _CompactActions(
@@ -168,38 +169,134 @@ class TitleActions extends StatelessWidget {
   }
 }
 
-class _GapAfter extends SingleChildRenderObjectWidget {
-  const _GapAfter({required this.gap, required super.child});
+class ActionWrap extends MultiChildRenderObjectWidget {
+  const ActionWrap({super.key, required this.spacing, required this.runSpacing, this.reserve = false, required super.children});
 
-  final double gap;
+  final double spacing;
+  final double runSpacing;
+  final bool reserve;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderGapAfter(gap);
+  RenderObject createRenderObject(BuildContext context) => _RenderActionWrap(spacing, runSpacing, reserve);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderGapAfter renderObject) => renderObject.gap = gap;
+  void updateRenderObject(BuildContext context, covariant RenderObject renderObject) =>
+      (renderObject as _RenderActionWrap).update(spacing, runSpacing, reserve);
 }
 
-class _RenderGapAfter extends RenderProxyBox {
-  _RenderGapAfter(this._gap);
+class _ActionData extends ContainerBoxParentData<RenderBox> {}
 
-  double _gap;
-  set gap(double value) {
-    if (value == _gap) return;
-    _gap = value;
+class _RenderActionWrap extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _ActionData>, RenderBoxContainerDefaultsMixin<RenderBox, _ActionData> {
+  _RenderActionWrap(this._spacing, this._runSpacing, this._reserve);
+
+  double _spacing;
+  double _runSpacing;
+  bool _reserve;
+
+  void update(double spacing, double runSpacing, bool reserve) {
+    if (spacing == _spacing && runSpacing == _runSpacing && reserve == _reserve) return;
+    _spacing = spacing;
+    _runSpacing = runSpacing;
+    _reserve = reserve;
     markNeedsLayout();
   }
 
-  Size _with(Size s) => s.width == 0 ? Size.zero : Size(s.width + _gap, s.height);
-
   @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      constraints.constrain(_with(child!.getDryLayout(constraints.loosen())));
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _ActionData) child.parentData = _ActionData();
+  }
+
+  static (double, double) _growth(RenderObject node) {
+    if (node is _RenderPillExtent) return (node.grown, node.extra);
+    var grown = 0.0, extra = 0.0;
+    node.visitChildren((c) {
+      final (g, e) = _growth(c);
+      grown += g;
+      if (e > extra) extra = e;
+    });
+    return (grown, extra);
+  }
 
   @override
   void performLayout() {
-    child!.layout(constraints.loosen(), parentUsesSize: true);
-    size = constraints.constrain(_with(child!.size));
+    final limit = constraints.maxWidth;
+    final loose = BoxConstraints(maxWidth: limit);
+    var steady = 0.0, room = 0.0, x = 0.0, y = 0.0, lineHeight = 0.0, widest = 0.0;
+    var empty = true;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      child.layout(loose, parentUsesSize: true);
+      final size = child.size;
+      final data = child.parentData! as _ActionData;
+      if (size.width == 0) {
+        data.offset = Offset(x, y);
+        continue;
+      }
+      final (grown, extra) = _reserve ? _growth(child) : (0.0, 0.0);
+      final width = size.width - grown;
+      final need = extra > room ? extra : room;
+      if (!empty && steady + _spacing + width + need > limit) {
+        y += lineHeight + _runSpacing;
+        steady = x = lineHeight = 0;
+        room = extra;
+        empty = true;
+      } else {
+        room = need;
+      }
+      if (!empty) {
+        steady += _spacing;
+        x += _spacing;
+      }
+      data.offset = Offset(x, y);
+      steady += width;
+      x += size.width;
+      empty = false;
+      if (size.height > lineHeight) lineHeight = size.height;
+      if (x > widest) widest = x;
+    }
+    size = constraints.constrain(Size(widest, y + lineHeight));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => defaultHitTestChildren(result, position: position);
+}
+
+class _PillExtent extends SingleChildRenderObjectWidget {
+  const _PillExtent({required this.collapsed, required this.extra, required super.child});
+
+  final double collapsed;
+  final double extra;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPillExtent(collapsed, extra);
+
+  @override
+  void updateRenderObject(BuildContext context, covariant RenderObject renderObject) =>
+      (renderObject as _RenderPillExtent).update(collapsed, extra);
+}
+
+class _RenderPillExtent extends RenderProxyBox {
+  _RenderPillExtent(this._collapsed, this.extra);
+
+  double _collapsed;
+  double extra;
+  double grown = 0;
+
+  void update(double collapsed, double extra) {
+    if (collapsed == _collapsed && extra == this.extra) return;
+    _collapsed = collapsed;
+    this.extra = extra;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final more = size.width - _collapsed;
+    grown = more > 0 ? more : 0;
   }
 }
 
@@ -296,6 +393,7 @@ class ExpandingPill extends StatelessWidget {
     this.primary = false,
     this.accent,
     this.pad = 17,
+    this.leadingWidth = 30,
   });
 
   final bool focused;
@@ -305,9 +403,33 @@ class ExpandingPill extends StatelessWidget {
   final Color? accent;
 
   final double pad;
+  final double leadingWidth;
+
+  double _labelWidth(BuildContext context) {
+    final label = this.label;
+    if (label is! Text || label.data == null) return 240;
+    final painter = TextPainter(
+      text: TextSpan(text: label.data, style: DefaultTextStyle.of(context).style.merge(label.style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final collapsed = math.max(64.0, pad * 2 + leadingWidth);
+    return _PillExtent(
+      collapsed: collapsed,
+      extra: pad + leadingWidth + 12 + _labelWidth(context) + 30 - collapsed,
+      child: _pill(context),
+    );
+  }
+
+  Widget _pill(BuildContext context) {
     final bg = focused ? Colors.white : (primary ? accent ?? Zc.accent : Colors.white.withValues(alpha: 0.12));
     return AnimatedScale(
       scale: focused ? 1.06 : 1,
