@@ -11,7 +11,7 @@ optdepends=('noto-fonts-cjk: Simplified Chinese text')
 provides=('zerk-play')
 conflicts=('zerk-play')
 source=("ZerkPlay-Public-Linux-x64-${_tag}.tar.gz::${url}/releases/download/${_tag}/ZerkPlay-Public-Linux-x64.tar.gz")
-sha256sums=('e16a412e627dbb7a7ad7582089d6007d5f79bfdc69057eb8018b29850a52a7c6')
+sha256sums=('7c74bce01c5c68b4ed2927e5961f950107685a2fb9778398b3e804f88c0be74f')
 
 package() {
   install -d "$pkgdir/opt/zerk-play" "$pkgdir/usr/bin"
