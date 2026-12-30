@@ -5,14 +5,16 @@
 <h3 align="center">Your Emby or Jellyfin server, finally fun to browse.</h3>
 
 <p align="center">
-  A free, open-source app for <b>Windows</b>, <b>Android TV / Google TV</b>, <b>Android phones</b>, <b>Samsung TVs</b> and <b>Linux</b>.<br>
+  A free, open-source app for <b>Windows</b>, <b>Android TV / Google TV</b>, <b>Fire TV</b>, <b>Android phones</b>, <b>Samsung TVs</b> and <b>Linux</b>.<br>
   It helps you find something to watch, requests what's missing and feels at home on the couch.
 </p>
 
 <p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.zerkplay"><img src="badges/google-play.png" alt="Get it on Google Play" height="56"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.zerkplay"><img src="badges/google-play.png" alt="Get it on Google Play" width="188" height="56"></a>
   &nbsp;
-  <a href="https://apps.microsoft.com/detail/9NMVM0C4F80G"><img src="badges/microsoft-store.svg" alt="Get it from Microsoft" height="56"></a>
+  <a href="https://www.amazon.com/dp/B0HWD6LLRY"><img src="badges/amazon-appstore.png" alt="Available at Amazon Appstore" width="188" height="56"></a>
+  &nbsp;
+  <a href="https://apps.microsoft.com/detail/9NMVM0C4F80G"><img src="badges/microsoft-store.png" alt="Get it from Microsoft" width="188" height="56"></a>
 </p>
 
 <p align="center">
@@ -31,7 +33,7 @@ Most media server apps open on a grid of everything you own and leave the rest t
 
 It's free, it has no ads and no account to make, and it connects straight to your own server. Setting it up takes about two minutes:
 
-1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV, Android phones, Samsung TVs or Linux, or get it from [Google Play](https://play.google.com/store/apps/details?id=com.zerkplay) or the [Microsoft Store](https://apps.microsoft.com/detail/9NMVM0C4F80G).
+1. **[Download it](https://github.com/florinp93/Zerk-Play-2.0/releases/latest)** for Windows, Android TV, Fire TV, Android phones, Samsung TVs or Linux, or get it from [Google Play](https://play.google.com/store/apps/details?id=com.zerkplay), the [Amazon Appstore](https://www.amazon.com/dp/B0HWD6LLRY) or the [Microsoft Store](https://apps.microsoft.com/detail/9NMVM0C4F80G).
 2. Sign in to your Emby or Jellyfin server.
 3. Optionally add a free TMDB key and your Seerr details, typed on your phone by scanning a QR code.
 
